@@ -130,29 +130,33 @@ jobs:
           TAG: ${{ steps.ver.outputs.tag }}
         run: |
           cp "$(ls androidApp/build/outputs/apk/standard/benchmark/*.apk | head -1)" Donnify.apk
-          if [ -s RELEASE_NOTES.md ] && grep -qF "$TAG" RELEASE_NOTES.md; then
+          # Hybrid: manual notes are used only when their heading matches TAG.
+          # User-facing releases must update RELEASE_NOTES.md; internal-only releases stay auto-generated.
+          if [ -s RELEASE_NOTES.md ] && grep -qxF "## ✨ Donnify $TAG" RELEASE_NOTES.md; then
             NOTES_FILE=RELEASE_NOTES.md
           else
-            PREV=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1 --json tagName -q '.[0].tagName' || true)
-            if [ -n "$PREV" ] && git rev-parse -q --verify "refs/tags/$PREV" >/dev/null; then
-              git log "$PREV..HEAD" --no-merges --pretty='%s' | head -40 > subjects.txt
+            PREV=$(git describe --tags --abbrev=0 --exclude="$TAG" 2>/dev/null || true)
+            if [ -n "$PREV" ]; then
+              git log "$PREV..HEAD" --no-merges --pretty='%s' > subjects.txt
             else
-              git log -10 --no-merges --pretty='%s' > subjects.txt
+              git log --no-merges --pretty='%s' > subjects.txt
             fi
+            grep -ivE '^(chore|docs|test|ci|refactor)(\([^)]*\))?!?:|release|workflow|rilis' subjects.txt > visible.txt || true
             section() {
-              items=$(grep -iE "^($2):" subjects.txt | sed -E 's/^[^:]+: *//; s/^/- /' || true)
-              if [ -n "$items" ]; then printf '### %s\n%s\n\n' "$1" "$items"; fi
+              local title="$1" type="$2" items
+              items=$(grep -iE "^${type}(\([^)]*\))?!?:" visible.txt | sed -E 's/^[^:]+:[[:space:]]*//; s/^[[:space:]]+//' | awk 'length { print "- " toupper(substr($0,1,1)) substr($0,2) }' || true)
+              if [ -n "$items" ]; then printf '### %s\n%s\n\n' "$title" "$items"; fi
             }
             {
               printf '## ✨ Donnify %s\n\n' "$TAG"
-              section "🪟 Tampilan" "tampilan|ui|widget"
-              section "🎧 Pemutar" "pemutar|player"
-              section "🆕 Fitur" "fitur|baru|feat"
-              section "🛠 Perbaikan" "perbaikan|fix|bug"
-              others=$(grep -ivE '^(tampilan|ui|widget|pemutar|player|fitur|baru|feat|perbaikan|fix|bug):' subjects.txt | sed 's/^/- /' || true)
-              if [ -n "$others" ]; then printf '### 🔧 Lainnya\n%s\n\n' "$others"; fi
-              printf '### 📲 Cara pasang\nUnduh **Donnify.apk**, buka, lalu tap Install.\n'
+              section "🆕 Fitur baru" "feat"
+              section "🛠 Perbaikan" "fix"
+              section "⚡ Peningkatan" "perf"
             } > notes.md
+            if ! grep -q '^### ' notes.md; then
+              printf 'Perbaikan dan peningkatan internal.\n\n' >> notes.md
+            fi
+            printf '### 📲 Cara pasang\nUnduh **Donnify.apk**, buka, lalu tap Install.\n' >> notes.md
             NOTES_FILE=notes.md
           fi
           gh release create "$TAG" Donnify.apk \
