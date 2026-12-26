@@ -783,6 +783,7 @@ class Settings(
     var lastUpdateCheckAttemptTimestamp by preference(0L)
     var lastRunAppVersion by preference("")
     var cachedAvailableUpdateJson by preference("")
+    var dismissedUpdateVersion by preference("")
     var cachedUpdateReleasesJson by preference("")
     var updateCacheSource by preference("")
     var updatePromptVersion by preference("")
