@@ -1024,46 +1024,68 @@ private fun PlaylistNameDialog(
             val focusManager = LocalFocusManager.current
             val keyboardController = LocalSoftwareKeyboardController.current
             var tvKeyboardRequested by remember { mutableStateOf(false) }
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    state = state,
-                    label = { Text(stringResource(Res.string.playlist_name)) },
-                    lineLimits = TextFieldLineLimits.SingleLine,
-                    keyboardOptions = KeyboardOptions(showKeyboardOnFocus = !isTv || tvKeyboardRequested),
-                    modifier =
-                        Modifier.onFocusChanged { if (!it.isFocused) tvKeyboardRequested = false }.onPreviewKeyEvent { event ->
-                            if (!isTv) return@onPreviewKeyEvent false
-                            when (event.key) {
-                                Key.DirectionCenter, Key.Enter -> {
-                                    if (event.type == KeyEventType.KeyUp) {
-                                        tvKeyboardRequested = true
-                                        keyboardController?.show()
-                                    }
-                                    true
-                                }
-
-                                Key.DirectionDown, Key.DirectionRight, Key.DirectionUp, Key.DirectionLeft -> {
-                                    if (event.type == KeyEventType.KeyDown) {
-                                        keyboardController?.hide()
-                                        focusManager.moveFocus(
-                                            if (event.key == Key.DirectionDown ||
-                                                event.key == Key.DirectionRight
-                                            ) {
-                                                FocusDirection.Next
-                                            } else {
-                                                FocusDirection.Previous
-                                            },
-                                        )
-                                    }
-                                    true
-                                }
-
-                                else -> {
-                                    false
-                                }
-                            }
-                        },
+            val text = state.text.toString()
+            val typingState =
+                com.metrolist.shared.ui.components.rememberTypingAnimation(
+                    text = text,
+                    selection = state.selection,
                 )
+            val baseTextStyle = MaterialTheme.typography.bodyLarge
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box {
+                    OutlinedTextField(
+                        state = state,
+                        textStyle =
+                            com.metrolist.shared.ui.components.typingAnimatedTextStyle(
+                                baseTextStyle,
+                                typingState,
+                            ),
+                        label = { Text(stringResource(Res.string.playlist_name)) },
+                        lineLimits = TextFieldLineLimits.SingleLine,
+                        keyboardOptions = KeyboardOptions(showKeyboardOnFocus = !isTv || tvKeyboardRequested),
+                        modifier =
+                            Modifier.onFocusChanged { if (!it.isFocused) tvKeyboardRequested = false }.onPreviewKeyEvent { event ->
+                                if (!isTv) return@onPreviewKeyEvent false
+                                when (event.key) {
+                                    Key.DirectionCenter, Key.Enter -> {
+                                        if (event.type == KeyEventType.KeyUp) {
+                                            tvKeyboardRequested = true
+                                            keyboardController?.show()
+                                        }
+                                        true
+                                    }
+
+                                    Key.DirectionDown, Key.DirectionRight, Key.DirectionUp, Key.DirectionLeft -> {
+                                        if (event.type == KeyEventType.KeyDown) {
+                                            keyboardController?.hide()
+                                            focusManager.moveFocus(
+                                                if (event.key == Key.DirectionDown ||
+                                                    event.key == Key.DirectionRight
+                                                ) {
+                                                    FocusDirection.Next
+                                                } else {
+                                                    FocusDirection.Previous
+                                                },
+                                            )
+                                        }
+                                        true
+                                    }
+
+                                    else -> {
+                                        false
+                                    }
+                                }
+                            },
+                    )
+                    com.metrolist.shared.ui.components.AnimatedTypingText(
+                        textStyle = baseTextStyle,
+                        state = typingState,
+                        modifier =
+                            Modifier
+                                .align(Alignment.CenterStart)
+                                .padding(start = 16.dp),
+                    )
+                }
                 destination()
             }
         },

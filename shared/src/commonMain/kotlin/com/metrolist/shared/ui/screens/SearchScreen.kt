@@ -339,6 +339,16 @@ fun SearchBar(
             val barHeight = if (isTv) 48.dp else 40.dp
             val iconSize = 18.dp
             val fontSize = 14.sp
+            val typingState =
+                com.metrolist.shared.ui.components.rememberTypingAnimation(
+                    text = query,
+                    selection = textFieldState.selection,
+                )
+            val baseTextStyle =
+                MaterialTheme.typography.bodyMedium.copy(
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = fontSize,
+                )
 
             Box(
                 modifier =
@@ -425,9 +435,9 @@ fun SearchBar(
                                 },
                         keyboardOptions = KeyboardOptions(showKeyboardOnFocus = !isTv || tvKeyboardRequested),
                         textStyle =
-                            MaterialTheme.typography.bodyMedium.copy(
-                                color = MaterialTheme.colorScheme.onSurface,
-                                fontSize = fontSize,
+                            com.metrolist.shared.ui.components.typingAnimatedTextStyle(
+                                baseTextStyle,
+                                typingState,
                             ),
                         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                         lineLimits = TextFieldLineLimits.SingleLine,
@@ -443,6 +453,10 @@ fun SearchBar(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                                     )
                                 }
+                                com.metrolist.shared.ui.components.AnimatedTypingText(
+                                    textStyle = baseTextStyle,
+                                    state = typingState,
+                                )
                                 innerTextField()
                             }
                         },

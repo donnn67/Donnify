@@ -192,13 +192,32 @@ internal fun MobilePlaylistActions(
             },
             title = { Text(stringResource(Res.string.create_playlist)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        state = workflow.name,
-                        label = { Text(stringResource(Res.string.playlist_name)) },
-                        lineLimits = TextFieldLineLimits.SingleLine,
-                        enabled = !workflow.busy,
+                val nameText = workflow.name.text.toString()
+                val typingState =
+                    com.metrolist.shared.ui.components.rememberTypingAnimation(
+                        text = nameText,
+                        selection = workflow.name.selection,
                     )
+                val baseTextStyle = MaterialTheme.typography.bodyLarge
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box {
+                        OutlinedTextField(
+                            state = workflow.name,
+                            textStyle =
+                                com.metrolist.shared.ui.components.typingAnimatedTextStyle(
+                                    baseTextStyle,
+                                    typingState,
+                                ),
+                            label = { Text(stringResource(Res.string.playlist_name)) },
+                            lineLimits = TextFieldLineLimits.SingleLine,
+                            enabled = !workflow.busy,
+                        )
+                        com.metrolist.shared.ui.components.AnimatedTypingText(
+                            textStyle = baseTextStyle,
+                            state = typingState,
+                            modifier = Modifier.align(Alignment.CenterStart).padding(start = 16.dp),
+                        )
+                    }
                     if (workflow.remoteCreationAvailable) {
                         Row(
                             modifier =

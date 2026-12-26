@@ -3,8 +3,10 @@
 package com.metrolist.shared.ui.mobile
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -265,12 +267,31 @@ internal fun MobilePlaylistEditDialog(editor: MobilePlaylistEditor) {
                         }
                     }
                     if (editor.canEditMetadata) {
-                        OutlinedTextField(
-                            state = editor.name,
-                            label = { Text(stringResource(Res.string.playlist_name)) },
-                            lineLimits = TextFieldLineLimits.SingleLine,
-                            enabled = !editor.busy,
-                        )
+                        val nameText = editor.name.text.toString()
+                        val nameTypingState =
+                            com.metrolist.shared.ui.components.rememberTypingAnimation(
+                                text = nameText,
+                                selection = editor.name.selection,
+                            )
+                        val baseTextStyle = MaterialTheme.typography.bodyLarge
+                        Box {
+                            OutlinedTextField(
+                                state = editor.name,
+                                textStyle =
+                                    com.metrolist.shared.ui.components.typingAnimatedTextStyle(
+                                        baseTextStyle,
+                                        nameTypingState,
+                                    ),
+                                label = { Text(stringResource(Res.string.playlist_name)) },
+                                lineLimits = TextFieldLineLimits.SingleLine,
+                                enabled = !editor.busy,
+                            )
+                            com.metrolist.shared.ui.components.AnimatedTypingText(
+                                textStyle = baseTextStyle,
+                                state = nameTypingState,
+                                modifier = Modifier.align(Alignment.CenterStart).padding(start = 16.dp),
+                            )
+                        }
                         if (!playlist.isLocal) {
                             OutlinedTextField(
                                 state = editor.description,

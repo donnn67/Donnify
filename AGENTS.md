@@ -117,3 +117,10 @@ Never add tests that cover view models, UI state, navigation, menus, motion, lay
 - Format changed Kotlin with `./gradlew :androidApp:ktlintFormat` (or the affected module's `ktlintFormat`). Documentation-only edits need link checks and `git diff --check`, not an app rebuild.
 - There are no automatic PR checks in this fork; verify locally and do not claim CI coverage that does not exist. Live YouTube and LAN tests are opt-in and never run in CI.
 - Review the final diff for unrelated changes, debug code and secrets. Report the actual commands, results and unverified behavior; never invent verification.
+
+# Donnify Rules for OpenCode (Termux)
+- JANGAN pernah jalankan gradle build/lint/test lokal (build lewat GitHub Actions).
+- Maksimal 5 tool call (read/grep) untuk investigasi sebelum mengambil tindakan.
+- Jika penyebab belum pasti setelah 5 call, STOP dan laporkan temuan + potongan baris kode relevan (maks 15 baris).
+- Jangan refactor file di luar scope yang diminta.
+- Jika diminta commit & push: jalankan `git add -A && git commit -m "..." && git push`.

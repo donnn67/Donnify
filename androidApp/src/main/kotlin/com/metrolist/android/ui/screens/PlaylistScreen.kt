@@ -1203,11 +1203,30 @@ fun PlaylistScreen(
                             }
                         }
                         if (canEditSingle) {
-                            OutlinedTextField(
-                                state = draftName,
-                                label = { Text(stringResource(Res.string.playlist_name)) },
-                                lineLimits = TextFieldLineLimits.SingleLine,
-                            )
+                            val nameText = draftName.text.toString()
+                            val nameTypingState =
+                                com.metrolist.shared.ui.components.rememberTypingAnimation(
+                                    text = nameText,
+                                    selection = draftName.selection,
+                                )
+                            val baseTextStyle = MaterialTheme.typography.bodyLarge
+                            Box {
+                                OutlinedTextField(
+                                    state = draftName,
+                                    textStyle =
+                                        com.metrolist.shared.ui.components.typingAnimatedTextStyle(
+                                            baseTextStyle,
+                                            nameTypingState,
+                                        ),
+                                    label = { Text(stringResource(Res.string.playlist_name)) },
+                                    lineLimits = TextFieldLineLimits.SingleLine,
+                                )
+                                com.metrolist.shared.ui.components.AnimatedTypingText(
+                                    textStyle = baseTextStyle,
+                                    state = nameTypingState,
+                                    modifier = Modifier.align(Alignment.CenterStart).padding(start = 16.dp),
+                                )
+                            }
                             OutlinedTextField(
                                 state = draftDescription,
                                 label = { Text(stringResource(Res.string.description)) },

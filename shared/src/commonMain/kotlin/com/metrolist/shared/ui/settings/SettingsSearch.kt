@@ -112,6 +112,12 @@ internal fun SettingsSearchField(
     var tvKeyboardRequested by remember { mutableStateOf(false) }
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
+    val typingState =
+        com.metrolist.shared.ui.components.rememberTypingAnimation(
+            text = query,
+            selection = textFieldState.selection,
+        )
+    val baseTextStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface)
     Surface(
         modifier =
             modifier
@@ -138,11 +144,24 @@ internal fun SettingsSearchField(
                 BasicTextField(
                     state = textFieldState,
                     lineLimits = TextFieldLineLimits.SingleLine,
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+                    textStyle =
+                        com.metrolist.shared.ui.components.typingAnimatedTextStyle(
+                            baseTextStyle,
+                            typingState,
+                        ),
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                     interactionSource = interactionSource,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, showKeyboardOnFocus = !isTv || tvKeyboardRequested),
                     onKeyboardAction = { focusManager.clearFocus() },
+                    decorator = { innerTextField ->
+                        Box(contentAlignment = Alignment.CenterStart) {
+                            com.metrolist.shared.ui.components.AnimatedTypingText(
+                                textStyle = baseTextStyle,
+                                state = typingState,
+                            )
+                            innerTextField()
+                        }
+                    },
                     modifier =
                         Modifier
                             .fillMaxWidth()
