@@ -47,6 +47,7 @@ class GlassBackdrop(
     val layer: GraphicsLayer,
 ) {
     var origin by mutableStateOf(Offset.Zero)
+    var isRecording: Boolean = false
 }
 
 val LocalGlassBackdrop = staticCompositionLocalOf<GlassBackdrop?> { null }
@@ -65,7 +66,12 @@ fun Modifier.glassSource(backdrop: GlassBackdrop?): Modifier =
         this
             .onGloballyPositioned { backdrop.origin = it.positionInRoot() }
             .drawWithContent {
-                backdrop.layer.record { this@drawWithContent.drawContent() }
+                backdrop.isRecording = true
+                try {
+                    backdrop.layer.record { this@drawWithContent.drawContent() }
+                } finally {
+                    backdrop.isRecording = false
+                }
                 drawLayer(backdrop.layer)
             }
     }
@@ -93,7 +99,7 @@ fun Modifier.glass(
         .drawWithContent {
             val width = size.width.toInt()
             val height = size.height.toInt()
-            if (canBlur && backdrop != null && blurEffect != null && width > 0 && height > 0) {
+            if (canBlur && backdrop != null && blurEffect != null && width > 0 && height > 0 && !backdrop.isRecording) {
                 blurLayer.renderEffect = blurEffect
                 blurLayer.record(size = IntSize(width, height)) {
                     translate(left = backdrop.origin.x - position.x, top = backdrop.origin.y - position.y) {
@@ -152,7 +158,7 @@ fun Modifier.glassPanel(
         .drawWithContent {
             val width = size.width.toInt()
             val height = size.height.toInt()
-            if (canBlur && backdrop != null && blurEffect != null && width > 0 && height > 0) {
+            if (canBlur && backdrop != null && blurEffect != null && width > 0 && height > 0 && !backdrop.isRecording) {
                 blurLayer.renderEffect = blurEffect
                 blurLayer.record(size = IntSize(width, height)) {
                     translate(left = backdrop.origin.x - position.x, top = backdrop.origin.y - position.y) {
@@ -220,7 +226,7 @@ fun Modifier.glassLens(
         .drawWithContent {
             val width = size.width.toInt()
             val height = size.height.toInt()
-            if (canBlur && backdrop != null && blurEffect != null && width > 0 && height > 0) {
+            if (canBlur && backdrop != null && blurEffect != null && width > 0 && height > 0 && !backdrop.isRecording) {
                 lensLayer.renderEffect = blurEffect
                 lensLayer.record(size = IntSize(width, height)) {
                     translate(left = backdrop.origin.x - position.x, top = backdrop.origin.y - position.y) {
