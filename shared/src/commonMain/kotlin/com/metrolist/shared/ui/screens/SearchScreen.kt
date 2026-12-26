@@ -274,7 +274,7 @@ fun SearchBar(
     ) {
         val isWide = maxWidth > 480.dp
 
-        if (!isWide && !isTv) {
+        if (false) { // HP juga memakai BasicTextField di cabang else agar animasi ketik jalan
             val searchBarColors =
                 SearchBarDefaults.colors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,

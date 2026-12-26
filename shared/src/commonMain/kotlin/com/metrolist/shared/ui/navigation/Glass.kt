@@ -84,6 +84,7 @@ fun Modifier.glass(
     tint: Color = Color.White.copy(alpha = Settings.shared.glassTintStrength),
 ): Modifier {
     val light = MaterialTheme.colorScheme.surface.luminance() > 0.5f
+    val underlay = MaterialTheme.colorScheme.surface
     val backdrop = LocalGlassBackdrop.current
     val blurLayer = rememberGraphicsLayer()
     var position by remember { mutableStateOf(Offset.Zero) }
@@ -106,6 +107,7 @@ fun Modifier.glass(
                         drawLayer(backdrop.layer)
                     }
                 }
+                drawRect(underlay)
                 drawLayer(blurLayer)
                 drawRect(if (light) Color.White.copy(alpha = 0.58f) else Color.Black.copy(alpha = 0.34f))
             } else {
