@@ -52,7 +52,7 @@ class TypingAnimationState internal constructor() {
     internal var transition by mutableStateOf<TypingTransition?>(null)
     internal var nextGlyphId: Long = 0L
     var hideOriginal by mutableStateOf(false)
-        private set
+        internal set
 }
 
 /**
