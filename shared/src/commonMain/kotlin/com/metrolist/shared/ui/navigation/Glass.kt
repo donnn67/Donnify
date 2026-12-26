@@ -25,7 +25,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
@@ -189,14 +188,15 @@ fun Modifier.glassPanel(
 }
 
 /**
- * Lens bubble: a clear glass drop that magnifies the backdrop slightly and has a bright specular rim.
- * Meant for the selected item of the floating navigation bar, drawn on top of a frosted [glass] surface.
+ * Lens bubble: a glass drop that samples the backdrop with the same blur as [glass] and has a
+ * bright specular rim. Meant for the selected item of the floating navigation bar, drawn on top
+ * of a frosted [glass] surface. It samples the backdrop 1:1 so labels behind it stay evenly
+ * blurred instead of showing a sharp, offset copy.
  */
 @Composable
 fun Modifier.glassLens(
     shape: Shape,
-    magnification: Float = 1.22f,
-    blurRadius: Dp = 2.dp,
+    blurRadius: Dp = Settings.shared.glassBlurRadius.dp,
 ): Modifier {
     val light = MaterialTheme.colorScheme.surface.luminance() > 0.5f
     val backdrop = LocalGlassBackdrop.current
@@ -204,7 +204,13 @@ fun Modifier.glassLens(
     var position by remember { mutableStateOf(Offset.Zero) }
     val radiusPx = with(LocalDensity.current) { blurRadius.toPx() }
     val blurEffect = remember(radiusPx) { if (radiusPx > 0f) BlurEffect(radiusPx, radiusPx, TileMode.Clamp) else null }
-    val canMagnify = backdrop != null && renderEffectBlurSupported && Settings.shared.perfGlassLens && !PowerSaver.reduceEffects && blurEffect != null
+    val canBlur =
+        backdrop != null &&
+            renderEffectBlurSupported &&
+            Settings.shared.perfGlassLens &&
+            Settings.shared.perfGlassBlur &&
+            !PowerSaver.reduceEffects &&
+            blurEffect != null
     if (!Settings.shared.liquidGlass) {
         return this.clip(shape).background(MaterialTheme.colorScheme.secondaryContainer)
     }
@@ -214,13 +220,11 @@ fun Modifier.glassLens(
         .drawWithContent {
             val width = size.width.toInt()
             val height = size.height.toInt()
-            if (canMagnify && backdrop != null && blurEffect != null && width > 0 && height > 0) {
+            if (canBlur && backdrop != null && blurEffect != null && width > 0 && height > 0) {
                 lensLayer.renderEffect = blurEffect
                 lensLayer.record(size = IntSize(width, height)) {
-                    scale(magnification, pivot = Offset(size.width / 2f, size.height / 2f)) {
-                        translate(left = backdrop.origin.x - position.x, top = backdrop.origin.y - position.y) {
-                            drawLayer(backdrop.layer)
-                        }
+                    translate(left = backdrop.origin.x - position.x, top = backdrop.origin.y - position.y) {
+                        drawLayer(backdrop.layer)
                     }
                 }
                 drawLayer(lensLayer)
