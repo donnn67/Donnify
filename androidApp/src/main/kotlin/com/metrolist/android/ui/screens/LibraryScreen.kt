@@ -115,6 +115,9 @@ import com.metrolist.shared.generated.resources.create_playlist
 import com.metrolist.shared.generated.resources.delete
 import com.metrolist.shared.generated.resources.delete_playlist_question
 import com.metrolist.shared.generated.resources.error_occurred
+import com.metrolist.shared.generated.resources.filter_channels
+import com.metrolist.shared.generated.resources.filter_downloaded
+import com.metrolist.shared.generated.resources.filter_episodes
 import com.metrolist.shared.generated.resources.hide_from_library
 import com.metrolist.shared.generated.resources.import_playlist
 import com.metrolist.shared.generated.resources.local_playlist
@@ -148,7 +151,6 @@ import com.metrolist.shared.state.SongLikeState
 import com.metrolist.shared.state.UploadNotificationState
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.AlertDialog
-import com.metrolist.shared.ui.components.ChipShelf
 import com.metrolist.shared.ui.components.FabMenuPopup
 import com.metrolist.shared.ui.components.LibraryItemContainer
 import com.metrolist.shared.ui.components.PlaylistDeleteConfirmation
@@ -166,6 +168,8 @@ import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.screens.LibraryAutoPlaylist
 import com.metrolist.shared.ui.screens.LibraryContent
 import com.metrolist.shared.ui.screens.LibraryFilter
+import com.metrolist.shared.ui.screens.LibraryTextFilterItem
+import com.metrolist.shared.ui.screens.LibraryTextFilterRow
 import com.metrolist.shared.ui.screens.libraryAutoPlaylists
 import com.metrolist.shared.ui.screens.libraryContentText
 import com.metrolist.shared.ui.screens.rememberLibrarySearchScrollState
@@ -505,17 +509,27 @@ fun LibraryScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     val text = libraryContentText()
-                    ChipShelf(
+                    LibraryTextFilterRow(
                         options = listOf(LibraryFilter.PODCASTS),
                         selectedOption = selectedFilter,
                         onSelectionChange = onFilterChange,
                         label = { text.filterLabels.getValue(it) },
                         modifier = Modifier.padding(top = 1.dp),
                         trailingContent = {
-                            PodcastLibraryTabChips(
-                                selectedTab = selectedPodcastTab,
-                                onSelected = { selectedPodcastTab = it },
-                            )
+                            PodcastLibraryTab.entries.forEach { tab ->
+                                LibraryTextFilterItem(
+                                    text =
+                                        stringResource(
+                                            when (tab) {
+                                                PodcastLibraryTab.EPISODES -> Res.string.filter_episodes
+                                                PodcastLibraryTab.CHANNELS -> Res.string.filter_channels
+                                                PodcastLibraryTab.DOWNLOADED -> Res.string.filter_downloaded
+                                            },
+                                        ),
+                                    selected = selectedPodcastTab == tab,
+                                    onClick = { selectedPodcastTab = if (selectedPodcastTab == tab) null else tab },
+                                )
+                            }
                         },
                     )
                     PodcastLibraryScreen(
@@ -860,6 +874,7 @@ fun LibraryScreen(
             label = stringResource(Res.string.new_playlist),
             onClick = { showNewPlaylistMenu = true },
             state = rememberScrollingFabState(activeLibraryGridState),
+            alwaysShowLabel = true,
             modifier =
                 Modifier
                     .align(Alignment.BottomEnd)

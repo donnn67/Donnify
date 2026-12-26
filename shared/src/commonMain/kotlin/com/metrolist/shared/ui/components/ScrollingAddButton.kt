@@ -143,13 +143,14 @@ fun ScrollingAddButton(
     state: ScrollingFabState,
     modifier: Modifier = Modifier,
     visible: Boolean = true,
+    alwaysShowLabel: Boolean = false,
     content: @Composable () -> Unit = {},
 ) {
     val isTv = LocalIsTv.current
     val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
     val spatial = MaterialTheme.motionScheme.fastSpatialSpec<IntOffset>()
     val labelSpatial = MaterialTheme.motionScheme.fastSpatialSpec<IntSize>()
-    val expanded = isTv || state == ScrollingFabState.Expanded
+    val expanded = isTv || alwaysShowLabel || state == ScrollingFabState.Expanded
     AnimatedVisibility(
         visible = visible && (isTv || state != ScrollingFabState.Hidden),
         modifier = modifier,

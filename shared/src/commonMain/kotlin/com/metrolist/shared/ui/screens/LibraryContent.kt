@@ -10,9 +10,12 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,15 +24,21 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
@@ -62,8 +71,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -72,20 +83,20 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.metrolist.shared.constants.AlbumFilter
-import com.metrolist.shared.constants.GridRowSpacing
 import com.metrolist.shared.constants.GridScreenPadding
-import com.metrolist.shared.constants.GridTileSpacing
-import com.metrolist.shared.constants.currentGridCells
+import com.metrolist.shared.constants.ThumbnailCornerRadius
 import com.metrolist.shared.constants.gridTileColumns
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.display_density
@@ -94,11 +105,10 @@ import com.metrolist.shared.generated.resources.filter_library
 import com.metrolist.shared.generated.resources.library_albums_liked_empty
 import com.metrolist.shared.generated.resources.library_load_failed
 import com.metrolist.shared.generated.resources.liked
+import com.metrolist.shared.generated.resources.liked_songs
 import com.metrolist.shared.generated.resources.playlist_direction_ascending
 import com.metrolist.shared.generated.resources.playlist_direction_descending
-import com.metrolist.shared.generated.resources.song_count
 import com.metrolist.shared.generated.resources.try_again
-import com.metrolist.shared.generated.resources.you
 import com.metrolist.shared.model.AlbumItem
 import com.metrolist.shared.model.ArtistItem
 import com.metrolist.shared.model.EpisodeItem
@@ -131,12 +141,10 @@ import com.metrolist.shared.settings.moveLibraryItems
 import com.metrolist.shared.settings.orderLibraryItems
 import com.metrolist.shared.state.SongLikeState
 import com.metrolist.shared.state.SongMetadataState
-import com.metrolist.shared.ui.components.ChipShelf
+import com.metrolist.shared.ui.components.Artwork
 import com.metrolist.shared.ui.components.CollectionPreviews
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.components.ExpandableSearchBar
-import com.metrolist.shared.ui.components.ExpressiveFilterChip
-import com.metrolist.shared.ui.components.GridCard
 import com.metrolist.shared.ui.components.ListCard
 import com.metrolist.shared.ui.components.ReorderMenu
 import com.metrolist.shared.ui.components.albumPlayOverlay
@@ -151,11 +159,9 @@ import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.icons.SongStatusIcons
 import com.metrolist.shared.ui.menu.ExpressiveSelectionMenu
 import com.metrolist.shared.ui.menu.trackPressPosition
-import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
 import com.metrolist.shared.ui.navigation.LocalRootContentActive
 import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.navigation.blockInput
-import com.metrolist.shared.ui.navigation.widthBreakpoint
 import com.metrolist.shared.ui.player.staticConnectedLeadingButtonShapes
 import com.metrolist.shared.ui.player.staticConnectedTrailingButtonShapes
 import com.metrolist.shared.ui.tv.tvFocusHighlight
@@ -167,7 +173,7 @@ import com.metrolist.shared.utils.normalizeForSearch
 import com.metrolist.shared.viewmodels.LibraryPresentation
 import com.metrolist.shared.viewmodels.LibraryPresentationInput
 import kotlinx.coroutines.flow.distinctUntilChanged
-import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
 import sh.calvin.reorderable.DragGestureDetector
 import sh.calvin.reorderable.ReorderableItem
@@ -297,9 +303,7 @@ fun LibraryContent(
     val sorting = Settings.shared.librarySorting(sortingFilter)
     val sortType = LibrarySortType.valueOf(sorting.sort.name)
     val sortDirection = sorting.direction
-    val gridColumns = Settings.shared.libraryGridColumns
     val useDesktopUi = LocalUseDesktopUi.current
-    val pinchColumns = if (useGridItemSize && !useDesktopUi) Settings.shared.libraryPinchColumns else 0
     val contentFilterVersion by BlockedContent.version.collectAsStateWithLifecycle()
     val effectiveFilter = selectedFilter.takeUnless { it == LibraryFilter.PODCASTS && Settings.shared.hidePodcasts }
     val effectiveSortType = sortType.takeIf { it.isAvailableFor(effectiveFilter) } ?: LibrarySortType.RECENTLY_ADDED
@@ -464,6 +468,8 @@ fun LibraryContent(
                 visibleAutoPlaylists.filter { it.title.containsNormalized(term) }
             }
         }
+    val likedStrip = searchedAutoPlaylists.firstOrNull { it.type == "liked" }
+    val gridAutoPlaylists = searchedAutoPlaylists.filterNot { it.type == "liked" }
 
     val toggleSearch = {
         if (isSearchOpen) onSearchQueryChange?.invoke("")
@@ -472,7 +478,19 @@ fun LibraryContent(
     Box(modifier.fillMaxSize()) {
         val prepared = preparedItems
         if (prepared == null) {
-            ContainedLoadingIndicator(Modifier.align(Alignment.Center))
+            Box(Modifier.fillMaxSize().padding(top = topPadding), contentAlignment = Alignment.Center) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    ContainedLoadingIndicator(label = text.loading)
+                    Text(
+                        text.loading,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
             return@Box
         }
         val searchedItems =
@@ -499,20 +517,12 @@ fun LibraryContent(
             haptics.perform(HapticEvent.DRAG_SNAP)
             if (persist) onManualOrderChange(reorderOrder)
         }
-        val sizedGrid = isGridView && useGridItemSize && pinchColumns == 0
-        val gridGap = if (isGridView) (14 - (if (pinchColumns > 0) pinchColumns else gridColumns) * 2).dp else 8.dp
         val currentLayout =
             LibraryLayout(
                 isGridView,
-                if (!isGridView) {
-                    GridCells.Fixed(1)
-                } else if (useGridItemSize) {
-                    pinchColumns.takeIf { it > 0 }?.let { GridCells.Fixed(it) } ?: currentGridCells()
-                } else {
-                    LibraryGridCells(gridColumns)
-                },
-                horizontalGap = if (sizedGrid) GridTileSpacing else gridGap,
-                verticalGap = if (sizedGrid) GridRowSpacing else gridGap,
+                GridCells.Fixed(if (isGridView) 2 else 1),
+                horizontalGap = if (isGridView) 14.dp else 8.dp,
+                verticalGap = if (isGridView) 18.dp else 8.dp,
             )
         val retainedScrollState = scrollState
         val motionScheme = MaterialTheme.motionScheme
@@ -608,8 +618,14 @@ fun LibraryContent(
                                     color = MaterialTheme.colorScheme.errorContainer,
                                     contentColor = MaterialTheme.colorScheme.onErrorContainer,
                                 ) {
-                                    Column(Modifier.padding(horizontal = 24.dp, vertical = 16.dp)) {
-                                        Text(stringResource(Res.string.library_load_failed))
+                                    Column(
+                                        Modifier.padding(horizontal = 24.dp, vertical = 20.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Text(
+                                            stringResource(Res.string.library_load_failed),
+                                            style = MaterialTheme.typography.bodyLarge,
+                                        )
                                         onRetry?.let { retry ->
                                             TextButton(
                                                 onClick = retry,
@@ -627,13 +643,36 @@ fun LibraryContent(
                                 }
                             }
                         }
+                        likedStrip?.let { playlist ->
+                            item(
+                                key = "library_liked_strip",
+                                contentType = "liked_strip",
+                                span = { GridItemSpan(maxLineSpan) },
+                            ) {
+                                Box(Modifier.animateItem()) {
+                                    itemContainer(
+                                        HiddenLibraryItem(
+                                            HiddenLibraryItemType.AUTO,
+                                            playlist.type,
+                                            playlist.title,
+                                            subtitle = playlist.subtitle,
+                                        ),
+                                        null,
+                                        false,
+                                        { onAutoPlaylistClick(playlist.type) },
+                                    ) {
+                                        LikedSongsStrip(playlist, sharedArtwork("auto_${playlist.type}"))
+                                    }
+                                }
+                            }
+                        }
                         items(
-                            count = searchedAutoPlaylists.size,
-                            key = { "auto_${searchedAutoPlaylists[it].type}" },
+                            count = gridAutoPlaylists.size,
+                            key = { "auto_${gridAutoPlaylists[it].type}" },
                             contentType = { "auto_playlist" },
                             span = { GridItemSpan(if (isGridView) 1 else maxLineSpan) },
                         ) { index ->
-                            val playlist = searchedAutoPlaylists[index]
+                            val playlist = gridAutoPlaylists[index]
                             Box(Modifier.animateItem()) {
                                 itemContainer(
                                     HiddenLibraryItem(
@@ -650,19 +689,28 @@ fun LibraryContent(
                                 }
                             }
                         }
-                        if (searchedItems.isEmpty() && searchedAutoPlaylists.isEmpty() && !error) {
+                        if (searchedItems.isEmpty() && likedStrip == null && gridAutoPlaylists.isEmpty() && !error) {
                             item(key = "library_empty", contentType = "status", span = { GridItemSpan(maxLineSpan) }) {
-                                Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) {
-                                    if (isLoading) {
-                                        Column(
-                                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                                        ) {
-                                            ContainedLoadingIndicator(label = text.loading)
-                                        }
-                                    } else {
+                                if (isLoading) {
+                                    Column(
+                                        modifier =
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .padding(48.dp)
+                                                .semantics { liveRegion = LiveRegionMode.Polite },
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                                    ) {
+                                        ContainedLoadingIndicator(label = text.loading)
                                         Text(
+                                            text.loading,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                } else {
+                                    LibraryStatusMessage(
+                                        message =
                                             when {
                                                 searchQuery.isNotBlank() -> {
                                                     text.searchNoResults
@@ -676,10 +724,7 @@ fun LibraryContent(
                                                     text.empty
                                                 }
                                             },
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                                        )
-                                    }
+                                    )
                                 }
                             }
                         } else {
@@ -823,32 +868,25 @@ private fun LibraryHeader(
         }
     val visibleFilter = selectedFilter.takeIf { it in filterOptions }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        ChipShelf(
+        LibraryTextFilterRow(
             options = filterOptions,
             selectedOption = visibleFilter,
             onSelectionChange = onFilterChange,
             label = { text.filterLabels.getValue(it) },
             modifier = Modifier.padding(top = 1.dp),
-            contentPadding = PaddingValues(horizontal = 2.dp),
             trailingContent = {
                 if (selectedFilter == LibraryFilter.ALBUMS) {
                     AlbumFilter.entries.forEach { filter ->
-                        ExpressiveFilterChip(
+                        LibraryTextFilterItem(
+                            text =
+                                stringResource(
+                                    when (filter) {
+                                        AlbumFilter.LIKED -> Res.string.liked
+                                        AlbumFilter.LIBRARY -> Res.string.filter_library
+                                    },
+                                ),
                             selected = Settings.shared.albumFilter == filter,
                             onClick = { Settings.shared.albumFilter = filter },
-                            label = {
-                                Text(
-                                    text =
-                                        stringResource(
-                                            when (filter) {
-                                                AlbumFilter.LIKED -> Res.string.liked
-                                                AlbumFilter.LIBRARY -> Res.string.filter_library
-                                            },
-                                        ),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    maxLines = 1,
-                                )
-                            },
                         )
                     }
                 }
@@ -1081,6 +1119,195 @@ private fun LibrarySortType.isAvailableFor(filter: LibraryFilter?): Boolean =
     }
 
 @Composable
+fun LibraryTextFilterRow(
+    options: List<LibraryFilter>,
+    selectedOption: LibraryFilter?,
+    onSelectionChange: (LibraryFilter?) -> Unit,
+    label: @Composable (LibraryFilter) -> String,
+    modifier: Modifier = Modifier,
+    trailingContent: (@Composable () -> Unit)? = null,
+) {
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clipToBounds()
+                .focusGroup()
+                .selectableGroup()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        options.forEach { option ->
+            val selected = selectedOption == option
+            LibraryTextFilterItem(
+                text = label(option),
+                selected = selected,
+                onClick = { onSelectionChange(if (selected) null else option) },
+            )
+        }
+        trailingContent?.invoke()
+    }
+}
+
+@Composable
+fun LibraryTextFilterItem(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(8.dp)
+    Column(
+        modifier =
+            modifier
+                .heightIn(min = 48.dp)
+                .widthIn(min = 48.dp)
+                .clip(shape)
+                .selectable(selected = selected, onClick = onClick, role = Role.Tab)
+                .tvFocusHighlight(shape)
+                .padding(horizontal = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Visible,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(4.dp))
+        Box(
+            Modifier
+                .height(2.dp)
+                .fillMaxWidth()
+                .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent),
+        )
+    }
+}
+
+@Composable
+private fun LibraryStatusMessage(
+    message: String,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 48.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+    }
+}
+
+@Composable
+private fun LikedSongsStrip(
+    playlist: LibraryAutoPlaylist,
+    artworkModifier: Modifier,
+) {
+    val cover = libraryCover(playlist.type).takeIf { Settings.shared.collectionCovers[playlist.type] == null }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = gridCellShape(),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Artwork(
+                thumbnail = Settings.shared.collectionCovers[playlist.type],
+                icon = playlist.icon,
+                modifier = Modifier.size(48.dp).then(artworkModifier),
+                iconSize = 24.dp,
+                cover = cover,
+                cornerRadius = ThumbnailCornerRadius,
+                shape = gridCellShape(),
+            )
+            Text(
+                text = stringResource(Res.string.liked_songs),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun RackGridCard(
+    title: String,
+    subtitle: String?,
+    thumbnail: String?,
+    icon: ImageVector?,
+    cover: DrawableResource? = null,
+    localArtwork: List<String>? = null,
+    artworkModifier: Modifier = Modifier,
+    artworkOverlay: (@Composable BoxScope.() -> Unit)? = null,
+    artworkAspectRatio: Float = 1f,
+    isPlaylistArtwork: Boolean = false,
+    isCurrent: Boolean = false,
+    isPlaying: Boolean = false,
+    titleModifier: Modifier = Modifier,
+) {
+    Column(Modifier.fillMaxWidth()) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f), contentAlignment = Alignment.Center) {
+            Artwork(
+                thumbnail = thumbnail,
+                icon = icon,
+                modifier = Modifier.fillMaxWidth().aspectRatio(artworkAspectRatio).then(artworkModifier),
+                iconSize = 56.dp,
+                cornerRadius = ThumbnailCornerRadius,
+                shape = gridCellShape(),
+                cover = cover,
+                localArtwork = localArtwork,
+                overlay = artworkOverlay,
+                isPlaylistArtwork = isPlaylistArtwork,
+                isCurrent = isCurrent,
+                isPlaying = isPlaying,
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            modifier = titleModifier.fillMaxWidth(),
+        )
+        if (!subtitle.isNullOrBlank()) {
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
 private fun AutoPlaylistItem(
     playlist: LibraryAutoPlaylist,
     isGridView: Boolean,
@@ -1088,10 +1315,10 @@ private fun AutoPlaylistItem(
 ) {
     if (isGridView) {
         Box(Modifier.fillMaxWidth()) {
-            GridCard(
+            RackGridCard(
                 cover = libraryCover(playlist.type).takeIf { Settings.shared.collectionCovers[playlist.type] == null },
                 title = playlist.title,
-                subtitle = playlist.subtitle,
+                subtitle = null,
                 thumbnail = Settings.shared.collectionCovers[playlist.type],
                 icon = playlist.icon,
                 artworkModifier = artworkModifier,
@@ -1168,14 +1395,7 @@ private fun LibraryItem(
             }
 
             is PlaylistItem -> {
-                listOfNotNull(
-                    parseDisplayCount(item.songCount)?.let { pluralStringResource(Res.plurals.song_count, it, it) },
-                    if (item.isLocal) {
-                        stringResource(Res.string.you)
-                    } else {
-                        item.author?.let { ArtistNameAliases.resolve(null, it) }?.takeIf(String::isNotBlank)
-                    },
-                ).joinToString(" • ")
+                item.libraryOwnerLabel().orEmpty()
             }
 
             is PodcastItem -> {
@@ -1198,16 +1418,15 @@ private fun LibraryItem(
             ?.artworkThumbnails
     if (isGridView) {
         Box {
-            GridCard(
+            RackGridCard(
                 cover = (item as? PlaylistItem)?.let(::libraryCover),
                 title = item.displayTitle,
-                subtitle = subtitle,
+                subtitle = subtitle.takeIf { it.isNotBlank() },
                 thumbnail =
                     (item as? PlaylistItem)?.let { libraryArtwork(it.id, it.thumbnail, it.customThumbnail) } ?: item.displayThumbnailUrl,
                 localArtwork = localArtwork,
                 isPlaylistArtwork = item is PlaylistItem,
                 icon = null,
-                artistId = artistId,
                 artworkModifier = artworkModifier,
                 artworkOverlay = artworkOverlay,
                 artworkAspectRatio = item.thumbnailAspectRatio,
@@ -1247,6 +1466,20 @@ private fun LibraryItem(
             reorderHandle?.invoke(Modifier)
         }
     }
+}
+
+@Composable
+private fun PlaylistItem.libraryOwnerLabel(): String? {
+    if (isLocal) return null
+    val owner = author?.let { ArtistNameAliases.resolve(null, it) }?.takeIf { it.isNotBlank() } ?: return null
+    val accountName = Settings.shared.accountName
+    val isMine =
+        if (accountName.isNotBlank()) {
+            owner.equals(accountName, ignoreCase = true)
+        } else {
+            isEditable
+        }
+    return owner.takeUnless { isMine }
 }
 
 private data class LibraryLayout(
@@ -1470,23 +1703,5 @@ internal fun dispatchLibraryItemClick(
     } else {
         CollectionPreviews.record(item)
         onOpenItem(item)
-    }
-}
-
-/** Fixed columns fill a compact-width grid; wider grids keep the same cell size and add columns instead. */
-private data class LibraryGridCells(
-    private val columns: Int,
-) : GridCells {
-    override fun Density.calculateCrossAxisCellSizes(
-        availableSize: Int,
-        spacing: Int,
-    ): List<Int> {
-        val cells =
-            if (availableSize.toDp().widthBreakpoint == AdaptiveWidthBreakpoint.COMPACT) {
-                GridCells.Fixed(columns)
-            } else {
-                GridCells.Adaptive((360f / columns).dp)
-            }
-        return with(cells) { calculateCrossAxisCellSizes(availableSize, spacing) }
     }
 }
