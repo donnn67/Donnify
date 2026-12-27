@@ -192,6 +192,7 @@ import com.metrolist.android.ui.components.AccountMenu
 import com.metrolist.android.ui.components.DesktopCaptionBar
 import com.metrolist.android.ui.components.DesktopMiniPlayerHeight
 import com.metrolist.android.ui.components.MiniPlayer
+import com.metrolist.android.ui.components.UpdateAvailableDialog
 import com.metrolist.android.ui.components.calculateMiniPlayerInsets
 import com.metrolist.android.ui.components.calculateNavigationContentInset
 import com.metrolist.android.ui.components.shouldUseDesktopCaption
@@ -633,6 +634,9 @@ fun MetrolistApp(
                         playbackViewModel.playerConnection.playbackActive(),
                     )
                 }
+            } else if (Settings.shared.dismissedUpdateVersion == available.updateKey) {
+                Settings.shared.updatePromptVersion = available.updateKey
+                Settings.shared.launchesSinceUpdatePrompt = 0
             } else if (Settings.shared.updatePromptVersion != available.updateKey) {
                 Settings.shared.updatePromptVersion = available.updateKey
                 Settings.shared.launchesSinceUpdatePrompt = 0
@@ -690,6 +694,20 @@ fun MetrolistApp(
         SupportPrompt()
 
         PopupContent(updatePrompt) { release ->
+            UpdateAvailableDialog(
+                release = release,
+                onUpdateNow = { updatePrompt = null },
+                onRemindLater = {
+                    Settings.shared.launchesSinceUpdatePrompt = 0
+                    updatePrompt = null
+                },
+                onDontShowAgain = {
+                    Settings.shared.dismissedUpdateVersion = release.updateKey
+                    Settings.shared.updatePromptVersion = release.updateKey
+                    Settings.shared.launchesSinceUpdatePrompt = 0
+                    updatePrompt = null
+                },
+            )
         }
 
         val playerConnection = playbackViewModel.playerConnection
