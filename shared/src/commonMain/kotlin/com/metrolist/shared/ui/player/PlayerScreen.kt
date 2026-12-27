@@ -7,6 +7,11 @@
 
 package com.metrolist.shared.ui.player
 
+import com.metrolist.shared.ui.theme.LocalSakuraAnchor
+import com.metrolist.shared.ui.theme.SakuraAnchor
+import com.metrolist.shared.ui.theme.SakuraBurstOverlay
+import com.metrolist.shared.ui.theme.SakuraBurstState
+import com.metrolist.shared.ui.theme.sakuraAnchor
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.BoundsTransform
@@ -870,6 +875,22 @@ fun PlayerScreen(
     // While the previous track stays on screen during an artwork load, song actions would target the next track.
     val displaysPlayingSong = currentSong?.id == uiState.currentSong?.id
     val toggleDisplayedLike = { if (displaysPlayingSong) viewModel.toggleLike() }
+    val sakuraBurst = remember { SakuraBurstState() }
+    val sakuraLikeAnchor = remember { SakuraAnchor() }
+    var sakuraRoot by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    var lastLike by remember { mutableStateOf(currentSong?.id to isLiked) }
+    LaunchedEffect(currentSong?.id, isLiked) {
+        // Burst only when the same song goes from not liked to liked.
+        val justLiked = isLiked && lastLike == (currentSong?.id to false)
+        lastLike = currentSong?.id to isLiked
+        if (justLiked && Settings.shared.sakuraThemeEnabled && Settings.shared.sakuraPetalsEnabled) {
+            val root = sakuraRoot?.takeIf { it.isAttached }
+            val button = sakuraLikeAnchor.coordinates?.takeIf { it.isAttached }
+            if (root != null && button != null) {
+                sakuraBurst.burst(root.localBoundingBoxOf(button, clipBounds = false).center)
+            }
+        }
+    }
     val shareDisplayedSong = { if (displaysPlayingSong) viewModel.shareSong() }
     val copyDisplayedSongLink: (() -> Unit) -> Unit = { onCopied ->
         if (displaysPlayingSong && viewModel.copySongLink() != null) onCopied()
@@ -1239,7 +1260,8 @@ fun PlayerScreen(
             }
         var showTopMenu by remember { mutableStateOf(false) }
         val glassBackdrop = rememberGlassBackdrop()
-        Box(modifier.fillMaxSize()) {
+        CompositionLocalProvider(LocalSakuraAnchor provides sakuraLikeAnchor) {
+        Box(modifier.fillMaxSize().onGloballyPositioned { sakuraRoot = it }) {
         BoxWithConstraints(
             modifier =
                 Modifier
@@ -2746,7 +2768,8 @@ fun PlayerScreen(
                                                                         Color.Transparent
                                                                     },
                                                                     CircleShape,
-                                                                ).onGloballyPositioned { coordinates ->
+                                                                ).sakuraAnchor()
+                                                                .onGloballyPositioned { coordinates ->
                                                                     playerRootCoordinates?.let { root ->
                                                                         fullscreenFavoriteBounds =
                                                                             root.localBoundingBoxOf(coordinates, clipBounds = false)
@@ -3180,6 +3203,8 @@ fun PlayerScreen(
             onDismiss = { showTopMenu = false },
             onAllOptions = { showPlayerMenu = true },
         )
+        SakuraBurstOverlay(sakuraBurst, Modifier.matchParentSize())
+        }
         }
     }
 }

@@ -1,5 +1,8 @@
 package com.metrolist.shared.ui.theme
 
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -125,4 +128,17 @@ fun SakuraBurstOverlay(state: SakuraBurstState, modifier: Modifier = Modifier) {
             }
         }
     }
+}
+
+/** Remembers where the Like button is, so the player can burst petals around it. */
+class SakuraAnchor {
+    var coordinates: LayoutCoordinates? = null
+}
+
+val LocalSakuraAnchor = staticCompositionLocalOf<SakuraAnchor?> { null }
+
+@Composable
+fun Modifier.sakuraAnchor(): Modifier {
+    val anchor = LocalSakuraAnchor.current ?: return this
+    return onGloballyPositioned { anchor.coordinates = it }
 }

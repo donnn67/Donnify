@@ -2,6 +2,7 @@
 
 package com.metrolist.shared.ui.components
 
+import com.metrolist.shared.ui.theme.sakuraAnchor
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -912,6 +913,7 @@ fun PlayerLikeShareButtons(
                         modifier =
                             Modifier
                                 .width(buttonWidth)
+                                .sakuraAnchor()
                                 .tvFocusHighlight(
                                     if (isTv) RoundedCornerShape(50) else ButtonGroupDefaults.connectedTrailingButtonShape,
                                     scale = 1f,

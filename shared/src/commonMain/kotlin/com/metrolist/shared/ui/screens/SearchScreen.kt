@@ -7,6 +7,12 @@
 
 package com.metrolist.shared.ui.screens
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
+import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.theme.SakuraBurstOverlay
+import com.metrolist.shared.ui.theme.SakuraBurstState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -161,11 +167,25 @@ fun SearchScreen(
                         contentAlignment = Alignment.TopCenter,
                     ) {
                         Box(modifier = if (isWide) Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth() else Modifier.fillMaxWidth()) {
+                            val burstState = remember { SakuraBurstState() }
+                            var barSize by remember { mutableStateOf(IntSize.Zero) }
+                            val latestQuery by rememberUpdatedState(query)
+                            // SearchBar holds on to this lambda, so it reads the latest query.
+                            val changeQuery: (String) -> Unit = { newQuery ->
+                                if (newQuery.length < latestQuery.length &&
+                                    Settings.shared.sakuraThemeEnabled &&
+                                    Settings.shared.sakuraPetalsEnabled
+                                ) {
+                                    burstState.burst(Offset(barSize.width * 0.75f, barSize.height / 2f))
+                                }
+                                onQueryChange(newQuery)
+                            }
                             SearchBar(
+                                modifier = Modifier.onSizeChanged { barSize = it },
                                 query = query,
-                                onQueryChange = onQueryChange,
+                                onQueryChange = changeQuery,
                                 onSearch = onSearch,
-                                onClear = { onQueryChange("") },
+                                onClear = { changeQuery("") },
                                 onBack = onBack,
                                 onMicrophoneClick = onMicrophoneClick,
                                 microphoneContentDescription = text.microphoneContentDescription,
@@ -175,6 +195,7 @@ fun SearchScreen(
                                 backLabel = text.back,
                                 clearLabel = text.clear,
                             )
+                            SakuraBurstOverlay(burstState, Modifier.matchParentSize())
                         }
                     }
                 }
