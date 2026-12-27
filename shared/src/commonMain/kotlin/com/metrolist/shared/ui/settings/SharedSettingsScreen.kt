@@ -53,6 +53,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -84,6 +85,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -154,12 +156,56 @@ fun SharedSettingsScreen(
                 }
             },
         )
-    IosSettingsTheme {
+    AdaptiveSettingsTheme {
         SharedSettingsRegistryScreen(settingsHost, modifier) { settingsRevision ->
             rememberMetrolistSettingsRegistry(settingsHost, settingsRevision)
         }
     }
 }
+
+/**
+ * [IosSettingsTheme] with light surfaces when the app theme around Settings is light
+ * (Theme mode Light, or Auto on a light system). Accent colors are left as they are.
+ */
+@Composable
+private fun AdaptiveSettingsTheme(content: @Composable () -> Unit) {
+    // Read outside IosSettingsTheme so this sees the app's theme.
+    val light = MaterialTheme.colorScheme.surface.luminance() > 0.5f
+    IosSettingsTheme {
+        if (light) {
+            val text = Color(0xFF1C1C1E)
+            val scheme =
+                MaterialTheme.colorScheme.copy(
+                    background = Color(0xFFF2F2F7),
+                    onBackground = text,
+                    surface = Color(0xFFF2F2F7),
+                    onSurface = text,
+                    surfaceVariant = Color(0xFFE5E5EA),
+                    onSurfaceVariant = Color(0xFF636366),
+                    surfaceDim = Color(0xFFE5E5EA),
+                    surfaceBright = Color.White,
+                    surfaceContainerLowest = Color.White,
+                    surfaceContainerLow = Color.White,
+                    surfaceContainer = Color.White,
+                    surfaceContainerHigh = Color.White,
+                    surfaceContainerHighest = Color(0xFFE5E5EA),
+                    primaryContainer = Color(0xFFD6E9FF),
+                    onPrimaryContainer = Color(0xFF00315C),
+                    secondaryContainer = Color(0xFFE5E5EA),
+                    onSecondaryContainer = text,
+                    outline = Color(0xFF8E8E93),
+                    outlineVariant = Color(0xFFC6C6C8),
+                )
+            MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
+                CompositionLocalProvider(LocalContentColor provides text, content = content)
+            }
+        } else {
+            content()
+        }
+    }
+}
+
+private fun SettingsGroupRegistration.isCollapsible(): Boolean = id.contains("advanced", ignoreCase = true) && title.isNotBlank()
 
 private fun SharedSettingsHost.pageRefresh(pageId: SettingsPageId): (() -> Unit)? =
     if (pageId in refreshablePages) ({ onPageRefresh(pageId) }) else null
@@ -452,7 +498,7 @@ internal fun SettingsPageScreen(
     onNavigateBack: () -> Unit,
     bottomContentPadding: Dp = 0.dp,
 ) {
-    IosSettingsTheme {
+    AdaptiveSettingsTheme {
         CompactSettingsDetail(
             page = page,
             listState = rememberLazyListState(),
@@ -724,6 +770,14 @@ private fun SettingsPageList(
                 }
             }
         }
+    // Advanced groups start closed; one holding a highlighted search result starts open.
+    var expandedGroupIds by rememberSaveable(page.id.name, highlightedItemId) {
+        mutableStateOf(
+            groups
+                .filter { group -> group.isCollapsible() && group.items.any { it.id == highlightedItemId } }
+                .map { it.id },
+        )
+    }
     LaunchedEffect(page.id, highlightedItemId, highlightedGroupIndex) {
         if (highlightedGroupIndex >= 0) listState.scrollToItem(highlightedGroupIndex)
     }
@@ -741,6 +795,7 @@ private fun SettingsPageList(
         val previewHeight = minOf(300.dp, maxHeight * 0.4f)
         val listContent: LazyListScope.() -> Unit = {
             groups.forEachIndexed { groupIndex, group ->
+                val expanded = !group.isCollapsible() || group.id in expandedGroupIds
                 item("heading_${group.id}", contentType = "heading") {
                     AnimatedVisibility(
                         visible = mainSwitch?.checked != false || groupIndex == 0,
@@ -759,7 +814,18 @@ private fun SettingsPageList(
                                     },
                             ),
                         ) {
-                            SettingsItemGroup(group.copy(items = emptyList()), highlightedItemId, onSettingValueChanged, {})
+                            if (group.isCollapsible()) {
+                                CollapsibleGroupHeader(
+                                    group = group,
+                                    expanded = expanded,
+                                    onToggle = {
+                                        expandedGroupIds =
+                                            if (expanded) expandedGroupIds - group.id else expandedGroupIds + group.id
+                                    },
+                                )
+                            } else {
+                                SettingsItemGroup(group.copy(items = emptyList()), highlightedItemId, onSettingValueChanged, {})
+                            }
                         }
                     }
                 }
@@ -770,7 +836,7 @@ private fun SettingsPageList(
                 ) { index ->
                     val item = group.items[index]
                     AnimatedVisibility(
-                        visible = mainSwitch?.checked != false || groupIndex == 0,
+                        visible = expanded && (mainSwitch?.checked != false || groupIndex == 0),
                         enter = expandVertically() + fadeIn(),
                         exit = shrinkVertically() + fadeOut(),
                     ) {
@@ -924,6 +990,59 @@ private fun SettingsPageList(
             }
 
             else -> {
+            }
+        }
+    }
+}
+
+@Composable
+private fun CollapsibleGroupHeader(
+    group: SettingsGroupRegistration,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+) {
+    val shape = RoundedCornerShape(12.dp)
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .padding(bottom = if (expanded) 8.dp else 0.dp)
+                .alpha(if (group.enabled) 1f else 0.6f),
+    ) {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clip(shape)
+                    .background(MaterialTheme.colorScheme.settingsRowContainerColor())
+                    .focusOutline(shape)
+                    .clickable(role = Role.Button, onClick = onToggle)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = group.title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f).semantics { heading() },
+            )
+            Icon(
+                imageVector =
+                    if (expanded) MetrolistIcons.Outlined.KeyboardArrowUp else MetrolistIcons.Outlined.KeyboardArrowDown,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+            )
+        }
+        if (expanded) {
+            listOfNotNull(group.description, group.footer).forEach {
+                Text(
+                    it,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }
