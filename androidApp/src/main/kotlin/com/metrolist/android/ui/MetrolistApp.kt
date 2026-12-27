@@ -415,6 +415,24 @@ fun MetrolistApp(
     onExitApp: () -> Unit = {},
     onIncomingIntentConsumed: (Intent) -> Unit = {},
 ) {
+    LaunchedEffect(appUpdateState, snoozedUpdateKey) {
+        val pendingRelease =
+            when (val state = appUpdateState) {
+                is AppUpdateState.Available -> state.release
+                is AppUpdateState.Downloaded -> state.release
+                else -> null
+            }
+        if (
+            pendingRelease != null &&
+            updatePrompt == null &&
+            pendingRelease.updateKey != Settings.shared.dismissedUpdateVersion &&
+            pendingRelease.updateKey != snoozedUpdateKey &&
+            !(Settings.shared.autoInstallUpdates && AppUpdateManager.canInstallWithoutPrompt(context))
+        ) {
+            updatePrompt = pendingRelease
+        }
+    }
+
     LaunchedEffect(Unit) { applyDonnifyDefaultsOnce() }
     val hasDynamicColorSdk = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val context = LocalContext.current
@@ -599,6 +617,7 @@ fun MetrolistApp(
         var showContinuePlaybackPrompt by rememberSaveable { mutableStateOf(false) }
 
         var updatePrompt by remember { mutableStateOf<GitHubRelease?>(null) }
+    var snoozedUpdateKey by remember { mutableStateOf<String?>(null) }
         var installedReleaseNotes by remember { mutableStateOf<GitHubRelease?>(null) }
         val updateScope = rememberCoroutineScope()
         val appUpdateState by AppUpdateManager.state.collectAsState()
@@ -698,7 +717,8 @@ fun MetrolistApp(
                 release = release,
                 onUpdateNow = { updatePrompt = null },
                 onRemindLater = {
-                    Settings.shared.launchesSinceUpdatePrompt = 0
+                    snoozedUpdateKey = release.updateKey
+            Settings.shared.launchesSinceUpdatePrompt = 0
                     updatePrompt = null
                 },
                 onDontShowAgain = {
