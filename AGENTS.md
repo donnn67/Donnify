@@ -129,3 +129,8 @@ Never add tests that cover view models, UI state, navigation, menus, motion, lay
 - Pastikan setiap simbol Compose/Kotlin baru (seperti Box, imageResource, painterResource, PathMeasure, tween) punya import yang sesuai di bagian atas file.
 - Untuk fungsi internal repo (mis. com.metrolist.shared.*), verifikasi package aslinya dengan `git grep`, jangan ditebak.
 - Pastikan argumen `durationMillis` di `tween(...)` bertipe Int (pakai `.toInt()` jika ada operasi Long).
+
+## Scope Android-only (WAJIB untuk pencarian & edit)
+- Fokus hanya di `androidApp/src/main/` dan `shared/src/commonMain/`.
+- JANGAN scan atau edit: `desktopApp/`, `metro-wv2-helper/`, `shared/src/desktopMain/`, `shared/src/iosMain/`, `scripts/desktop-native-image/`, `build/`, `.gradle/`, dan folder `values-*` selain `values/` serta `values-in/`.
+- Abaikan `CLAUDE.md` jika bertentangan dengan aturan di file ini.
