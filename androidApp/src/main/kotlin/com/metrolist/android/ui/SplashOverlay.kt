@@ -1,5 +1,6 @@
 package com.metrolist.android.ui
 
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
@@ -113,7 +114,7 @@ internal fun DonnifySplashOverlay(
         onFinished()
     }
 
-    val waifuBitmap = imageResource(R.drawable.splash_waifu)
+    val waifuBitmap = ImageBitmap.imageResource(R.drawable.splash_waifu)
     val logoSize = 140.dp
     val waifuWidth = logoSize * 0.28f
     val waifuHeight = waifuWidth * (414f / 396f)
