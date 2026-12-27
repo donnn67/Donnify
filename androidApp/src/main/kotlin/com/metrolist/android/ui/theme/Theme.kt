@@ -75,12 +75,12 @@ fun MetrolistTheme(
 ) {
     val context = LocalContext.current
     val view = LocalView.current
-    val lightStatusBars = SystemBarAppearance.playerLightStatusBars ?: false
+    val lightStatusBars = SystemBarAppearance.playerLightStatusBars ?: !darkTheme
     SideEffect {
         context.findActivity()?.window?.let { window ->
             WindowCompat.getInsetsController(window, view).apply {
                 isAppearanceLightStatusBars = lightStatusBars
-                isAppearanceLightNavigationBars = false
+                isAppearanceLightNavigationBars = !darkTheme
             }
         }
     }

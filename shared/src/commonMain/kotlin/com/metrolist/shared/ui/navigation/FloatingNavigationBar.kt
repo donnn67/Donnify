@@ -214,7 +214,7 @@ private fun <T> FloatingNavigationBar(
         if (separateItem != null) {
             val selected = separateItem.key == selectedKey
             val content by animateColorAsState(
-                if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
+                if ((MaterialTheme.colorScheme.background.red + MaterialTheme.colorScheme.background.green + MaterialTheme.colorScheme.background.blue) > 1.5f) { if (selected) Color(0xFF1C1C1E) else Color(0xFF1C1C1E).copy(alpha = 0.58f) } else { if (selected) Color.White else Color.White.copy(alpha = 0.65f) },
                 label = "floatingSearchContent",
             )
             Surface(
@@ -271,7 +271,7 @@ private fun <T> FloatingNavigationItem(
     modifier: Modifier = Modifier,
 ) {
     val contentColor by animateColorAsState(
-        if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
+        if ((MaterialTheme.colorScheme.background.red + MaterialTheme.colorScheme.background.green + MaterialTheme.colorScheme.background.blue) > 1.5f) { if (selected) Color(0xFF1C1C1E) else Color(0xFF1C1C1E).copy(alpha = 0.58f) } else { if (selected) Color.White else Color.White.copy(alpha = 0.65f) },
         label = "floatingItemContent",
     )
     Box(

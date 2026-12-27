@@ -84,7 +84,7 @@ fun Modifier.glassSource(backdrop: GlassBackdrop?): Modifier =
     }
 
 /** Scales the requested blur down so the backdrop stays readable through the glass. */
-private const val BlurClarity = 0.55f
+private const val BlurClarity = 0.80f
 
 /** Gives the blurred backdrop back some of the colour that blurring washes out. */
 private val GlassSaturation = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(1.35f) })
@@ -166,7 +166,7 @@ fun Modifier.glass(
                 }
                 drawRect(underlay)
                 drawLayer(blurLayer)
-                drawRect(if (light) Color.White.copy(alpha = 0.30f) else Color.Black.copy(alpha = 0.22f))
+                drawRect(if (light) Color.White.copy(alpha = 0.68f) else Color.Black.copy(alpha = 0.22f))
             } else {
                 drawRect(if (light) Color(0xE6F2F2F7) else Color(0xE61C1C1E))
             }
