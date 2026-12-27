@@ -1,132 +1,97 @@
 package com.metrolist.android.ui
 
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.imageResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrolist.android.R
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+
+// Timeline dalam milidetik.
+private const val TOTAL_MS: Int = 1950
+private const val FADE_OUT_START: Int = 1700
+
+private val DrawEasing = CubicBezierEasing(0.65f, 0f, 0.35f, 1f)
+private val SettleEasing = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
+
+// Ukuran diukur dari ikon aplikasi, relatif terhadap tinggi huruf D.
+private val GlyphHeight = 112.dp
+private val GlyphWidth = GlyphHeight * 0.906f
+private val LogoCanvas = GlyphHeight / 0.512f // D mengisi 51,2% tinggi splash_d.png
+private val WaifuX = GlyphHeight * 0.455f
+private val WaifuY = GlyphHeight * 0.325f
+private val WaifuWidth = GlyphHeight * 0.94f
+private val WaifuHeight = WaifuWidth * (414f / 396f)
+private val MarkWidth = WaifuX + WaifuWidth
+private val MarkHeight = WaifuY + WaifuHeight
 
 @Composable
 internal fun DonnifySplashOverlay(
     onFinished: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val stemProgress = remember { Animatable(0f) }
-    val curveProgress = remember { Animatable(0f) }
-    val glyphAlpha = remember { Animatable(1f) }
-    val dBitmapAlpha = remember { Animatable(0f) }
-    val waifuProgress = remember { Animatable(0f) }
-    val textProgress = remember { Animatable(0f) }
-    val overlayAlpha = remember { Animatable(1f) }
+    val time = remember { Animatable(0f) }
+    val currentOnFinished by rememberUpdatedState(onFinished)
+    val dBitmap = ImageBitmap.imageResource(R.drawable.splash_d)
+    val waifuBitmap = ImageBitmap.imageResource(R.drawable.splash_waifu)
 
     LaunchedEffect(Unit) {
-        coroutineScope {
-            launch {
-                stemProgress.animateTo(
-                    targetValue = 1f,
-                    animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
-                )
-            }
-            launch {
-                delay(220L)
-                curveProgress.animateTo(
-                    targetValue = 1f,
-                    animationSpec = tween(durationMillis = (560 - 220).toInt(), easing = LinearOutSlowInEasing),
-                )
-            }
-            launch {
-                delay(500L)
-                launch {
-                    dBitmapAlpha.animateTo(
-                        targetValue = 1f,
-                        animationSpec = tween(durationMillis = 150, easing = FastOutSlowInEasing),
-                    )
-                }
-                glyphAlpha.animateTo(
-                    targetValue = 0f,
-                    animationSpec = tween(durationMillis = 150, easing = FastOutSlowInEasing),
-                )
-            }
-            launch {
-                delay(520L)
-                waifuProgress.animateTo(
-                    targetValue = 1f,
-                    animationSpec = tween(durationMillis = 400, easing = FastOutSlowInEasing),
-                )
-            }
-            launch {
-                delay(820L)
-                textProgress.animateTo(
-                    targetValue = 1f,
-                    animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing),
-                )
-            }
-            launch {
-                delay(1450L)
-                overlayAlpha.animateTo(
-                    targetValue = 0f,
-                    animationSpec = tween(durationMillis = 250, easing = LinearOutSlowInEasing),
-                )
-            }
-        }
-        onFinished()
+        time.animateTo(
+            targetValue = TOTAL_MS.toFloat(),
+            animationSpec = tween(durationMillis = TOTAL_MS, easing = LinearEasing),
+        )
+        currentOnFinished()
     }
 
-    val waifuBitmap = ImageBitmap.imageResource(R.drawable.splash_waifu)
-    val logoSize = 140.dp
-    val waifuWidth = logoSize * 0.28f
-    val waifuHeight = waifuWidth * (414f / 396f)
-    // Visible glyph bounds within splash_d.png (2048x2048).
-    val glyphRight = logoSize * 0.732f
-    val glyphBottom = logoSize * 0.756f
+    // Dibaca hanya di fase draw/layer, jadi tidak memicu recomposition.
+    fun progress(start: Int, end: Int, easing: Easing): Float =
+        easing.transform(((time.value - start) / (end - start)).coerceIn(0f, 1f))
 
     Box(
         modifier =
             modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = overlayAlpha.value))
+                .graphicsLayer { alpha = 1f - progress(FADE_OUT_START, TOTAL_MS, DrawEasing) }
+                .background(Color.Black)
                 .pointerInput(Unit) {
                     awaitPointerEventScope {
                         while (true) {
@@ -134,155 +99,166 @@ internal fun DonnifySplashOverlay(
                         }
                     }
                 },
+        contentAlignment = Alignment.Center,
     ) {
-        val layerAlpha = overlayAlpha.value
-
+        // Komposisi D + karakter.
         Box(
-            modifier = Modifier.align(Alignment.Center).size(logoSize),
+            modifier =
+                Modifier
+                    .size(MarkWidth, MarkHeight)
+                    .graphicsLayer { translationY = -20.dp.toPx() * progress(800, 1400, DrawEasing) },
         ) {
-            Canvas(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .graphicsLayer { alpha = layerAlpha * glyphAlpha.value },
-            ) {
-                val left = size.width * 0.268f
-                val right = size.width * 0.732f
-                val top = size.height * 0.244f
-                val bottom = size.height * 0.756f
-                val midY = (top + bottom) / 2f
-                val glyphWidth = right - left
-                val glyphHeight = bottom - top
-                val strokeWidth = size.minDimension * 0.085f
-
-                val stemPath =
-                    Path().apply {
-                        moveTo(left, top)
-                        lineTo(left, bottom)
-                    }
-                drawPartialPath(
-                    path = stemPath,
-                    progress = stemProgress.value,
-                    strokeWidth = strokeWidth,
-                )
-
-                val curvePath =
-                    Path().apply {
-                        moveTo(left, top)
-                        cubicTo(
-                            left + glyphWidth * 0.62f,
-                            top,
-                            right,
-                            top + glyphHeight * 0.18f,
-                            right,
-                            midY,
-                        )
-                        cubicTo(
-                            right,
-                            bottom - glyphHeight * 0.18f,
-                            left + glyphWidth * 0.62f,
-                            bottom,
-                            left,
-                            bottom,
-                        )
-                    }
-                drawPartialPath(
-                    path = curvePath,
-                    progress = curveProgress.value,
-                    strokeWidth = strokeWidth,
-                )
-            }
-
-            Image(
-                painter = painterResource(R.drawable.splash_d),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .graphicsLayer { alpha = layerAlpha * dBitmapAlpha.value },
-            )
-
+            // D mulai tepat di tengah layar, lalu bergeser memberi ruang untuk karakter.
             Box(
                 modifier =
                     Modifier
-                        .align(Alignment.TopStart)
-                        .offset(
-                            x = glyphRight - waifuWidth / 2,
-                            y = glyphBottom - waifuHeight / 2,
-                        )
-                        .size(waifuWidth, waifuHeight)
+                        .size(GlyphWidth, GlyphHeight)
                         .graphicsLayer {
-                            alpha = layerAlpha * waifuProgress.value
-                            val remaining = 1f - waifuProgress.value
-                            translationX = 72.dp.toPx() * remaining
-                            translationY = 56.dp.toPx() * remaining
+                            val remaining = 1f - progress(800, 1400, DrawEasing)
+                            translationX = ((MarkWidth - GlyphWidth) / 2).toPx() * remaining
+                            translationY = ((MarkHeight - GlyphHeight) / 2).toPx() * remaining
                         },
+                contentAlignment = Alignment.Center,
             ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val canvasWidth = size.width
-                    val canvasHeight = size.height
-                    drawIntoCanvas { canvas ->
-                        canvas.saveLayer(Rect(0f, 0f, canvasWidth, canvasHeight), Paint())
-                    }
-                    drawImage(
-                        image = waifuBitmap,
-                        dstSize = IntSize(canvasWidth.roundToInt(), canvasHeight.roundToInt()),
-                        filterQuality = FilterQuality.High,
+                Canvas(
+                    modifier =
+                        Modifier
+                            .requiredSize(LogoCanvas)
+                            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
+                ) {
+                    drawLetterD(
+                        bitmap = dBitmap,
+                        stem = progress(80, 420, DrawEasing),
+                        bowl = progress(400, 880, DrawEasing),
                     )
-                    drawRect(
-                        brush =
-                            Brush.radialGradient(
-                                colorStops =
-                                    arrayOf(
-                                        0f to Color.Black,
-                                        0.68f to Color.Black,
-                                        1f to Color.Transparent,
-                                    ),
-                                center = Offset(canvasWidth / 2f, canvasHeight / 2f),
-                                radius = maxOf(canvasWidth, canvasHeight) * 0.72f,
-                            ),
-                        topLeft = Offset.Zero,
-                        size = Size(canvasWidth, canvasHeight),
-                        blendMode = BlendMode.DstIn,
-                    )
-                    drawIntoCanvas { canvas -> canvas.restore() }
                 }
             }
 
-            Text(
-                text = "Donnify",
-                color = Color.White,
-                fontWeight = FontWeight.Bold,
-                fontSize = 24.sp,
+            Canvas(
                 modifier =
                     Modifier
-                        .align(Alignment.TopCenter)
-                        .offset(y = glyphBottom + 2.dp)
+                        .offset(x = WaifuX, y = WaifuY)
+                        .size(WaifuWidth, WaifuHeight)
                         .graphicsLayer {
-                            alpha = layerAlpha * textProgress.value
-                            translationY = (1f - textProgress.value) * 8.dp.toPx()
+                            val enter = progress(860, 1420, SettleEasing)
+                            alpha = progress(860, 1140, LinearEasing)
+                            translationX = 22.dp.toPx() * (1f - enter)
+                            translationY = 26.dp.toPx() * (1f - enter)
+                            scaleX = 0.92f + 0.08f * enter
+                            scaleY = scaleX
+                            transformOrigin = TransformOrigin(0.7f, 1f)
+                            compositingStrategy = CompositingStrategy.Offscreen
                         },
-            )
+            ) {
+                drawCharacter(waifuBitmap)
+            }
         }
+
+        Text(
+            text = "Donnify",
+            color = Color.White,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 22.sp,
+            letterSpacing = 1.sp,
+            modifier =
+                Modifier
+                    .offset(y = 90.dp)
+                    .graphicsLayer {
+                        val enter = progress(1100, 1500, SettleEasing)
+                        alpha = enter
+                        translationY = 8.dp.toPx() * (1f - enter)
+                    },
+        )
     }
 }
 
-private fun DrawScope.drawPartialPath(
+/** Memunculkan splash_d.png mengikuti goresan: batang kiri dulu, lalu lengkung kanan. */
+private fun DrawScope.drawLetterD(
+    bitmap: ImageBitmap,
+    stem: Float,
+    bowl: Float,
+) {
+    if (stem <= 0f) return
+    val s = size.width
+    val full = IntSize(size.width.roundToInt(), size.height.roundToInt())
+
+    if (bowl >= 1f) {
+        drawImage(image = bitmap, dstSize = full, filterQuality = FilterQuality.High)
+        return
+    }
+
+    val stemPath =
+        Path().apply {
+            moveTo(s * 0.332f, s * 0.23f)
+            lineTo(s * 0.332f, s * 0.77f)
+        }
+    reveal(stemPath, stem, s * 0.14f, StrokeCap.Butt)
+
+    val bowlPath =
+        Path().apply {
+            moveTo(s * 0.36f, s * 0.30f)
+            lineTo(s * 0.48f, s * 0.30f)
+            cubicTo(s * 0.60f, s * 0.30f, s * 0.67f, s * 0.38f, s * 0.67f, s * 0.50f)
+            cubicTo(s * 0.67f, s * 0.62f, s * 0.60f, s * 0.70f, s * 0.48f, s * 0.70f)
+            lineTo(s * 0.36f, s * 0.70f)
+        }
+    reveal(bowlPath, bowl, s * 0.20f, StrokeCap.Round)
+
+    // Gambar asli hanya tampil di area yang sudah digores.
+    drawImage(
+        image = bitmap,
+        dstSize = full,
+        blendMode = BlendMode.SrcIn,
+        filterQuality = FilterQuality.High,
+    )
+}
+
+private fun DrawScope.reveal(
     path: Path,
     progress: Float,
-    strokeWidth: Float,
+    width: Float,
+    cap: StrokeCap,
 ) {
     if (progress <= 0f) return
     val measure = PathMeasure()
     measure.setPath(path, false)
-    val length = measure.length
-    if (length <= 0f) return
     val partial = Path()
-    measure.getSegment(0f, length * progress.coerceIn(0f, 1f), partial, true)
+    measure.getSegment(0f, measure.length * progress, partial, true)
     drawPath(
         path = partial,
         color = Color.White,
-        style = Stroke(width = strokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round),
+        style = Stroke(width = width, cap = cap, join = StrokeJoin.Round),
+    )
+}
+
+/** Siluet membulat mengikuti bentuk di ikon, dengan bagian bawah yang memudar halus. */
+private fun DrawScope.drawCharacter(bitmap: ImageBitmap) {
+    val w = size.width
+    val h = size.height
+    val silhouette =
+        Path().apply {
+            addRoundRect(
+                RoundRect(
+                    left = 0f,
+                    top = 0f,
+                    right = w,
+                    bottom = h,
+                    topLeftCornerRadius = CornerRadius(w * 0.48f),
+                    topRightCornerRadius = CornerRadius(w * 0.44f),
+                    bottomRightCornerRadius = CornerRadius(w * 0.46f),
+                    bottomLeftCornerRadius = CornerRadius(w * 0.22f),
+                ),
+            )
+        }
+    clipPath(silhouette) {
+        drawImage(
+            image = bitmap,
+            dstSize = IntSize(w.roundToInt(), h.roundToInt()),
+            filterQuality = FilterQuality.High,
+        )
+    }
+    drawRect(
+        brush = Brush.verticalGradient(0.84f to Color.Black, 1f to Color.Transparent),
+        blendMode = BlendMode.DstIn,
     )
 }
