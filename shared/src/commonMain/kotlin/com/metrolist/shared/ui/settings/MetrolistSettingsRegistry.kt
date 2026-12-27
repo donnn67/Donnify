@@ -191,13 +191,6 @@ fun rememberMetrolistSettingsRegistry(
         SettingsTone.PURPLE,
     )
     customPage(
-        SettingsPageId.ANDROID_AUTO,
-        stringResource(Res.string.android_auto_title),
-        stringResource(Res.string.settings_android_auto_overview),
-        MetrolistIcons.Outlined.Settings,
-        SettingsTone.ORANGE,
-    )
-    customPage(
         SettingsPageId.STORAGE,
         stringResource(Res.string.storage),
         host.storageSummary,
@@ -295,7 +288,6 @@ fun rememberMetrolistSettingsRegistry(
         stringResource(Res.string.settings_application_about),
         *listOf(
             SettingsPageId.UPDATES,
-            SettingsPageId.ANDROID_AUTO,
             SettingsPageId.SUPPORTED_LINKS,
             SettingsPageId.ABOUT,
             SettingsPageId.DEVTOOLS,

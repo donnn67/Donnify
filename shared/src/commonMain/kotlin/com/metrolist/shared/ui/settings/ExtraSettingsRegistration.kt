@@ -279,14 +279,6 @@ internal fun SettingsUiRegistryBuilder.registerExtraSettings(host: SharedSetting
                 settings.loudnessLevel = LoudnessLevel.valueOf(it)
                 host.onSettingChanged(SettingsChangeEffect.AUDIO, null)
             }
-            if (SettingsPageId.EQUALIZER in host.availablePages) {
-                navigation(
-                    id = "plusEqualizer",
-                    title = stringResource(Res.string.metroeq),
-                    destination = SettingsPageId.EQUALIZER,
-                    description = stringResource(Res.string.settings_equalizer_overview),
-                )
-            }
         }
         group("playStart", stringResource(Res.string.ux_music_start)) {
             choice(

@@ -37,30 +37,6 @@ internal fun SettingsUiRegistryBuilder.registerPlaybackSettings(host: SharedSett
         icon = MetrolistIcons.Outlined.PlayArrow,
         tone = SettingsTone.ROSE,
     ) {
-        group("cast", stringResource(Res.string.settings_cast_title)) {
-            switch(
-                id = "castEnabled",
-                title = stringResource(Res.string.settings_cast_title),
-                description = stringResource(Res.string.cast_description),
-                checked = settings.castEnabled,
-            ) {
-                settings.castEnabled = it
-            }
-            if (host.platform == SettingsPlatform.ANDROID) {
-                inlineSlider(
-                    id = "castVolumeStep",
-                    title = stringResource(Res.string.cast_volume_step),
-                    description = stringResource(Res.string.cast_volume_step_description),
-                    valueLabel = "${settings.castVolumeStep}${stringResource(Res.string.percent_symbol)}",
-                    value = settings.castVolumeStep.toFloat(),
-                    defaultValue = settings.defaultValue(settings::castVolumeStep).toFloat(),
-                    range = 1f..10f,
-                    steps = 8,
-                    enabled = settings.castEnabled,
-                ) { settings.castVolumeStep = it.roundToInt() }
-            }
-        }
-
         group("audio", stringResource(Res.string.general)) {
             switch(
                 id = "sponsorBlockEnabled",
@@ -188,16 +164,6 @@ internal fun SettingsUiRegistryBuilder.registerPlaybackSettings(host: SharedSett
                         host.onFloatSettingChanged(SettingsChangeEffect.PLAYBACK_PITCH, settings.playbackPitch)
                     }
                 }
-            }
-        }
-        group("sound", stringResource(Res.string.settings_sound)) {
-            if (SettingsPageId.EQUALIZER in host.availablePages) {
-                navigation(
-                    "equalizer",
-                    stringResource(Res.string.metroeq),
-                    SettingsPageId.EQUALIZER,
-                    description = stringResource(Res.string.settings_equalizer_overview),
-                )
             }
         }
         group("queue", stringResource(Res.string.queue)) {
