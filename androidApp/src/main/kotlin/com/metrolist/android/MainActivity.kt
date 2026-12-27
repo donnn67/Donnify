@@ -63,6 +63,7 @@ import com.metrolist.android.playback.playbackAudioQuality
 import com.metrolist.android.playback.prefetchIncomingAudio
 import com.metrolist.android.playback.resolveIncomingPlaybackSong
 import com.metrolist.android.playback.toAndroidContentHints
+import com.metrolist.android.ui.DonnifySplashOverlay
 import com.metrolist.android.ui.IncomingDestination
 import com.metrolist.android.ui.MetrolistApp
 import com.metrolist.android.ui.screens.settings.DiscordLoginFlow
@@ -143,6 +144,7 @@ class MainActivity : ComponentActivity() {
     private val navigationRestoration: NavigationRestorationViewModel by viewModels()
     private lateinit var startupPresentation: StartupPresentation
     private var startupTraceOpen = false
+    private var animateColdStartSplash = false
 
     // Startup tracing must work before the debug Timber tree is installed.
     @SuppressLint("LogNotTimber")
@@ -151,6 +153,7 @@ class MainActivity : ComponentActivity() {
         val recovery = app.recovery
         val startedAt = SystemClock.elapsedRealtime()
         startupPresentation = StartupPresentation(startedAt)
+        animateColdStartSplash = savedInstanceState == null
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             Trace.beginAsyncSection("Metrolist.startup.firstFrame", hashCode())
             startupTraceOpen = true
@@ -289,6 +292,7 @@ class MainActivity : ComponentActivity() {
             Settings.shared.libraryFilter = LibraryFilterType.DEFAULT
         }
         setContent {
+            var showSplashOverlay by remember { mutableStateOf(animateColdStartSplash) }
             val refreshRateMode = Settings.shared.androidRefreshRateMode
             LaunchedEffect(refreshRateMode) {
                 this@MainActivity.applyRefreshRatePreference(refreshRateMode)
@@ -367,6 +371,9 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
                         }
+                    }
+                    if (showSplashOverlay) {
+                        DonnifySplashOverlay(onFinished = { showSplashOverlay = false })
                     }
                 }
             }
