@@ -22,7 +22,7 @@ internal fun List<SettingsGroupRegistration>.prioritized(page: SettingsPageId): 
             }
 
             SettingsPageId.PLAYER -> {
-                listOf("subpages", "audio", "sound", "video", "cast", "queue", "device")
+                listOf("subpages", "audio", "sound", "video", "cast", "queue", "advanced", "device")
             }
 
             SettingsPageId.LYRICS -> {
@@ -103,6 +103,20 @@ internal fun List<SettingsGroupRegistration>.prioritized(page: SettingsPageId): 
                     )
                 }
 
+                SettingsPageId.PLAYER to "advanced" -> {
+                    listOf(
+                        "sponsorBlockEnabled",
+                        "keepPausedOnSongChange",
+                        "autoSkipOnError",
+                        "seekDuration",
+                        "seekExtraSeconds",
+                        "varispeed",
+                        "audioTrackPlaybackParams",
+                        "replaceSystemPreviousWithLike",
+                        "pauseOnMute",
+                    )
+                }
+
                 SettingsPageId.PLAYER to "queue", SettingsPageId.PLAYER_QUEUE to "queue" -> {
                     listOf(
                         "autoLoadMore",
@@ -180,7 +194,6 @@ internal fun List<SettingsGroupRegistration>.prioritized(page: SettingsPageId): 
                         "roundedPlayButton",
                         "monochromePlayerControls",
                         "immersivePlayer",
-                        "showPlayerCastButton",
                         "musicVideoPlaybackEnabled",
                         "showPlayerVideoButton",
                         "musicVideoQuality",

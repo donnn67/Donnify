@@ -511,6 +511,30 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                     settings.liquidGlass = it
                     settings.floatingNavBar = it
                 }
+                if (settings.liquidGlass) {
+                    val glassPresets =
+                        listOf(
+                            Triple("soft", Triple(28f, 0.14f, 1f), stringResource(Res.string.glass_style_soft)),
+                            Triple("clear", Triple(12f, 0.06f, 1.5f), stringResource(Res.string.glass_style_clear)),
+                            Triple("dense", Triple(44f, 0.26f, 0.7f), stringResource(Res.string.glass_style_dense)),
+                            Triple("obsidian", Triple(20f, 0.10f, 1.15f), stringResource(Res.string.glass_style_obsidian)),
+                        )
+                    val currentGlass =
+                        Triple(settings.glassBlurRadius, settings.glassTintStrength, settings.glassRimStrength)
+                    val selectedGlassId = glassPresets.firstOrNull { it.second == currentGlass }?.first ?: "soft"
+                    choice(
+                        id = "glassStyle",
+                        title = stringResource(Res.string.glass_style),
+                        valueLabel = glassPresets.first { it.first == selectedGlassId }.third,
+                        choices = glassPresets.map { SettingsChoice(it.first, it.third) },
+                        selectedChoiceId = selectedGlassId,
+                    ) { selected ->
+                        val preset = glassPresets.first { it.first == selected }.second
+                        settings.glassBlurRadius = preset.first
+                        settings.glassTintStrength = preset.second
+                        settings.glassRimStrength = preset.third
+                    }
+                }
                 switch(
                     id = "floatingNavigation",
                     title = stringResource(Res.string.appearance_floating_bottom_nav),
@@ -762,13 +786,6 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
             tone = SettingsTone.ROSE,
         ) {
             group("layout", stringResource(Res.string.layout)) {
-                switch(
-                    id = "showPlayerCastButton",
-                    title = stringResource(Res.string.show_player_cast_button),
-                    checked = settings.showPlayerCastButton,
-                    enabled = settings.castEnabled,
-                    description = stringResource(Res.string.settings_player_control_summary),
-                ) { settings.showPlayerCastButton = it }
                 if (host.platform != SettingsPlatform.IOS) videoPlaybackSettings(host)
                 switch(
                     id = "showPlayerVideoButton",

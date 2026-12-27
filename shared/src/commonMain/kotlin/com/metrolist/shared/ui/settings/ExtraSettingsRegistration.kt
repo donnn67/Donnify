@@ -225,17 +225,18 @@ internal fun SettingsUiRegistryBuilder.registerExtraSettings(host: SharedSetting
                 settings.crossfadeEnabled = it
                 host.onSettingChanged(SettingsChangeEffect.AUDIO, null)
             }
-            slider(
-                id = "plusCrossfadeDuration",
-                title = stringResource(Res.string.ux_transition_len),
-                value = settings.crossfadeDuration,
-                range = 1f..15f,
-                steps = 13,
-                enabled = settings.crossfadeEnabled,
-                valueFormatter = { stringResource(Res.string.ux_seconds, it.roundToInt()) },
-            ) {
-                settings.crossfadeDuration = it.roundToInt().toFloat()
-                host.onSettingChanged(SettingsChangeEffect.AUDIO, null)
+            if (settings.crossfadeEnabled) {
+                slider(
+                    id = "plusCrossfadeDuration",
+                    title = stringResource(Res.string.ux_transition_len),
+                    value = settings.crossfadeDuration,
+                    range = 1f..15f,
+                    steps = 13,
+                    valueFormatter = { stringResource(Res.string.ux_seconds, it.roundToInt()) },
+                ) {
+                    settings.crossfadeDuration = it.roundToInt().toFloat()
+                    host.onSettingChanged(SettingsChangeEffect.AUDIO, null)
+                }
             }
             switch(
                 id = "plusGapless",
@@ -268,16 +269,17 @@ internal fun SettingsUiRegistryBuilder.registerExtraSettings(host: SharedSetting
                 settings.audioNormalization = it
                 host.onSettingChanged(SettingsChangeEffect.AUDIO, null)
             }
-            choice(
-                id = "plusLoudnessLevel",
-                title = stringResource(Res.string.ux_loudness_target),
-                valueLabel = loudnessChoices.first { it.id == settings.loudnessLevel.name }.label,
-                choices = loudnessChoices,
-                selectedChoiceId = settings.loudnessLevel.name,
-                enabled = settings.audioNormalization,
-            ) {
-                settings.loudnessLevel = LoudnessLevel.valueOf(it)
-                host.onSettingChanged(SettingsChangeEffect.AUDIO, null)
+            if (settings.audioNormalization) {
+                choice(
+                    id = "plusLoudnessLevel",
+                    title = stringResource(Res.string.ux_loudness_target),
+                    valueLabel = loudnessChoices.first { it.id == settings.loudnessLevel.name }.label,
+                    choices = loudnessChoices,
+                    selectedChoiceId = settings.loudnessLevel.name,
+                ) {
+                    settings.loudnessLevel = LoudnessLevel.valueOf(it)
+                    host.onSettingChanged(SettingsChangeEffect.AUDIO, null)
+                }
             }
         }
         group("playStart", stringResource(Res.string.ux_music_start)) {
@@ -289,261 +291,95 @@ internal fun SettingsUiRegistryBuilder.registerExtraSettings(host: SharedSetting
                 selectedChoiceId = settings.resumeOnOpenMode.name,
             ) { settings.resumeOnOpenMode = ResumeOnOpenMode.valueOf(it) }
         }
-        group("playAmbient", stringResource(Res.string.ux_ambient_mode)) {
+        group("queue", stringResource(Res.string.queue)) {
             switch(
-                id = "ambientShowClock",
-                title = stringResource(Res.string.ux_show_clock),
-                checked = settings.ambientShowClock,
-            ) { settings.ambientShowClock = it }
+                id = "legacyShuffle",
+                title = stringResource(Res.string.legacy_shuffle),
+                description = stringResource(Res.string.legacy_shuffle_desc),
+                checked = settings.useLegacyShuffle,
+            ) { settings.useLegacyShuffle = it }
             switch(
-                id = "ambientShowProgress",
-                title = stringResource(Res.string.ux_show_progress),
-                checked = settings.ambientShowProgress,
-            ) { settings.ambientShowProgress = it }
+                id = "persistentQueue",
+                title = stringResource(Res.string.persistent_queue),
+                description = stringResource(Res.string.persistent_queue_desc),
+                checked = settings.persistentQueue,
+            ) { settings.persistentQueue = it }
+            if (settings.persistentQueue) {
+                val resumeChoices =
+                    listOf(
+                        SettingsChoice(ResumeOnOpenMode.NOTHING.name, stringResource(Res.string.resume_on_open_nothing)),
+                        SettingsChoice(ResumeOnOpenMode.CONTINUE.name, stringResource(Res.string.resume_on_open_continue)),
+                        SettingsChoice(ResumeOnOpenMode.ASK.name, stringResource(Res.string.prompt_continue_playback)),
+                    )
+                choice(
+                    id = "resumeOnOpenMode",
+                    title = stringResource(Res.string.resume_on_open_title),
+                    valueLabel = resumeChoices.first { it.id == settings.resumeOnOpenMode.name }.label,
+                    choices = resumeChoices,
+                    selectedChoiceId = settings.resumeOnOpenMode.name,
+                    description = stringResource(Res.string.settings_resume_prompt_summary),
+                ) { settings.resumeOnOpenMode = ResumeOnOpenMode.valueOf(it) }
+            }
             switch(
-                id = "ambientKeepScreenOn",
-                title = stringResource(Res.string.ux_keep_screen_on),
-                description = stringResource(Res.string.ux_keep_screen_on_desc),
-                checked = settings.ambientKeepScreenOn,
-            ) { settings.ambientKeepScreenOn = it }
-            val backgrounds = listOf(SettingsChoice("BLUR", stringResource(Res.string.ux_blurred_cover)), SettingsChoice("GRADIENT", stringResource(Res.string.ux_gradient)), SettingsChoice("BLACK", stringResource(Res.string.ux_black)))
-            choice(
-                id = "ambientBackground",
-                title = stringResource(Res.string.ux_background),
-                valueLabel = backgrounds.first { it.id == settings.ambientBackground }.label,
-                choices = backgrounds,
-                selectedChoiceId = settings.ambientBackground,
-            ) { settings.ambientBackground = it }
-            val clockStyles = listOf(SettingsChoice("BOLD", stringResource(Res.string.ux_bold)), SettingsChoice("THIN", stringResource(Res.string.ux_thin)), SettingsChoice("SERIF", "Serif"))
-            choice(
-                id = "ambientClockStyle",
-                title = stringResource(Res.string.ux_clock_style),
-                valueLabel = clockStyles.first { it.id == settings.ambientClockStyle }.label,
-                choices = clockStyles,
-                selectedChoiceId = settings.ambientClockStyle,
-            ) { settings.ambientClockStyle = it }
-            slider(
-                id = "ambientClockSize",
-                title = stringResource(Res.string.ux_clock_size),
-                value = settings.ambientClockSize,
-                range = 48f..120f,
-                steps = 0,
-                valueFormatter = { it.roundToInt().toString() },
-            ) { settings.ambientClockSize = it }
-            slider(
-                id = "ambientDim",
-                title = stringResource(Res.string.ux_dim_bg),
-                value = settings.ambientDim,
-                range = 0f..0.9f,
-                steps = 0,
-                valueFormatter = { "${(it * 100).roundToInt()}${stringResource(Res.string.percent_symbol)}" },
-            ) { settings.ambientDim = it }
-        }
-    }
-
-    // ---------------------------------------------------------------- Kaca & widget
-    val widgetTints =
-        listOf(
-            SettingsChoice("DARK", stringResource(Res.string.ux_dark)),
-            SettingsChoice("OBSIDIAN", "Obsidian"),
-            SettingsChoice("LIGHT", stringResource(Res.string.ux_light)),
-            SettingsChoice("ACCENT", stringResource(Res.string.ux_theme_color)),
-        )
-    val widgetButtonStyles =
-        listOf(
-            SettingsChoice("NONE", stringResource(Res.string.ux_no_bg)),
-            SettingsChoice("PLAIN", stringResource(Res.string.ux_all_plain)),
-            SettingsChoice("GLASS", stringResource(Res.string.ux_glass_bg)),
-            SettingsChoice("COLOR", stringResource(Res.string.ux_colored_bg)),
-        )
-    val widgetIconColors =
-        listOf(
-            SettingsChoice("AUTO", stringResource(Res.string.ux_auto)),
-            SettingsChoice("WHITE", stringResource(Res.string.ux_white)),
-            SettingsChoice("BLACK", stringResource(Res.string.ux_black)),
-            SettingsChoice("ALBUM", stringResource(Res.string.ux_album_color)),
-        )
-    page(
-        id = SettingsPageId.GLASS_CUSTOM,
-        title = stringResource(Res.string.ux_glass_widgets),
-        subtitle = stringResource(Res.string.ux_glass_widgets_sub),
-        icon = MetrolistIcons.Outlined.Palette,
-        tone = SettingsTone.PURPLE,
-        searchTerms = listOf("kaca", "glass", "blur", "widget", "transparan", "transparent"),
-    ) {
-        val glassNow = Triple(settings.glassBlurRadius, settings.glassTintStrength, settings.glassRimStrength)
-        val glassPresets =
-            mapOf(
-                "soft" to Triple(28f, 0.14f, 1f),
-                "clear" to Triple(12f, 0.06f, 1.5f),
-                "dense" to Triple(44f, 0.26f, 0.7f),
-                "obsidian" to Triple(20f, 0.10f, 1.15f),
-            )
-
-        fun activeMark(key: String) = if (glassPresets[key] == glassNow) "✓" else null
-        group("glassLook", stringResource(Res.string.ux_glass_look)) {
+                id = "persistentShuffle",
+                title = stringResource(Res.string.persistent_shuffle_title),
+                description = stringResource(Res.string.persistent_shuffle_desc),
+                checked = settings.persistentShuffleAcrossQueues,
+            ) { settings.persistentShuffleAcrossQueues = it }
             switch(
-                id = "glassLookEnabled",
-                title = "Liquid Glass",
-                description = stringResource(Res.string.ux_glass_look_desc),
-                checked = settings.liquidGlass,
-            ) {
-                settings.liquidGlass = it
-                settings.floatingNavBar = it
-            }
-            action(id = "glassPresetSoft", title = stringResource(Res.string.ux_preset_soft), description = stringResource(Res.string.ux_preset_soft_desc), valueLabel = activeMark("soft")) {
-                settings.glassBlurRadius = 28f
-                settings.glassTintStrength = 0.14f
-                settings.glassRimStrength = 1f
-            }
-            action(id = "glassPresetClear", title = stringResource(Res.string.ux_preset_clear), description = stringResource(Res.string.ux_preset_clear_desc), valueLabel = activeMark("clear")) {
-                settings.glassBlurRadius = 12f
-                settings.glassTintStrength = 0.06f
-                settings.glassRimStrength = 1.5f
-            }
-            action(id = "glassPresetDense", title = stringResource(Res.string.ux_preset_dense), description = stringResource(Res.string.ux_preset_dense_desc), valueLabel = activeMark("dense")) {
-                settings.glassBlurRadius = 44f
-                settings.glassTintStrength = 0.26f
-                settings.glassRimStrength = 0.7f
-            }
-            action(
-                id = "glassPresetObsidian",
-                title = "Obsidian",
-                description = stringResource(Res.string.ux_preset_obsidian_desc),
-                valueLabel = activeMark("obsidian"),
-            ) {
-                settings.glassBlurRadius = 20f
-                settings.glassTintStrength = 0.10f
-                settings.glassRimStrength = 1.15f
-            }
-            action(
-                id = "glassPresetReset",
-                title = stringResource(Res.string.ux_preset_reset),
-                description = stringResource(Res.string.ux_preset_reset_desc),
-            ) {
-                settings.glassBlurRadius = 28f
-                settings.glassTintStrength = 0.14f
-                settings.glassRimStrength = 1f
-                settings.liquidGlass = true
-                settings.floatingNavBar = true
-            }
-            action(
-                id = "glassPresetSaveMine",
-                title = stringResource(Res.string.ux_preset_mine_save),
-                description = stringResource(Res.string.ux_preset_mine_save_desc),
-            ) {
-                settings.glassCustomPreset = "${settings.glassBlurRadius};${settings.glassTintStrength};${settings.glassRimStrength}"
-            }
-            action(
-                id = "glassPresetUseMine",
-                title = stringResource(Res.string.ux_preset_mine_use),
-                description = stringResource(Res.string.ux_preset_mine_use_desc),
-            ) {
-                val saved = settings.glassCustomPreset.split(";").mapNotNull { it.toFloatOrNull() }
-                if (saved.size == 3) {
-                    settings.glassBlurRadius = saved[0].coerceIn(4f, 60f)
-                    settings.glassTintStrength = saved[1].coerceIn(0f, 0.4f)
-                    settings.glassRimStrength = saved[2].coerceIn(0f, 2f)
+                id = "preventDuplicates",
+                title = stringResource(Res.string.prevent_duplicate_tracks_in_queue),
+                description = stringResource(Res.string.prevent_duplicate_tracks_in_queue_desc),
+                checked = settings.preventDuplicateTracksInQueue,
+            ) { settings.preventDuplicateTracksInQueue = it }
+            switch(
+                id = "autoLoadMore",
+                title = stringResource(Res.string.auto_load_more),
+                description = stringResource(Res.string.auto_load_more_desc),
+                checked = settings.autoLoadMore,
+            ) { settings.autoLoadMore = it }
+            switch(
+                id = "classicRecommendations",
+                title = stringResource(Res.string.classic_recommendations),
+                description =
+                    stringResource(
+                        if (host.platform == SettingsPlatform.DESKTOP) {
+                            Res.string.classic_recommendations_desc_desktop
+                        } else {
+                            Res.string.classic_recommendations_desc
+                        },
+                    ),
+                checked = settings.classicRecommendations,
+            ) { settings.classicRecommendations = it }
+            switch(
+                id = "rememberShuffleRepeat",
+                title = stringResource(Res.string.remember_shuffle_and_repeat),
+                description = stringResource(Res.string.remember_shuffle_and_repeat_desc),
+                checked = settings.rememberShuffleAndRepeat,
+            ) { settings.rememberShuffleAndRepeat = it }
+            switch(
+                id = "autoDownloadOnLike",
+                title = stringResource(Res.string.auto_download_on_like),
+                checked = settings.autoDownloadOnLike,
+            ) { enabled ->
+                if (host.platform == SettingsPlatform.ANDROID) {
+                    host.onSettingChanged(SettingsChangeEffect.AUTO_DOWNLOAD_ON_LIKE, enabled)
+                } else {
+                    settings.autoDownloadOnLike = enabled
                 }
             }
-            slider(
-                id = "glassBlurRadius",
-                title = stringResource(Res.string.ux_blur_strength),
-                value = settings.glassBlurRadius,
-                range = 4f..60f,
-                steps = 0,
-                enabled = settings.liquidGlass,
-                valueFormatter = { it.roundToInt().toString() },
-            ) { settings.glassBlurRadius = it }
-            slider(
-                id = "glassTintStrength",
-                title = stringResource(Res.string.ux_tint_thickness),
-                value = settings.glassTintStrength,
-                range = 0f..0.4f,
-                steps = 0,
-                enabled = settings.liquidGlass,
-                valueFormatter = { "${(it * 100).roundToInt()}${stringResource(Res.string.percent_symbol)}" },
-            ) { settings.glassTintStrength = it }
-            slider(
-                id = "glassRimStrength",
-                title = stringResource(Res.string.ux_rim_brightness),
-                value = settings.glassRimStrength,
-                range = 0f..2f,
-                steps = 0,
-                enabled = settings.liquidGlass,
-                valueFormatter = { "${(it * 100).roundToInt()}${stringResource(Res.string.percent_symbol)}" },
-            ) { settings.glassRimStrength = it }
-        }
-        if (host.platform == SettingsPlatform.ANDROID) {
-            group(
-                id = "widgetGlassGroup",
-                title = stringResource(Res.string.ux_player_widget),
-                footer = stringResource(Res.string.ux_widget_footer),
-            ) {
+            if (host.platform != SettingsPlatform.IOS) {
                 switch(
-                    id = "cleanPlayer",
-                    title = stringResource(Res.string.ux_plain_player),
-                    description = stringResource(Res.string.ux_plain_player_desc),
-                    checked = settings.cleanPlayer,
-                ) { settings.cleanPlayer = it }
-                switch(
-                    id = "widgetGlass",
-                    title = stringResource(Res.string.ux_widget_glass),
-                    description = stringResource(Res.string.ux_widget_glass_desc),
-                    checked = settings.widgetGlass,
-                ) { settings.widgetGlass = it }
-                slider(
-                    id = "widgetGlassOpacity",
-                    title = stringResource(Res.string.ux_widget_opacity),
-                    value = settings.widgetGlassOpacity,
-                    range = 0.1f..0.9f,
-                    steps = 0,
-                    enabled = settings.widgetGlass,
-                    valueFormatter = { "${(it * 100).roundToInt()}${stringResource(Res.string.percent_symbol)}" },
-                ) { settings.widgetGlassOpacity = it }
-                choice(
-                    id = "widgetGlassTint",
-                    title = stringResource(Res.string.ux_glass_color),
-                    valueLabel = widgetTints.firstOrNull { it.id == settings.widgetGlassTint }?.label ?: settings.widgetGlassTint,
-                    choices = widgetTints,
-                    selectedChoiceId = settings.widgetGlassTint,
-                    enabled = settings.widgetGlass,
-                ) { settings.widgetGlassTint = it }
-                choice(
-                    id = "widgetButtonStyle",
-                    title = stringResource(Res.string.ux_widget_button_style),
-                    valueLabel = widgetButtonStyles.first { it.id == settings.widgetButtonStyle }.label,
-                    choices = widgetButtonStyles,
-                    selectedChoiceId = settings.widgetButtonStyle,
-                ) { settings.widgetButtonStyle = it }
-                choice(
-                    id = "widgetIconColor",
-                    title = stringResource(Res.string.ux_widget_icon_color),
-                    valueLabel = widgetIconColors.first { it.id == settings.widgetIconColor }.label,
-                    choices = widgetIconColors,
-                    selectedChoiceId = settings.widgetIconColor,
-                ) { settings.widgetIconColor = it }
-            }
-            group(
-                id = "streakReminderGroup",
-                title = stringResource(Res.string.streak_reminder_group),
-                footer = stringResource(Res.string.streak_reminder_footer),
-            ) {
-                switch(
-                    id = "streakReminderEnabled",
-                    title = stringResource(Res.string.streak_reminder_title),
-                    description = stringResource(Res.string.streak_reminder_desc),
-                    checked = settings.streakReminderEnabled,
-                ) { settings.streakReminderEnabled = it }
-                val reminderHours = listOf(18, 19, 20, 21, 22).map { SettingsChoice(it.toString(), "$it:00") }
-                choice(
-                    id = "streakReminderHour",
-                    title = stringResource(Res.string.streak_reminder_time),
-                    valueLabel = "${settings.streakReminderHour}:00",
-                    choices = reminderHours,
-                    selectedChoiceId = settings.streakReminderHour.toString(),
-                    enabled = settings.streakReminderEnabled,
-                ) { settings.streakReminderHour = it.toIntOrNull() ?: 20 }
+                    id = "autoDownloadSavedCollections",
+                    title = stringResource(Res.string.auto_download_saved_collections),
+                    checked = settings.autoDownloadSavedCollections,
+                ) { enabled ->
+                    if (host.platform == SettingsPlatform.ANDROID) {
+                        host.onSettingChanged(SettingsChangeEffect.AUTO_DOWNLOAD_SAVED_COLLECTIONS, enabled)
+                    } else {
+                        settings.autoDownloadSavedCollections = enabled
+                    }
+                }
             }
         }
     }

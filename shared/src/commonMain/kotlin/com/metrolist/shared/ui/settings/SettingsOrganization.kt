@@ -54,7 +54,7 @@ internal fun organizeSettingsRegistry(registry: SettingsUiRegistry): SettingsUiR
             moreSettings,
             groupIds = setOf("sound"),
         ).withSubpage(
-            SettingsPageId.PLAYER,
+            SettingsPageId.PLAYBACK_PLUS,
             SettingsPageId.PLAYER_QUEUE,
             stringResource(Res.string.queue),
             stringResource(Res.string.settings_queue_description),

@@ -263,7 +263,6 @@ fun rememberMetrolistSettingsRegistry(
     builder.rootGroup(
         stringResource(Res.string.settings_interface),
         SettingsPageId.APPEARANCE,
-        SettingsPageId.GLASS_CUSTOM,
         SettingsPageId.PERFORMANCE,
     )
     builder.rootGroup(

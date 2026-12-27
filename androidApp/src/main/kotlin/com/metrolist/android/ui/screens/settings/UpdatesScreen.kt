@@ -104,6 +104,11 @@ import com.metrolist.shared.generated.resources.general
 import com.metrolist.shared.generated.resources.settings_notification_access_summary
 import com.metrolist.shared.generated.resources.settings_release_overview
 import com.metrolist.shared.generated.resources.settings_share_apk_summary
+import com.metrolist.shared.generated.resources.streak_reminder_desc
+import com.metrolist.shared.generated.resources.streak_reminder_footer
+import com.metrolist.shared.generated.resources.streak_reminder_group
+import com.metrolist.shared.generated.resources.streak_reminder_time
+import com.metrolist.shared.generated.resources.streak_reminder_title
 import com.metrolist.shared.generated.resources.update_pending
 import com.metrolist.shared.generated.resources.updates_auto_check
 import com.metrolist.shared.generated.resources.updates_auto_install
@@ -309,6 +314,29 @@ fun UpdatesScreen(
                             context.startActivitySafely(appNotificationSettingsIntent(context))
                         },
                         description = stringResource(Res.string.settings_notification_access_summary),
+                    ),
+                ),
+        )
+
+        SettingsSubScreenGroup(
+            title = stringResource(Res.string.streak_reminder_group),
+            description = stringResource(Res.string.streak_reminder_footer),
+            items =
+                listOf(
+                    switchSettingsItem(
+                        title = stringResource(Res.string.streak_reminder_title),
+                        description = stringResource(Res.string.streak_reminder_desc),
+                        wrapTitle = true,
+                        checked = AppSettings.shared.streakReminderEnabled,
+                        onCheckedChange = { AppSettings.shared.streakReminderEnabled = it },
+                    ),
+                    listChooserSettingsItem(
+                        title = stringResource(Res.string.streak_reminder_time),
+                        options = listOf(18, 19, 20, 21, 22),
+                        selectedOption = AppSettings.shared.streakReminderHour,
+                        optionToString = { "$it:00" },
+                        enabled = AppSettings.shared.streakReminderEnabled,
+                        onOptionSelected = { AppSettings.shared.streakReminderHour = it },
                     ),
                 ),
         )

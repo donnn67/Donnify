@@ -1874,10 +1874,10 @@
     <string name="use_rounded_rect_play_button">Rounded rectangle play button</string>
     <string name="monochrome_player_controls">Monochrome player controls</string>
     <string name="monochrome_player_controls_description">Use white buttons in dark mode and black buttons in light mode instead of theme colors</string>
-    <!-- Translators: Switch label in the player settings that moves the collapse, cast and video buttons from the top of the player to its bottom controls. -->
+    <!-- Translators: Switch label in the player settings that moves the collapse and video buttons from the top of the player to its bottom controls. -->
     <string name="player_actions_at_bottom">Player actions at the bottom</string>
     <!-- Translators: Supporting text beneath the player actions at the bottom option. -->
-    <string name="player_actions_at_bottom_description">Move collapse, cast and video into the bottom controls, within reach of your thumb</string>
+    <string name="player_actions_at_bottom_description">Move collapse and video into the bottom controls, within reach of your thumb</string>
     <!-- Translators: Option or section label for artwork in the settings. -->
     <string name="artwork">Artwork</string>
     <!-- Translators: Heading for artwork in the Apple Music playlist import. -->
@@ -6228,6 +6228,11 @@
     <string name="ux_album_color">Album color</string>
     <string name="ux_glass_widgets">Glass &amp; widgets</string>
     <string name="ux_glass_widgets_sub">Customize the glass look and widgets</string>
+    <string name="glass_style">Glass style</string>
+    <string name="glass_style_soft">Soft</string>
+    <string name="glass_style_clear">Clear</string>
+    <string name="glass_style_dense">Dense</string>
+    <string name="glass_style_obsidian">Obsidian</string>
     <string name="ux_glass_look">Glass look</string>
     <string name="ux_glass_look_desc">Turn on the glass look on bars, the mini player and cards</string>
     <string name="ux_preset_soft">Preset: soft glass</string>
