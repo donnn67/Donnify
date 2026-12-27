@@ -18,6 +18,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -38,6 +39,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntSize
@@ -73,8 +75,16 @@ internal fun DonnifySplashOverlay(
     val currentOnFinished by rememberUpdatedState(onFinished)
     val dBitmap = ImageBitmap.imageResource(R.drawable.splash_d)
     val waifuBitmap = ImageBitmap.imageResource(R.drawable.splash_waifu)
+    val logoPx = with(LocalDensity.current) { LogoCanvas.toPx() }
+    val stemStroke = remember(logoPx) { stemStroke(logoPx) }
+    val bowlStroke = remember(logoPx) { bowlStroke(logoPx) }
 
     LaunchedEffect(Unit) {
+        // Mulai upload tekstur lebih awal, lalu beri dua frame untuk layout awal.
+        dBitmap.prepareToDraw()
+        waifuBitmap.prepareToDraw()
+        withFrameNanos { }
+        withFrameNanos { }
         time.animateTo(
             targetValue = TOTAL_MS.toFloat(),
             animationSpec = tween(durationMillis = TOTAL_MS, easing = LinearEasing),
@@ -128,6 +138,8 @@ internal fun DonnifySplashOverlay(
                 ) {
                     drawLetterD(
                         bitmap = dBitmap,
+                        stemStroke = stemStroke,
+                        bowlStroke = bowlStroke,
                         stem = progress(80, 420, DrawEasing),
                         bowl = progress(400, 880, DrawEasing),
                     )
@@ -172,29 +184,36 @@ internal fun DonnifySplashOverlay(
     }
 }
 
-/** Memunculkan splash_d.png mengikuti goresan: batang kiri dulu, lalu lengkung kanan. */
-private fun DrawScope.drawLetterD(
-    bitmap: ImageBitmap,
-    stem: Float,
-    bowl: Float,
+/** Satu goresan beserta objek gambarnya, dibuat sekali dan dipakai ulang tiap frame. */
+private class RevealStroke(
+    path: Path,
+    width: Float,
+    cap: StrokeCap,
 ) {
-    if (stem <= 0f) return
-    val s = size.width
-    val full = IntSize(size.width.roundToInt(), size.height.roundToInt())
+    private val measure = PathMeasure().apply { setPath(path, false) }
+    private val length = measure.length
+    private val partial = Path()
+    private val style = Stroke(width = width, cap = cap, join = StrokeJoin.Round)
 
-    if (bowl >= 1f) {
-        drawImage(image = bitmap, dstSize = full, filterQuality = FilterQuality.High)
-        return
+    fun draw(scope: DrawScope, progress: Float) {
+        if (progress <= 0f) return
+        partial.reset()
+        measure.getSegment(0f, length * progress, partial, true)
+        scope.drawPath(path = partial, color = Color.White, style = style)
     }
+}
 
-    val stemPath =
+private fun stemStroke(s: Float): RevealStroke {
+    val path =
         Path().apply {
             moveTo(s * 0.332f, s * 0.23f)
             lineTo(s * 0.332f, s * 0.77f)
         }
-    reveal(stemPath, stem, s * 0.14f, StrokeCap.Butt)
+    return RevealStroke(path, s * 0.14f, StrokeCap.Butt)
+}
 
-    val bowlPath =
+private fun bowlStroke(s: Float): RevealStroke {
+    val path =
         Path().apply {
             moveTo(s * 0.36f, s * 0.30f)
             lineTo(s * 0.48f, s * 0.30f)
@@ -202,7 +221,27 @@ private fun DrawScope.drawLetterD(
             cubicTo(s * 0.67f, s * 0.62f, s * 0.60f, s * 0.70f, s * 0.48f, s * 0.70f)
             lineTo(s * 0.36f, s * 0.70f)
         }
-    reveal(bowlPath, bowl, s * 0.20f, StrokeCap.Round)
+    return RevealStroke(path, s * 0.20f, StrokeCap.Round)
+}
+
+/** Memunculkan splash_d.png mengikuti goresan: batang kiri dulu, lalu lengkung kanan. */
+private fun DrawScope.drawLetterD(
+    bitmap: ImageBitmap,
+    stemStroke: RevealStroke,
+    bowlStroke: RevealStroke,
+    stem: Float,
+    bowl: Float,
+) {
+    if (stem <= 0f) return
+    val full = IntSize(size.width.roundToInt(), size.height.roundToInt())
+
+    if (bowl >= 1f) {
+        drawImage(image = bitmap, dstSize = full, filterQuality = FilterQuality.High)
+        return
+    }
+
+    stemStroke.draw(this, stem)
+    bowlStroke.draw(this, bowl)
 
     // Gambar asli hanya tampil di area yang sudah digores.
     drawImage(
@@ -210,24 +249,6 @@ private fun DrawScope.drawLetterD(
         dstSize = full,
         blendMode = BlendMode.SrcIn,
         filterQuality = FilterQuality.High,
-    )
-}
-
-private fun DrawScope.reveal(
-    path: Path,
-    progress: Float,
-    width: Float,
-    cap: StrokeCap,
-) {
-    if (progress <= 0f) return
-    val measure = PathMeasure()
-    measure.setPath(path, false)
-    val partial = Path()
-    measure.getSegment(0f, measure.length * progress, partial, true)
-    drawPath(
-        path = partial,
-        color = Color.White,
-        style = Stroke(width = width, cap = cap, join = StrokeJoin.Round),
     )
 }
 
