@@ -53,7 +53,7 @@ internal fun DonnifySplashOverlay(
         delay(60L)
         overlayAlpha.animateTo(
             targetValue = 0f,
-            animationSpec = tween(durationMillis = SPLASH_DURATION_MS - 600L, easing = LinearOutSlowInEasing),
+            animationSpec = tween(durationMillis = (SPLASH_DURATION_MS - 600L).toInt(), easing = LinearOutSlowInEasing),
         )
         onFinished()
     }
