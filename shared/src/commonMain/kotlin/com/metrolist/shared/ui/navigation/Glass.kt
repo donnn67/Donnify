@@ -29,6 +29,13 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -76,6 +83,54 @@ fun Modifier.glassSource(backdrop: GlassBackdrop?): Modifier =
             }
     }
 
+/** Scales the requested blur down so the backdrop stays readable through the glass. */
+private const val BlurClarity = 0.55f
+
+/** Gives the blurred backdrop back some of the colour that blurring washes out. */
+private val GlassSaturation = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(1.35f) })
+
+/** Rim for both themes: white highlight on top; light theme darkens toward the bottom. */
+private fun rimBrush(
+    light: Boolean,
+    scale: Float,
+): Brush {
+    fun white(alpha: Float) = Color.White.copy(alpha = (alpha * scale).coerceIn(0f, 1f))
+
+    fun black(alpha: Float) = Color.Black.copy(alpha = (alpha * scale).coerceIn(0f, 1f))
+    return if (light) {
+        Brush.verticalGradient(0f to white(0.95f), 0.3f to black(0.08f), 1f to black(0.16f))
+    } else {
+        Brush.verticalGradient(0f to white(0.34f), 0.5f to white(0.07f), 1f to white(0.16f))
+    }
+}
+
+/**
+ * Soft shadow drawn only outside [shape], so it never darkens the translucent glass itself.
+ * Must come before clip in the modifier chain.
+ */
+private fun Modifier.softShadow(
+    shape: Shape,
+    enabled: Boolean,
+): Modifier =
+    if (!enabled) {
+        this
+    } else {
+        drawWithCache {
+            val outline = shape.createOutline(size, layoutDirection, this)
+            val path = Path().apply { addOutline(outline) }
+            val strokes = List(6) { Stroke(width = ((it + 1) * 2).dp.toPx()) }
+            val drop = 2.dp.toPx()
+            val color = Color.Black.copy(alpha = 0.018f)
+            onDrawBehind {
+                clipPath(path, ClipOp.Difference) {
+                    translate(top = drop) {
+                        strokes.forEach { drawOutline(outline, color, style = it) }
+                    }
+                }
+            }
+        }
+    }
+
 /** Frosted glass: blurred backdrop, soft light tint and a thin bright rim. */
 @Composable
 fun Modifier.glass(
@@ -88,7 +143,7 @@ fun Modifier.glass(
     val backdrop = LocalGlassBackdrop.current
     val blurLayer = rememberGraphicsLayer()
     var position by remember { mutableStateOf(Offset.Zero) }
-    val radiusPx = with(LocalDensity.current) { blurRadius.toPx() }
+    val radiusPx = with(LocalDensity.current) { blurRadius.toPx() } * BlurClarity
     val blurEffect = remember(radiusPx) { if (radiusPx > 0f) BlurEffect(radiusPx, radiusPx, TileMode.Clamp) else null }
     val canBlur = backdrop != null && renderEffectBlurSupported && Settings.shared.perfGlassBlur && !PowerSaver.reduceEffects && blurEffect != null
     if (!Settings.shared.liquidGlass) {
@@ -96,12 +151,14 @@ fun Modifier.glass(
     }
     return this
         .onGloballyPositioned { position = it.positionInRoot() }
+        .softShadow(shape, light)
         .clip(shape)
         .drawWithContent {
             val width = size.width.toInt()
             val height = size.height.toInt()
             if (canBlur && backdrop != null && blurEffect != null && width > 0 && height > 0 && !backdrop.isRecording) {
                 blurLayer.renderEffect = blurEffect
+                blurLayer.colorFilter = GlassSaturation
                 blurLayer.record(size = IntSize(width, height)) {
                     translate(left = backdrop.origin.x - position.x, top = backdrop.origin.y - position.y) {
                         drawLayer(backdrop.layer)
@@ -109,31 +166,26 @@ fun Modifier.glass(
                 }
                 drawRect(underlay)
                 drawLayer(blurLayer)
-                drawRect(if (light) Color.White.copy(alpha = 0.58f) else Color.Black.copy(alpha = 0.34f))
+                drawRect(if (light) Color.White.copy(alpha = 0.30f) else Color.Black.copy(alpha = 0.22f))
             } else {
                 drawRect(if (light) Color(0xE6F2F2F7) else Color(0xE61C1C1E))
             }
+            val topBoost = if (light) 1.2f else 0.9f
             drawRect(
                 Brush.verticalGradient(
-                    listOf(tint.copy(alpha = tint.alpha * 1.6f), tint.copy(alpha = tint.alpha * 0.4f)),
+                    listOf(
+                        tint.copy(alpha = (tint.alpha * topBoost).coerceIn(0f, 1f)),
+                        tint.copy(alpha = tint.alpha * 0.25f),
+                    ),
                 ),
             )
+            // A whisper of shade at the bottom edge gives light glass some depth.
+            if (light) drawRect(Brush.verticalGradient(0.6f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.04f)))
             drawContent()
-            // Specular rim scaled by user's rim strength setting, so glass reads cleanly over black.
-            val rimScale = Settings.shared.glassRimStrength.coerceIn(0f, 2f)
+            // Rim scaled by the user's rim strength setting.
             drawOutline(
                 outline = shape.createOutline(size, layoutDirection, this),
-                brush =
-                    Brush.linearGradient(
-                        colors =
-                            listOf(
-                                Color.White.copy(alpha = (0.55f * rimScale).coerceIn(0f, 1f)),
-                                if (light) Color.Black.copy(alpha = (0.12f * rimScale).coerceIn(0f, 1f)) else Color.White.copy(alpha = (0.04f * rimScale).coerceIn(0f, 1f)),
-                                Color.White.copy(alpha = (0.30f * rimScale).coerceIn(0f, 1f)),
-                            ),
-                        start = Offset.Zero,
-                        end = Offset(size.width, size.height),
-                    ),
+                brush = rimBrush(light, Settings.shared.glassRimStrength.coerceIn(0f, 2f)),
                 style = Stroke(width = 1.5.dp.toPx()),
             )
         }
@@ -210,7 +262,7 @@ fun Modifier.glassLens(
     val backdrop = LocalGlassBackdrop.current
     val lensLayer = rememberGraphicsLayer()
     var position by remember { mutableStateOf(Offset.Zero) }
-    val radiusPx = with(LocalDensity.current) { blurRadius.toPx() }
+    val radiusPx = with(LocalDensity.current) { blurRadius.toPx() } * BlurClarity
     val blurEffect = remember(radiusPx) { if (radiusPx > 0f) BlurEffect(radiusPx, radiusPx, TileMode.Clamp) else null }
     val canBlur =
         backdrop != null &&
@@ -230,6 +282,7 @@ fun Modifier.glassLens(
             val height = size.height.toInt()
             if (canBlur && backdrop != null && blurEffect != null && width > 0 && height > 0 && !backdrop.isRecording) {
                 lensLayer.renderEffect = blurEffect
+                lensLayer.colorFilter = GlassSaturation
                 lensLayer.record(size = IntSize(width, height)) {
                     translate(left = backdrop.origin.x - position.x, top = backdrop.origin.y - position.y) {
                         drawLayer(backdrop.layer)
@@ -237,7 +290,7 @@ fun Modifier.glassLens(
                 }
                 drawLayer(lensLayer)
                 // Slight dimming keeps white labels readable over bright artwork.
-                drawRect(if (light) Color.White.copy(alpha = 0.45f) else Color.Black.copy(alpha = 0.14f))
+                drawRect(if (light) Color.White.copy(alpha = 0.22f) else Color.Black.copy(alpha = 0.10f))
             } else {
                 drawRect(if (light) Color.Black.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.20f))
             }
@@ -251,21 +304,11 @@ fun Modifier.glassLens(
                     ),
                 ),
             )
-            // Specular rim, brightest at the top-left and bottom-right like a real lens.
+            // Theme-aware rim so the lens keeps its edge on light and dark bars.
             drawOutline(
                 outline = shape.createOutline(size, layoutDirection, this),
-                brush =
-                    Brush.linearGradient(
-                        colors =
-                            listOf(
-                                Color.White.copy(alpha = 0.90f),
-                                Color.White.copy(alpha = 0.06f),
-                                Color.White.copy(alpha = 0.55f),
-                            ),
-                        start = Offset.Zero,
-                        end = Offset(size.width, size.height),
-                    ),
-                style = Stroke(width = 2.dp.toPx()),
+                brush = rimBrush(light, if (light) 1.2f else 2f),
+                style = Stroke(width = 1.5.dp.toPx()),
             )
             drawContent()
         }
@@ -319,11 +362,11 @@ fun Modifier.iosMaterial(
         val base =
             when {
                 fill != Color.Unspecified -> fill
-                light -> Color.White.copy(alpha = 0.78f)
+                light -> Color.White.copy(alpha = 0.72f)
                 else -> Color(0xFF2C2C2E).copy(alpha = 0.72f)
             }
         if (Settings.shared.liquidGlass) {
-            clip(shape).background(base, shape).glassRim(shape)
+            softShadow(shape, light).clip(shape).background(base, shape).glassRim(shape)
         } else {
             clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHigh, shape)
         }
@@ -335,20 +378,7 @@ fun Modifier.glassRim(shape: Shape): Modifier =
         val light = MaterialTheme.colorScheme.surface.luminance() > 0.5f
         if (!Settings.shared.liquidGlass) return@composed Modifier
         val rim = Settings.shared.glassRimStrength
-        border(
-            1.dp,
-            Brush.verticalGradient(
-                if (light) {
-                    listOf(Color.White, Color.Black.copy(alpha = (0.12f * rim).coerceIn(0f, 1f)))
-                } else {
-                    listOf(
-                        Color.White.copy(alpha = (0.40f * rim).coerceIn(0f, 1f)),
-                        Color.White.copy(alpha = (0.08f * rim).coerceIn(0f, 1f)),
-                    )
-                },
-            ),
-            shape,
-        )
+        border(1.dp, rimBrush(light, rim.coerceIn(0f, 2f)), shape)
     }
 
 fun ColorScheme.iosGlassDark(): ColorScheme =
