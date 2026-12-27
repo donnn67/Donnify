@@ -858,44 +858,46 @@ private fun LandscapePlayerCastButton(
     modifier: Modifier = Modifier,
 ) {
     val useLightClassicColors = isClassic && Settings.shared.monochromePlayerControls && isLightPlayerAppTheme()
-    FilledIconButton(
-        onClick = onClick,
-        shapes = IconButtonDefaults.shapes(shape = CircleShape),
-        colors =
-            IconButtonDefaults.filledIconButtonColors(
-                containerColor =
-                    when {
-                        isCasting -> playerAccentContainerColor()
-                        isClassic -> classicPlayerControlContainerColor()
-                        usesAdaptiveMonochromePlayerControls() -> playerInactiveControlContainerColor()
-                        else -> MaterialTheme.colorScheme.surfaceVariant
-                    },
-                contentColor =
-                    when {
-                        isCasting -> playerOnAccentContentColor()
-                        isClassic -> classicPlayerControlContentColor()
-                        usesAdaptiveMonochromePlayerControls() -> playerControlContentColor()
-                        else -> MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-            ),
-        modifier =
-            modifier
-                .size(buttonSize)
-                .tvFocusHighlight(
-                    CircleShape,
-                    color =
+    if (false) {
+        FilledIconButton(
+            onClick = onClick,
+            shapes = IconButtonDefaults.shapes(shape = CircleShape),
+            colors =
+                IconButtonDefaults.filledIconButtonColors(
+                    containerColor =
+                        when {
+                            isCasting -> playerAccentContainerColor()
+                            isClassic -> classicPlayerControlContainerColor()
+                            usesAdaptiveMonochromePlayerControls() -> playerInactiveControlContainerColor()
+                            else -> MaterialTheme.colorScheme.surfaceVariant
+                        },
+                    contentColor =
                         when {
                             isCasting -> playerOnAccentContentColor()
                             isClassic -> classicPlayerControlContentColor()
-                            else -> MaterialTheme.colorScheme.primary
+                            usesAdaptiveMonochromePlayerControls() -> playerControlContentColor()
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant
                         },
-                ).then(if (useLightClassicColors) Modifier else Modifier.playerControlBlend()),
-    ) {
-        Icon(
-            imageVector = if (isCasting) MetrolistIcons.Filled.Cast else MetrolistIcons.Outlined.Cast,
-            contentDescription = stringResource(Res.string.cast),
-            modifier = Modifier.size(20.dp),
-        )
+                ),
+            modifier =
+                modifier
+                    .size(buttonSize)
+                    .tvFocusHighlight(
+                        CircleShape,
+                        color =
+                            when {
+                                isCasting -> playerOnAccentContentColor()
+                                isClassic -> classicPlayerControlContentColor()
+                                else -> MaterialTheme.colorScheme.primary
+                            },
+                    ).then(if (useLightClassicColors) Modifier else Modifier.playerControlBlend()),
+        ) {
+            Icon(
+                imageVector = if (isCasting) MetrolistIcons.Filled.Cast else MetrolistIcons.Outlined.Cast,
+                contentDescription = stringResource(Res.string.cast),
+                modifier = Modifier.size(20.dp),
+            )
+        }
     }
 }
 

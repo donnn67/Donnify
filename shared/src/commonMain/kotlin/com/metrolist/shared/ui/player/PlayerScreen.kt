@@ -1408,7 +1408,7 @@ fun PlayerScreen(
                                 ),
                             )
                         }
-                        if (!isListenTogetherGuest && platform.supportsCasting && Settings.shared.isPlayerCastButtonVisible) {
+                        if (false && !isListenTogetherGuest && platform.supportsCasting && Settings.shared.isPlayerCastButtonVisible) {
                             add(
                                 PlayerMenuAction(
                                     icon = if (castState.isConnected) MetrolistIcons.Filled.Cast else MetrolistIcons.Outlined.Cast,
@@ -2096,7 +2096,7 @@ fun PlayerScreen(
                                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                                                         verticalAlignment = Alignment.CenterVertically,
                                                     ) {
-                                                        if (!isTv && !isListenTogetherGuest && platform.supportsCasting &&
+                                                        if (false && !isTv && !isListenTogetherGuest && platform.supportsCasting &&
                                                             Settings.shared.isPlayerCastButtonVisible
                                                         ) {
                                                             FilledIconButton(
