@@ -420,24 +420,6 @@ fun MetrolistApp(
     onExitApp: () -> Unit = {},
     onIncomingIntentConsumed: (Intent) -> Unit = {},
 ) {
-    LaunchedEffect(appUpdateState, snoozedUpdateKey) {
-        val pendingRelease =
-            when (val state = appUpdateState) {
-                is AppUpdateState.Available -> state.release
-                is AppUpdateState.Downloaded -> state.release
-                else -> null
-            }
-        if (
-            pendingRelease != null &&
-            updatePrompt == null &&
-            pendingRelease.updateKey != Settings.shared.dismissedUpdateVersion &&
-            pendingRelease.updateKey != snoozedUpdateKey &&
-            !(Settings.shared.autoInstallUpdates && AppUpdateManager.canInstallWithoutPrompt(context))
-        ) {
-            updatePrompt = pendingRelease
-        }
-    }
-
     LaunchedEffect(Unit) { applyDonnifyDefaultsOnce() }
     val hasDynamicColorSdk = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val context = LocalContext.current
@@ -637,6 +619,24 @@ fun MetrolistApp(
 
                 else -> false
             }
+
+    LaunchedEffect(appUpdateState, snoozedUpdateKey) {
+        val pendingRelease =
+            when (val state = appUpdateState) {
+                is AppUpdateState.Available -> state.release
+                is AppUpdateState.Downloaded -> state.release
+                else -> null
+            }
+        if (
+            pendingRelease != null &&
+            updatePrompt == null &&
+            pendingRelease.updateKey != Settings.shared.dismissedUpdateVersion &&
+            pendingRelease.updateKey != snoozedUpdateKey &&
+            !(Settings.shared.autoInstallUpdates && AppUpdateManager.canInstallWithoutPrompt(context))
+        ) {
+            updatePrompt = pendingRelease
+        }
+    }
 
         LaunchedEffect(Unit) {
             if (!App.claimStartupUpdateCheck()) return@LaunchedEffect
