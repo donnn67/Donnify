@@ -728,7 +728,7 @@ private fun SettingsPageList(
         if (highlightedGroupIndex >= 0) listState.scrollToItem(highlightedGroupIndex)
     }
     val hasGlassPreview = page.id == SettingsPageId.GLASS_CUSTOM
-    val hasPreview = page.id == SettingsPageId.LYRICS || hasGlassPreview
+    val hasPreview = page.id == SettingsPageId.LYRICS_DISPLAY || hasGlassPreview
     val preview: @Composable (Modifier) -> Unit =
         if (hasGlassPreview) {
             { GlassSettingsPreview(showWidget = page.groups.any { it.id == "widgetGlassGroup" }, modifier = it) }

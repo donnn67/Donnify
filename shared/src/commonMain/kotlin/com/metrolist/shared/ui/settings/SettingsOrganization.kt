@@ -38,14 +38,14 @@ internal fun organizeSettingsRegistry(registry: SettingsUiRegistry): SettingsUiR
             stringResource(Res.string.settings_appearance_display),
             stringResource(Res.string.settings_appearance_display_description),
             moreSettings,
-            groupIds = setOf("listAppearance", "libraryGrid", "displayDensity", "desktopLayouts", "desktopMiniplayer"),
+            groupIds = setOf("listAppearance", "libraryGrid", "displayDensity", "displayAdvanced", "desktopLayouts", "desktopMiniplayer"),
         ).withSubpage(
             SettingsPageId.APPEARANCE,
             SettingsPageId.APPEARANCE_NAVIGATION,
             stringResource(Res.string.settings_navigation_gestures),
             stringResource(Res.string.settings_navigation_gestures_description),
             moreSettings,
-            groupIds = setOf("tabs", "gestures", "misc"),
+            groupIds = setOf("tabs", "gestures", "navigationAdvanced", "misc"),
         ).withSubpage(
             SettingsPageId.PLAYER,
             SettingsPageId.PLAYER_SOUND,
@@ -112,13 +112,19 @@ internal fun SettingsUiRegistry.withSubpage(
             destination = id,
         )
     val navigationGroup = remaining.firstOrNull { it.id == "subpages" }
+    val navigationIndex = remaining.indexOfFirst { it.id == "subpages" }
     remaining.removeAll { it.id == "subpages" }
-    remaining +=
+    val navigationRegistration =
         SettingsGroupRegistration(
             id = "subpages",
             title = navigationGroupTitle,
             items = navigationGroup?.items.orEmpty() + navigation,
         )
+    if (navigationIndex >= 0) {
+        remaining.add(navigationIndex.coerceAtMost(remaining.size), navigationRegistration)
+    } else {
+        remaining += navigationRegistration
+    }
     val subpage = SettingsPageRegistration(id, title, subtitle, parent.icon, parent.tone, moved)
     return copy(pages = pages.map { if (it.id == parentId) it.copy(groups = remaining) else it } + subpage)
 }

@@ -498,7 +498,7 @@ class Settings(
     var immersivePlayer by preference(false)
     var isExpanded by preference(false)
     var densityScaleFactor by preference(DensityScaleKey, 1f)
-    var androidRefreshRateMode by preference(AndroidRefreshRateModeKey, AndroidRefreshRateMode.SYSTEM)
+    var androidRefreshRateMode by preference(AndroidRefreshRateModeKey, AndroidRefreshRateMode.MAXIMUM)
     var enableLandscapeScaling by preference(EnableLandscapeScalingKey, false)
     var multilineSongTitles by preference(MultilineSongTitlesKey, false)
     var forceBottomNavBar by preference(ForceBottomNavBarKey, false)

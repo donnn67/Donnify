@@ -14,10 +14,15 @@ internal fun List<SettingsGroupRegistration>.prioritized(page: SettingsPageId): 
                     "themeStyle",
                     "themeReset",
                     "playerAppearance",
-                    "tabs",
-                    "desktopLayouts",
-                    "gestures",
                     "displayDensity",
+                    "listAppearance",
+                    "displayAdvanced",
+                    "tabs",
+                    "gestures",
+                    "navigationAdvanced",
+                    "desktopLayouts",
+                    "desktopMiniplayer",
+                    "libraryGrid",
                 )
             }
 
@@ -26,7 +31,7 @@ internal fun List<SettingsGroupRegistration>.prioritized(page: SettingsPageId): 
             }
 
             SettingsPageId.LYRICS -> {
-                listOf("behavior", "lyricsAdvanced", "subpages", "display", "accessibility", "alignment")
+                listOf("behavior", "subpages", "advanced", "display", "accessibility", "alignment")
             }
 
             SettingsPageId.CONTENT -> {
@@ -38,11 +43,11 @@ internal fun List<SettingsGroupRegistration>.prioritized(page: SettingsPageId): 
             }
 
             SettingsPageId.PLAYER_STYLE -> {
-                listOf("layout", "background", "progress")
+                listOf("layout", "background", "progress", "advanced")
             }
 
             SettingsPageId.PLAYER_ARTWORK -> {
-                listOf("animatedCovers", "sources", "youtubeCanvas", "artistArtwork")
+                listOf("animatedCovers", "advanced")
             }
 
             else -> {
@@ -70,7 +75,6 @@ internal fun List<SettingsGroupRegistration>.prioritized(page: SettingsPageId): 
                         "themeGlow",
                         "fonts",
                         "appIcon",
-                        "uiEnhancements",
                         "resetAppearance",
                     )
                 }
@@ -81,10 +85,22 @@ internal fun List<SettingsGroupRegistration>.prioritized(page: SettingsPageId): 
                         "showHomeTab",
                         "showSearchTab",
                         "showLibraryTab",
+                        "floatingNavigation",
+                        "floatingTopBar",
                         "slimNavigation",
                         "forceBottomNavBar",
                         "voiceSearch",
                     )
+                }
+
+                SettingsPageId.APPEARANCE to "displayAdvanced", SettingsPageId.APPEARANCE_DISPLAY to "displayAdvanced" -> {
+                    listOf("androidRefreshRate", "enableLandscapeScaling")
+                }
+
+                SettingsPageId.APPEARANCE to "navigationAdvanced",
+                SettingsPageId.APPEARANCE_NAVIGATION to "navigationAdvanced",
+                -> {
+                    listOf("forceBottomNavBar", "swipeSensitivity")
                 }
 
                 SettingsPageId.PLAYER to "audio" -> {
@@ -151,7 +167,11 @@ internal fun List<SettingsGroupRegistration>.prioritized(page: SettingsPageId): 
                 }
 
                 SettingsPageId.LYRICS to "behavior" -> {
-                    listOf("showLyricsOnPlayer", "activeLyricsAboveArtwork", "lyricsAutoScroll", "lyricsClickToSeek", "hideStatusBar")
+                    listOf("showLyricsOnPlayer", "activeLyricsAboveArtwork", "hideStatusBar")
+                }
+
+                SettingsPageId.LYRICS to "advanced" -> {
+                    listOf("globalLyricsOffset", "sources")
                 }
 
                 SettingsPageId.LYRICS to "display", SettingsPageId.LYRICS_DISPLAY to "display" -> {
@@ -191,12 +211,26 @@ internal fun List<SettingsGroupRegistration>.prioritized(page: SettingsPageId): 
                         "playerType",
                         "playerActionsAtBottom",
                         "playerThumbnailStyle",
-                        "roundedPlayButton",
                         "monochromePlayerControls",
                         "immersivePlayer",
                         "musicVideoPlaybackEnabled",
                         "showPlayerVideoButton",
                         "musicVideoQuality",
+                    )
+                }
+
+                SettingsPageId.PLAYER_STYLE to "advanced" -> {
+                    listOf("roundedPlayButton")
+                }
+
+                SettingsPageId.PLAYER_ARTWORK to "advanced" -> {
+                    listOf(
+                        "canvasContentOrder",
+                        "youtubeCanvasQuality",
+                        "youtubeCanvasMode",
+                        "appleMusicArtistImages",
+                        "appleMusicArtistVideos",
+                        "appleMusicArtistVideoResolution",
                     )
                 }
 

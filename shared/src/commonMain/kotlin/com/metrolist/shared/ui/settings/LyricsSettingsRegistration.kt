@@ -86,60 +86,18 @@ internal fun SettingsUiRegistryBuilder.registerLyricsSettings(host: SharedSettin
         }
         group("behavior", stringResource(Res.string.lyrics_behavior)) {
             switch(
-                id = "preferWordSyncedLyrics",
-                title = stringResource(Res.string.prefer_word_synced_lyrics),
-                description = stringResource(Res.string.prefer_word_synced_lyrics_description),
-                checked = settings.preferWordSyncedLyrics,
-            ) { settings.preferWordSyncedLyrics = it }
-            custom(
-                id = "globalLyricsOffset",
-                title = stringResource(Res.string.global_lyrics_offset),
-                description = stringResource(Res.string.global_lyrics_offset_description),
-            ) { onSettingValueChanged ->
-                Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 16.dp)) {
-                    LyricsOffsetEditor(
-                        offsetMs = settings.globalLyricsOffsetMs,
-                        onOffsetChange = {
-                            settings.globalLyricsOffsetMs = it
-                            onSettingValueChanged()
-                        },
-                        onDone = null,
-                        title = stringResource(Res.string.global_lyrics_offset),
-                    )
-                    Text(
-                        text = stringResource(Res.string.global_lyrics_offset_description),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(end = 8.dp),
-                    )
-                }
-            }
-            switch(
-                id = "lyricsClickToSeek",
-                title = stringResource(Res.string.lyrics_change_on_tap),
-                description = stringResource(Res.string.lyrics_change_on_tap_desc),
-                checked = settings.lyricsClickToSeek,
-            ) { settings.lyricsClickToSeek = it }
-            switch(
-                id = "lyricsAutoScroll",
-                title = stringResource(Res.string.lyrics_auto_scroll),
-                description = stringResource(Res.string.lyrics_auto_scroll_desc),
-                checked = settings.lyricsAutoScroll,
-            ) { settings.lyricsAutoScroll = it }
-            switch(
                 id = "showLyricsOnPlayer",
                 title = stringResource(Res.string.lyrics_show_on_player),
                 description = stringResource(Res.string.lyrics_show_on_player_desc),
                 checked = settings.showLyricsOnPlayer,
             ) { settings.showLyricsOnPlayer = it }
             // The desktop player has its own layout and does not place the line by this setting.
-            if (host.platform != SettingsPlatform.DESKTOP) {
+            if (host.platform != SettingsPlatform.DESKTOP && settings.showLyricsOnPlayer) {
                 switch(
                     id = "activeLyricsAboveArtwork",
                     title = stringResource(Res.string.lyrics_active_line_above_artwork),
                     description = stringResource(Res.string.lyrics_active_line_above_artwork_desc),
                     checked = settings.activeLyricsAboveArtwork,
-                    enabled = settings.showLyricsOnPlayer,
                 ) { settings.activeLyricsAboveArtwork = it }
             }
             switch(
@@ -226,13 +184,13 @@ internal fun SettingsUiRegistryBuilder.registerLyricsSettings(host: SharedSettin
                 ) { settings.lyricsPlusLighter = it }
             }
         }
-        group("lyricsAdvanced", stringResource(Res.string.lyrics_settings_title)) {
-            if (SettingsPageId.LYRICS_SOURCES in host.availablePages) {
+        group("subpages", stringResource(Res.string.settings_categories)) {
+            if (SettingsPageId.LYRICS_ROMANIZATION in host.availablePages) {
                 navigation(
-                    "sources",
-                    stringResource(Res.string.lyrics_source_preference),
-                    SettingsPageId.LYRICS_SOURCES,
-                    description = stringResource(Res.string.settings_lyrics_sources_overview),
+                    "romanization",
+                    stringResource(Res.string.lyrics_romanize_title),
+                    SettingsPageId.LYRICS_ROMANIZATION,
+                    description = stringResource(Res.string.settings_lyrics_romanization_overview),
                 )
             }
             if (SettingsPageId.LYRICS_AI_TRANSLATION in host.availablePages) {
@@ -243,12 +201,37 @@ internal fun SettingsUiRegistryBuilder.registerLyricsSettings(host: SharedSettin
                     description = stringResource(Res.string.settings_lyrics_translation_overview),
                 )
             }
-            if (SettingsPageId.LYRICS_ROMANIZATION in host.availablePages) {
+        }
+        group("advanced", stringResource(Res.string.advanced)) {
+            custom(
+                id = "globalLyricsOffset",
+                title = stringResource(Res.string.global_lyrics_offset),
+                description = stringResource(Res.string.global_lyrics_offset_description),
+            ) { onSettingValueChanged ->
+                Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 16.dp)) {
+                    LyricsOffsetEditor(
+                        offsetMs = settings.globalLyricsOffsetMs,
+                        onOffsetChange = {
+                            settings.globalLyricsOffsetMs = it
+                            onSettingValueChanged()
+                        },
+                        onDone = null,
+                        title = stringResource(Res.string.global_lyrics_offset),
+                    )
+                    Text(
+                        text = stringResource(Res.string.global_lyrics_offset_description),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(end = 8.dp),
+                    )
+                }
+            }
+            if (SettingsPageId.LYRICS_SOURCES in host.availablePages) {
                 navigation(
-                    "romanization",
-                    stringResource(Res.string.lyrics_romanize_title),
-                    SettingsPageId.LYRICS_ROMANIZATION,
-                    description = stringResource(Res.string.settings_lyrics_romanization_overview),
+                    "sources",
+                    stringResource(Res.string.lyrics_source_preference),
+                    SettingsPageId.LYRICS_SOURCES,
+                    description = stringResource(Res.string.settings_lyrics_sources_overview),
                 )
             }
         }
