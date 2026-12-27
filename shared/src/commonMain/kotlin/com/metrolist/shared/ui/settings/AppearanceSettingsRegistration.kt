@@ -170,6 +170,20 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                     enabled = !matugenActive,
                 ) { settings.themePaletteStyle = ThemePaletteStyle.valueOf(it) }
             }
+            switch(
+                id = "sakuraTheme",
+                title = "Sakura",
+                description = "Tema terang blush pink. Menimpa mode gelap dan warna cover.",
+                checked = settings.sakuraThemeEnabled,
+            ) { settings.sakuraThemeEnabled = it }
+            if (settings.sakuraThemeEnabled) {
+                switch(
+                    id = "sakuraPetals",
+                    title = "Kelopak sakura",
+                    description = "Animasi kelopak jatuh di Home",
+                    checked = settings.sakuraPetalsEnabled,
+                ) { settings.sakuraPetalsEnabled = it }
+            }
             val glowChoices =
                 listOf(
                     SettingsChoice("0", stringResource(Res.string.theme_glow_off)),
@@ -227,6 +241,8 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
             ) {
                 settings.themeMode = ThemeMode.AUTO
                 settings.themeNeutral = false
+                settings.sakuraThemeEnabled = false
+                settings.sakuraPetalsEnabled = true
                 settings.materialYouEnabled = true
                 settings.dynamicTheme = true
                 settings.selectedThemeColor = 0L

@@ -5,6 +5,7 @@
 
 package com.metrolist.android.ui.theme
 
+import androidx.compose.material3.ColorScheme
 import com.metrolist.shared.ui.glass.rememberGlassBackdrop
 import com.metrolist.shared.ui.glass.iosGlassDark
 import com.metrolist.shared.ui.glass.iosStyle
@@ -73,6 +74,13 @@ fun MetrolistTheme(
     dynamicColor: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
     content: @Composable () -> Unit,
 ) {
+    // Sakura forces light mode and ignores artwork / wallpaper colors.
+    val sakura = Settings.shared.sakuraThemeEnabled
+    val darkTheme = darkTheme && !sakura
+    val themeColor = if (sakura) SakuraAccent else themeColor
+    val themeColorFromArtwork = themeColorFromArtwork && !sakura
+    val dynamicColor = dynamicColor && !sakura
+
     val context = LocalContext.current
     val view = LocalView.current
     val lightStatusBars = SystemBarAppearance.playerLightStatusBars ?: !darkTheme
@@ -163,8 +171,9 @@ fun MetrolistTheme(
     // Neutral (iOS-style black/gray) palette is now opt-in, so the chosen theme color,
     // Material You and artwork colors actually show up. Pure black only darkens surfaces.
     val colorScheme =
-        remember(baseColorScheme, pureBlack, darkTheme, neutralTheme) {
+        remember(baseColorScheme, pureBlack, darkTheme, neutralTheme, sakura) {
             when {
+                sakura -> baseColorScheme.sakura()
                 darkTheme && neutralTheme -> baseColorScheme.iosGlassDark()
                 darkTheme && pureBlack -> baseColorScheme.pureBlack()
                 else -> baseColorScheme
@@ -198,7 +207,7 @@ fun MetrolistTheme(
                     val glowLevel = Settings.shared.themeGlowLevel
                     val glowColor = if (themeColorFromArtwork) themeColor else colorScheme.primary
                     val glowModifier =
-                        if (glowLevel > 0) {
+                        if (glowLevel > 0 && !sakura) {
                             val glowAlpha = if (glowLevel >= 2) 0.38f else 0.16f
                             Modifier.drawWithContent {
                                 drawContent()
@@ -221,6 +230,38 @@ fun MetrolistTheme(
             }
         }
     }
+}
+
+private val SakuraAccent = Color(0xFFD9789B)
+
+private fun ColorScheme.sakura(): ColorScheme {
+    val text = Color(0xFF2C1A22)
+    val subtext = Color(0xFF6E5660)
+    val milk = Color(0xFFFFF9FB)
+    return copy(
+        primary = SakuraAccent,
+        onPrimary = text,
+        primaryContainer = Color(0xFFF6C8D6),
+        onPrimaryContainer = text,
+        secondary = SakuraAccent,
+        onSecondary = text,
+        secondaryContainer = Color(0xFFFBE3EA),
+        onSecondaryContainer = text,
+        background = milk,
+        onBackground = text,
+        surface = milk,
+        onSurface = text,
+        surfaceVariant = Color(0xFFF8E4EA),
+        onSurfaceVariant = subtext,
+        surfaceTint = SakuraAccent,
+        surfaceContainerLowest = Color.White,
+        surfaceContainerLow = Color(0xFFFFF5F8),
+        surfaceContainer = Color(0xFFFDF0F4),
+        surfaceContainerHigh = Color(0xFFFBE9EF),
+        surfaceContainerHighest = Color(0xFFF8E1E9),
+        outline = subtext,
+        outlineVariant = Color(0xFFEBCDD7),
+    )
 }
 
 @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)

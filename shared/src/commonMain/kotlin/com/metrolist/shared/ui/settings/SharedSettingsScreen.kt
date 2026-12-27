@@ -11,6 +11,8 @@
 
 package com.metrolist.shared.ui.settings
 
+import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.theme.SakuraBackgroundBrush
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -206,6 +208,18 @@ fun AdaptiveSettingsTheme(content: @Composable () -> Unit) {
     }
 }
 
+@Composable
+private fun settingsPageColor(): Color =
+    if (Settings.shared.sakuraThemeEnabled) Color.Transparent else MaterialTheme.colorScheme.surface
+
+@Composable
+private fun Modifier.settingsPageBackground(): Modifier =
+    if (Settings.shared.sakuraThemeEnabled) {
+        background(SakuraBackgroundBrush)
+    } else {
+        background(MaterialTheme.colorScheme.surface)
+    }
+
 private fun SettingsGroupRegistration.isCollapsible(): Boolean = id.contains("advanced", ignoreCase = true) && title.isNotBlank()
 
 private fun SharedSettingsHost.pageRefresh(pageId: SettingsPageId): (() -> Unit)? =
@@ -302,7 +316,7 @@ internal fun SharedSettingsRegistryScreen(
                 modifier =
                     Modifier
                         .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.surface)
+                        .settingsPageBackground()
                         .windowInsetsPadding(WindowInsets.safeDrawing),
                 spacing = 0.dp,
                 firstPane = {
@@ -451,8 +465,8 @@ private fun CompactSettingsHome(
     val contentFocusRequester = remember { FocusRequester() }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = MaterialTheme.colorScheme.surface,
+        modifier = Modifier.settingsPageBackground().nestedScroll(scrollBehavior.nestedScrollConnection),
+        containerColor = settingsPageColor(),
         topBar = {
             CollapsingTopAppBar(
                 title = host.title ?: stringResource(Res.string.settings).takeUnless { host.platform == SettingsPlatform.DESKTOP },
@@ -480,7 +494,7 @@ private fun CompactSettingsHome(
                 },
                 colors =
                     TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
+                        containerColor = settingsPageColor(),
                         scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                     ),
                 scrollBehavior = scrollBehavior,
@@ -542,8 +556,8 @@ private fun CompactSettingsDetail(
     val contentFocusRequester = remember { FocusRequester() }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = MaterialTheme.colorScheme.surface,
+        modifier = Modifier.settingsPageBackground().nestedScroll(scrollBehavior.nestedScrollConnection),
+        containerColor = settingsPageColor(),
         topBar = {
             CollapsingTopAppBar(
                 title = page.title,
@@ -566,7 +580,7 @@ private fun CompactSettingsDetail(
                 },
                 colors =
                     TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
+                        containerColor = settingsPageColor(),
                         scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                     ),
                 scrollBehavior = scrollBehavior,

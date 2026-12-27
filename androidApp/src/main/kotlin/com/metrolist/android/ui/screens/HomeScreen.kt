@@ -7,6 +7,21 @@
 
 package com.metrolist.android.ui.screens
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.metrolist.android.R
+import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.theme.SakuraBackgroundBrush
+import com.metrolist.shared.ui.theme.SakuraPetalsOverlay
 import androidx.compose.foundation.layout.Row
 import com.metrolist.shared.ui.glass.iosMaterial
 import android.widget.Toast
@@ -152,6 +167,7 @@ fun HomeScreen(
     val startupPresentation = LocalStartupPresentation.current
     SideEffect { startupPresentation?.homeCacheReady = !uiState.isRestoringCache }
     val playerConnection = LocalPlayerConnection.current
+    val sakura = Settings.shared.sakuraThemeEnabled
     val currentSong = playerConnection?.currentSong?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(null) }
     val isPlaying = playerConnection?.isPlaying?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(false) }
     val database: MusicDatabase = koinInject()
@@ -340,6 +356,9 @@ fun HomeScreen(
                     .focusGroup()
                     .focusRestorer(),
             header = { horizontalShelves ->
+                if (sakura) {
+                    item(key = "sakura_banner") { SakuraBanner() }
+                }
                 if (isTv) {
                     item(key = "tv_refresh") {
                         Button(
@@ -412,7 +431,11 @@ fun HomeScreen(
     }
 
     Box(
-        modifier = Modifier.fillMaxSize().nestedScroll(fabNestedScrollConnection),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .then(if (sakura) Modifier.background(SakuraBackgroundBrush) else Modifier)
+                .nestedScroll(fabNestedScrollConnection),
     ) {
         if (enablePullToRefresh) {
             val pullToRefreshState = rememberPullToRefreshState()
@@ -439,6 +462,10 @@ fun HomeScreen(
             }
         } else {
             homeContent()
+        }
+
+        if (sakura && Settings.shared.sakuraPetalsEnabled && rootActive) {
+            SakuraPetalsOverlay(isPlaying = isPlaying.value, modifier = Modifier.matchParentSize())
         }
 
         if (!isTv) {
@@ -469,6 +496,28 @@ fun HomeScreen(
             onSetPinned = viewModel.shared::setSpeedDialSurprisePinned,
         )
     }
+}
+
+@Composable
+private fun SakuraBanner() {
+    Image(
+        painter = painterResource(R.drawable.sakura_banner),
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(190.dp)
+                // Fade the image's own alpha, so it blends with any part of the gradient while scrolling.
+                .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                .drawWithContent {
+                    drawContent()
+                    drawRect(
+                        brush = Brush.verticalGradient(0.45f to Color.Black, 1f to Color.Transparent),
+                        blendMode = BlendMode.DstIn,
+                    )
+                },
+    )
 }
 
 @Composable
