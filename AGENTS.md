@@ -124,3 +124,8 @@ Never add tests that cover view models, UI state, navigation, menus, motion, lay
 - Jika penyebab belum pasti setelah 5 call, STOP dan laporkan temuan + potongan baris kode relevan (maks 15 baris).
 - Jangan refactor file di luar scope yang diminta.
 - Jika diminta commit & push: jalankan `git add -A && git commit -m "..." && git push`.
+
+## Self-check sebelum selesai (WAJIB untuk setiap file .kt yang diubah)
+- Pastikan setiap simbol Compose/Kotlin baru (seperti Box, imageResource, painterResource, PathMeasure, tween) punya import yang sesuai di bagian atas file.
+- Untuk fungsi internal repo (mis. com.metrolist.shared.*), verifikasi package aslinya dengan `git grep`, jangan ditebak.
+- Pastikan argumen `durationMillis` di `tween(...)` bertipe Int (pakai `.toInt()` jika ada operasi Long).
