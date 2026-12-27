@@ -484,10 +484,10 @@ private fun HomeFloatingActions(
         exit = fadeOut() + slideOutVertically { it / 2 },
         modifier = modifier.padding(bottom = bottomInsetState.value),
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+        Row(
+            modifier = Modifier.padding(end = 16.dp, bottom = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             SmallFloatingActionButton(
                 onClick = onRecognizeMusic,
