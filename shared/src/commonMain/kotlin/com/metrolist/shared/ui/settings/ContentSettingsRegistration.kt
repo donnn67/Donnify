@@ -185,7 +185,6 @@ internal fun SettingsUiRegistryBuilder.registerContentSettings(host: SharedSetti
                         stringResource(Res.string.settings_requires_enabled, stringResource(Res.string.hide_short_songs))
                     },
                 enabled = settings.hideShortSongs,
-                valueLabel = stringResource(Res.string.settings_seconds_value, settings.minimumSongDurationSeconds),
                 value = settings.minimumSongDurationSeconds.toFloat(),
                 range = 15f..180f,
                 steps = 10,

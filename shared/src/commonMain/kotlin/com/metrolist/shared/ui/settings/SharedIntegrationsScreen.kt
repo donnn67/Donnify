@@ -734,12 +734,6 @@ private fun buildIntegrationsRegistry(
                 id = "lastFmDelay",
                 title = stringResource(Res.string.scrobble_delay),
                 description = stringResource(Res.string.scrobble_delay_description),
-                valueLabel =
-                    stringResource(
-                        Res.string.lastfm_scrobble_percentage,
-                        (settings.lastFmDelayPercent * 100).roundToInt(),
-                        stringResource(Res.string.percent_symbol),
-                    ),
                 value = settings.lastFmDelayPercent,
                 range = 0.1f..1f,
                 steps = 89,
@@ -756,7 +750,6 @@ private fun buildIntegrationsRegistry(
                 id = "lastFmMinDuration",
                 title = stringResource(Res.string.minimum_song_duration),
                 description = stringResource(Res.string.scrobble_min_duration_description),
-                valueLabel = pluralStringResource(Res.plurals.seconds, settings.lastFmMinDuration, settings.lastFmMinDuration),
                 value = settings.lastFmMinDuration.toFloat(),
                 range = 10f..600f,
                 steps = 589,
@@ -767,7 +760,6 @@ private fun buildIntegrationsRegistry(
                 id = "lastFmMaxDelay",
                 title = stringResource(Res.string.scrobble_max_delay),
                 description = stringResource(Res.string.scrobble_max_delay_description),
-                valueLabel = pluralStringResource(Res.plurals.seconds, settings.lastFmMaxDelay, settings.lastFmMaxDelay),
                 value = settings.lastFmMaxDelay.toFloat(),
                 range = 30f..600f,
                 steps = 569,

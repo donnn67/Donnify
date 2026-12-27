@@ -356,16 +356,16 @@ class SettingsGroupRegistryBuilder internal constructor(
             )
     }
 
+    @Composable
     fun slider(
         id: String,
         title: String,
         description: String? = null,
-        valueLabel: String? = null,
         value: Float,
         range: ClosedFloatingPointRange<Float>,
         steps: Int,
         enabled: Boolean = true,
-        valueFormatter: (@Composable (Float) -> String)? = null,
+        valueFormatter: @Composable (Float) -> String,
         preview: (@Composable (Float) -> Unit)? = null,
         onValueChange: (Float) -> Unit,
     ) {
@@ -376,7 +376,7 @@ class SettingsGroupRegistryBuilder internal constructor(
                 description = description,
                 control = SettingsControl.SLIDER,
                 enabled = enabled,
-                valueLabel = valueLabel,
+                valueLabel = valueFormatter(value),
                 sliderValue = value,
                 sliderRange = range,
                 sliderSteps = steps,

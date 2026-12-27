@@ -228,11 +228,11 @@ internal fun SettingsUiRegistryBuilder.registerExtraSettings(host: SharedSetting
             slider(
                 id = "plusCrossfadeDuration",
                 title = stringResource(Res.string.ux_transition_len),
-                valueLabel = stringResource(Res.string.ux_seconds, settings.crossfadeDuration.roundToInt()),
                 value = settings.crossfadeDuration,
                 range = 1f..15f,
                 steps = 13,
                 enabled = settings.crossfadeEnabled,
+                valueFormatter = { stringResource(Res.string.ux_seconds, it.roundToInt()) },
             ) {
                 settings.crossfadeDuration = it.roundToInt().toFloat()
                 host.onSettingChanged(SettingsChangeEffect.AUDIO, null)
@@ -333,18 +333,18 @@ internal fun SettingsUiRegistryBuilder.registerExtraSettings(host: SharedSetting
             slider(
                 id = "ambientClockSize",
                 title = stringResource(Res.string.ux_clock_size),
-                valueLabel = "${settings.ambientClockSize.roundToInt()}",
                 value = settings.ambientClockSize,
                 range = 48f..120f,
                 steps = 0,
+                valueFormatter = { it.roundToInt().toString() },
             ) { settings.ambientClockSize = it }
             slider(
                 id = "ambientDim",
                 title = stringResource(Res.string.ux_dim_bg),
-                valueLabel = "${(settings.ambientDim * 100).roundToInt()}%",
                 value = settings.ambientDim,
                 range = 0f..0.9f,
                 steps = 0,
+                valueFormatter = { "${(it * 100).roundToInt()}${stringResource(Res.string.percent_symbol)}" },
             ) { settings.ambientDim = it }
         }
     }
@@ -457,29 +457,29 @@ internal fun SettingsUiRegistryBuilder.registerExtraSettings(host: SharedSetting
             slider(
                 id = "glassBlurRadius",
                 title = stringResource(Res.string.ux_blur_strength),
-                valueLabel = "${settings.glassBlurRadius.roundToInt()}",
                 value = settings.glassBlurRadius,
                 range = 4f..60f,
                 steps = 0,
                 enabled = settings.liquidGlass,
+                valueFormatter = { it.roundToInt().toString() },
             ) { settings.glassBlurRadius = it }
             slider(
                 id = "glassTintStrength",
                 title = stringResource(Res.string.ux_tint_thickness),
-                valueLabel = "${(settings.glassTintStrength * 100).roundToInt()}%",
                 value = settings.glassTintStrength,
                 range = 0f..0.4f,
                 steps = 0,
                 enabled = settings.liquidGlass,
+                valueFormatter = { "${(it * 100).roundToInt()}${stringResource(Res.string.percent_symbol)}" },
             ) { settings.glassTintStrength = it }
             slider(
                 id = "glassRimStrength",
                 title = stringResource(Res.string.ux_rim_brightness),
-                valueLabel = "${(settings.glassRimStrength * 100).roundToInt()}%",
                 value = settings.glassRimStrength,
                 range = 0f..2f,
                 steps = 0,
                 enabled = settings.liquidGlass,
+                valueFormatter = { "${(it * 100).roundToInt()}${stringResource(Res.string.percent_symbol)}" },
             ) { settings.glassRimStrength = it }
         }
         if (host.platform == SettingsPlatform.ANDROID) {
@@ -503,11 +503,11 @@ internal fun SettingsUiRegistryBuilder.registerExtraSettings(host: SharedSetting
                 slider(
                     id = "widgetGlassOpacity",
                     title = stringResource(Res.string.ux_widget_opacity),
-                    valueLabel = "${(settings.widgetGlassOpacity * 100).roundToInt()}%",
                     value = settings.widgetGlassOpacity,
                     range = 0.1f..0.9f,
                     steps = 0,
                     enabled = settings.widgetGlass,
+                    valueFormatter = { "${(it * 100).roundToInt()}${stringResource(Res.string.percent_symbol)}" },
                 ) { settings.widgetGlassOpacity = it }
                 choice(
                     id = "widgetGlassTint",
