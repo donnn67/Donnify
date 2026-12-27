@@ -51,7 +51,6 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -62,17 +61,26 @@ import com.metrolist.shared.discord.DiscordPresence
 import com.metrolist.shared.discord.DiscordTemplateRenderer
 import com.metrolist.shared.discord.resolveDiscordButtonLabel
 import com.metrolist.shared.generated.resources.Res
-import com.metrolist.shared.generated.resources.album
 import com.metrolist.shared.generated.resources.cancel
-import com.metrolist.shared.generated.resources.details
 import com.metrolist.shared.generated.resources.discord_activity_competing
 import com.metrolist.shared.generated.resources.discord_activity_name
 import com.metrolist.shared.generated.resources.discord_activity_playing
 import com.metrolist.shared.generated.resources.discord_activity_watching
+import com.metrolist.shared.generated.resources.discord_album_label
+import com.metrolist.shared.generated.resources.discord_button1_editor
 import com.metrolist.shared.generated.resources.discord_button1_label
 import com.metrolist.shared.generated.resources.discord_button1_url
+import com.metrolist.shared.generated.resources.discord_button2_editor
 import com.metrolist.shared.generated.resources.discord_button2_label
 import com.metrolist.shared.generated.resources.discord_button2_url
+import com.metrolist.shared.generated.resources.discord_chip_album_name
+import com.metrolist.shared.generated.resources.discord_chip_album_url
+import com.metrolist.shared.generated.resources.discord_chip_artist_name
+import com.metrolist.shared.generated.resources.discord_chip_artist_url
+import com.metrolist.shared.generated.resources.discord_chip_song_name
+import com.metrolist.shared.generated.resources.discord_chip_song_url
+import com.metrolist.shared.generated.resources.discord_chip_video_id
+import com.metrolist.shared.generated.resources.discord_details_label
 import com.metrolist.shared.generated.resources.discord_example_album_name
 import com.metrolist.shared.generated.resources.discord_example_artist_name
 import com.metrolist.shared.generated.resources.discord_example_song_title
@@ -251,21 +259,47 @@ private fun TextFieldBuffer.highlightDiscordTemplate(
     }
 }
 
+private data class DiscordTemplateToken(
+    val label: String,
+    val value: String,
+)
+
 @Composable
-private fun nameTokens(): List<String> =
+private fun nameTokens(): List<DiscordTemplateToken> =
     listOf(
-        stringResource(Res.string.discord_token_song_name),
-        stringResource(Res.string.discord_token_artist_name),
-        stringResource(Res.string.discord_token_album_name),
-        stringResource(Res.string.discord_token_video_id),
+        DiscordTemplateToken(
+            label = stringResource(Res.string.discord_chip_song_name),
+            value = stringResource(Res.string.discord_token_song_name),
+        ),
+        DiscordTemplateToken(
+            label = stringResource(Res.string.discord_chip_artist_name),
+            value = stringResource(Res.string.discord_token_artist_name),
+        ),
+        DiscordTemplateToken(
+            label = stringResource(Res.string.discord_chip_album_name),
+            value = stringResource(Res.string.discord_token_album_name),
+        ),
+        DiscordTemplateToken(
+            label = stringResource(Res.string.discord_chip_video_id),
+            value = stringResource(Res.string.discord_token_video_id),
+        ),
     )
 
 @Composable
-private fun urlTokens(): List<String> =
+private fun urlTokens(): List<DiscordTemplateToken> =
     listOf(
-        stringResource(Res.string.discord_token_song_url),
-        stringResource(Res.string.discord_token_artist_url),
-        stringResource(Res.string.discord_token_album_url),
+        DiscordTemplateToken(
+            label = stringResource(Res.string.discord_chip_song_url),
+            value = stringResource(Res.string.discord_token_song_url),
+        ),
+        DiscordTemplateToken(
+            label = stringResource(Res.string.discord_chip_artist_url),
+            value = stringResource(Res.string.discord_token_artist_url),
+        ),
+        DiscordTemplateToken(
+            label = stringResource(Res.string.discord_chip_album_url),
+            value = stringResource(Res.string.discord_token_album_url),
+        ),
     )
 
 private fun TextFieldState.insert(token: String) {
@@ -695,6 +729,14 @@ internal fun DiscordTemplateEditorDialog(
     val url1Draft = remember(target) { TextFieldState(initialUrl1, TextRange.Zero) }
     val label2Draft = remember(target) { TextFieldState(initialLabel2, TextRange.Zero) }
     val url2Draft = remember(target) { TextFieldState(initialUrl2, TextRange.Zero) }
+    val buttonEditorTitle =
+        stringResource(
+            if (target == DiscordEditTarget.BUTTON1) {
+                Res.string.discord_button1_editor
+            } else {
+                Res.string.discord_button2_editor
+            },
+        )
     val buttonLabelTitle =
         stringResource(if (target == DiscordEditTarget.BUTTON1) Res.string.discord_button1_label else Res.string.discord_button2_label)
     val buttonUrlTitle =
@@ -703,9 +745,9 @@ internal fun DiscordTemplateEditorDialog(
         when (target) {
             DiscordEditTarget.ACTIVITY_NAME -> stringResource(Res.string.discord_activity_name)
             DiscordEditTarget.STATE -> stringResource(Res.string.discord_state)
-            DiscordEditTarget.DETAILS -> stringResource(Res.string.details)
-            DiscordEditTarget.ALBUM -> stringResource(Res.string.album)
-            else -> buttonLabelTitle
+            DiscordEditTarget.DETAILS -> stringResource(Res.string.discord_details_label)
+            DiscordEditTarget.ALBUM -> stringResource(Res.string.discord_album_label)
+            else -> buttonEditorTitle
         }
 
     SettingsDialogSurface(onDismiss) {
@@ -870,7 +912,7 @@ private fun DiscordTemplateTextField(
 
 @Composable
 private fun DiscordTemplateChips(
-    tokens: List<String>,
+    tokens: List<DiscordTemplateToken>,
     onInsert: (String) -> Unit,
 ) {
     FlowRow(
@@ -880,16 +922,15 @@ private fun DiscordTemplateChips(
         tokens.forEach { token ->
             val insertInteraction = remember { MutableInteractionSource() }
             Surface(
-                onClick = { onInsert(token) },
+                onClick = { onInsert(token.value) },
                 interactionSource = insertInteraction,
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
                 contentColor = MaterialTheme.colorScheme.onSurface,
             ) {
                 Text(
-                    token,
+                    token.label,
                     style = MaterialTheme.typography.labelMedium,
-                    fontFamily = FontFamily.Monospace,
                     maxLines = 1,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                 )

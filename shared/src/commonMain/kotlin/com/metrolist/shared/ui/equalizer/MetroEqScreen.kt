@@ -110,12 +110,14 @@ import com.metrolist.shared.generated.resources.back
 import com.metrolist.shared.generated.resources.cancel
 import com.metrolist.shared.generated.resources.close
 import com.metrolist.shared.generated.resources.delete
-import com.metrolist.shared.generated.resources.eq_disabled
 import com.metrolist.shared.generated.resources.eq_wizard
 import com.metrolist.shared.generated.resources.equalizer
+import com.metrolist.shared.generated.resources.equalizer_advanced_mode
 import com.metrolist.shared.generated.resources.equalizer_autoeq_unavailable
 import com.metrolist.shared.generated.resources.equalizer_band_gain
 import com.metrolist.shared.generated.resources.equalizer_create_custom
+import com.metrolist.shared.generated.resources.equalizer_frequency
+import com.metrolist.shared.generated.resources.equalizer_gain
 import com.metrolist.shared.generated.resources.equalizer_invalid_profile
 import com.metrolist.shared.generated.resources.equalizer_profile_count
 import com.metrolist.shared.generated.resources.equalizer_stream_unavailable
@@ -137,7 +139,6 @@ import com.metrolist.shared.generated.resources.metroeq_preset_rock
 import com.metrolist.shared.generated.resources.metroeq_preset_treble
 import com.metrolist.shared.generated.resources.metroeq_preset_v_shape
 import com.metrolist.shared.generated.resources.metroeq_preset_vocal
-import com.metrolist.shared.generated.resources.metroeq_presets
 import com.metrolist.shared.generated.resources.metroeq_profile_name
 import com.metrolist.shared.generated.resources.metroeq_profiles
 import com.metrolist.shared.generated.resources.metroeq_q_value
@@ -283,6 +284,7 @@ private fun ProfilesPage(
     val customProfileName = stringResource(Res.string.metroeq_custom_profile)
     val equalizerLabel = stringResource(Res.string.equalizer)
     val savedProfile = profiles.any { it.id == activeId }
+    var advancedMode by remember { mutableStateOf(false) }
     var namingProfile by remember { mutableStateOf(false) }
     var confirmingProfileDelete by remember { mutableStateOf(false) }
     var saveAs by remember { mutableStateOf(false) }
@@ -317,43 +319,40 @@ private fun ProfilesPage(
             shape = RoundedCornerShape(20.dp),
             color = MaterialTheme.colorScheme.surfaceContainer,
         ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) {
-                    var selectingProfile by remember { mutableStateOf(false) }
-                    ListItem(
-                        modifier = Modifier.clip(MaterialTheme.shapes.large).clickable { selectingProfile = true },
-                        trailingContent = { Icon(MetrolistIcons.Outlined.ChevronRight, contentDescription = null) },
-                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    ) {
-                        Text(
-                            currentTitle ?: stringResource(Res.string.eq_disabled),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                    }
-                    DropdownMenu(expanded = selectingProfile, onDismissRequest = { selectingProfile = false }) {
-                        Text(
-                            stringResource(Res.string.metroeq_presets),
-                            modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp),
-                            color = MaterialTheme.colorScheme.primary,
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                        EqualizerPreset.entries.forEach { choice ->
-                            val title = presetName(choice)
-                            DropdownMenuItem(
-                                text = { Text(title) },
-                                onClick = {
-                                    selectingProfile = false
-                                    changeProfile { EqualizerProfiles.activatePreset(choice, title) }
+            Column(Modifier.fillMaxWidth()) {
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.weight(1f)) {
+                        var selectingProfile by remember { mutableStateOf(false) }
+                        val hasSavedProfiles = profiles.isNotEmpty()
+                        ListItem(
+                            modifier =
+                                if (hasSavedProfiles) {
+                                    Modifier.clip(MaterialTheme.shapes.large).clickable { selectingProfile = true }
+                                } else {
+                                    Modifier
                                 },
+                            trailingContent =
+                                if (hasSavedProfiles) {
+                                    { Icon(MetrolistIcons.Outlined.ChevronRight, contentDescription = null) }
+                                } else {
+                                    null
+                                },
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                        ) {
+                            Text(
+                                equalizerLabel,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.titleMedium,
                             )
                         }
-                        if (profiles.isNotEmpty()) {
-                            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                        DropdownMenu(expanded = selectingProfile, onDismissRequest = { selectingProfile = false }) {
                             Text(
                                 stringResource(Res.string.metroeq_profiles),
-                                modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp),
+                                modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 4.dp),
                                 color = MaterialTheme.colorScheme.primary,
                                 style = MaterialTheme.typography.labelLarge,
                             )
@@ -368,24 +367,42 @@ private fun ProfilesPage(
                             }
                         }
                     }
-                }
-                if (savedProfile) {
-                    IconButton(onClick = { confirmingProfileDelete = true }, shapes = IconButtonDefaults.shapes()) {
-                        Icon(
-                            MetrolistIcons.Outlined.Delete,
-                            contentDescription = stringResource(Res.string.delete),
-                            tint = MaterialTheme.colorScheme.error,
-                        )
+                    if (savedProfile) {
+                        IconButton(onClick = { confirmingProfileDelete = true }, shapes = IconButtonDefaults.shapes()) {
+                            Icon(
+                                MetrolistIcons.Outlined.Delete,
+                                contentDescription = stringResource(Res.string.delete),
+                                tint = MaterialTheme.colorScheme.error,
+                            )
+                        }
                     }
+                    ExpressiveSwitch(
+                        checked = EqualizerProfiles.isEnabled,
+                        onCheckedChange = EqualizerProfiles::setEnabled,
+                        modifier =
+                            Modifier.padding(end = 12.dp).semantics {
+                                contentDescription = equalizerLabel
+                            },
+                    )
                 }
-                ExpressiveSwitch(
-                    checked = EqualizerProfiles.isEnabled,
-                    onCheckedChange = EqualizerProfiles::setEnabled,
-                    modifier =
-                        Modifier.padding(end = 12.dp).semantics {
-                            contentDescription = equalizerLabel
-                        },
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant,
                 )
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        stringResource(Res.string.equalizer_advanced_mode),
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.weight(1f),
+                    )
+                    ExpressiveSwitch(
+                        checked = advancedMode,
+                        onCheckedChange = { advancedMode = it },
+                    )
+                }
             }
         }
         val presetChipsScrollState = rememberScrollState()
@@ -414,7 +431,7 @@ private fun ProfilesPage(
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
         }
-        EqualizerGraph(activeProfile, meter.sampleRate, meter.levels)
+        EqualizerGraph(activeProfile, meter.sampleRate, meter.levels, advancedMode)
         PreampControl(meter.gainReductionDb)
         Surface(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
@@ -598,9 +615,13 @@ private fun EqualizerGraph(
     profile: EqualizerProfile?,
     rate: Int,
     levels: FloatArray,
+    advancedMode: Boolean,
 ) {
     var selectedBand by remember(profile?.id) { mutableIntStateOf(0) }
     var editingQ by remember(profile?.id, selectedBand) { mutableStateOf(false) }
+    LaunchedEffect(advancedMode) {
+        if (!advancedMode) editingQ = false
+    }
     val latestProfile by rememberUpdatedState(profile)
     val maxFrequency = minOf(MAX_EQUALIZER_FREQUENCY, rate * 0.475)
     val logarithmicSpan = ln(maxFrequency / MIN_EQUALIZER_FREQUENCY)
@@ -817,28 +838,30 @@ private fun EqualizerGraph(
                 }
             }
             if (profile != null) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(
-                        enabled = profile.bands.size < MAX_EQUALIZER_BANDS,
-                        onClick = {
-                            EqualizerProfiles.addBand(MIN_EQUALIZER_FREQUENCY, maxFrequency)
-                            selectedBand = profile.bands.size
-                        },
-                        shapes = ButtonDefaults.shapes(),
-                    ) { Text(stringResource(Res.string.add)) }
-                    TextButton(
-                        enabled = selectedBand in profile.bands.indices,
-                        onClick = {
-                            EqualizerProfiles.removeBand(selectedBand)
-                            selectedBand = (selectedBand - 1).coerceAtLeast(0)
-                        },
-                        shapes = ButtonDefaults.shapes(),
-                    ) { Text(stringResource(Res.string.remove)) }
-                    TextButton(
-                        enabled = EqualizerProfiles.bandHasChanges(selectedBand),
-                        onClick = { EqualizerProfiles.resetBand(selectedBand) },
-                        shapes = ButtonDefaults.shapes(),
-                    ) { Text(stringResource(Res.string.reset)) }
+                if (advancedMode) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        TextButton(
+                            enabled = profile.bands.size < MAX_EQUALIZER_BANDS,
+                            onClick = {
+                                EqualizerProfiles.addBand(MIN_EQUALIZER_FREQUENCY, maxFrequency)
+                                selectedBand = profile.bands.size
+                            },
+                            shapes = ButtonDefaults.shapes(),
+                        ) { Text(stringResource(Res.string.add)) }
+                        TextButton(
+                            enabled = selectedBand in profile.bands.indices,
+                            onClick = {
+                                EqualizerProfiles.removeBand(selectedBand)
+                                selectedBand = (selectedBand - 1).coerceAtLeast(0)
+                            },
+                            shapes = ButtonDefaults.shapes(),
+                        ) { Text(stringResource(Res.string.remove)) }
+                        TextButton(
+                            enabled = EqualizerProfiles.bandHasChanges(selectedBand),
+                            onClick = { EqualizerProfiles.resetBand(selectedBand) },
+                            shapes = ButtonDefaults.shapes(),
+                        ) { Text(stringResource(Res.string.reset)) }
+                    }
                 }
                 Row(
                     Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -865,19 +888,21 @@ private fun EqualizerGraph(
                                 onSelected = { selectedBand = index },
                                 onGainChange = { gain -> updateGain(index, gain) },
                             )
-                            ExpressiveSwitch(
-                                checked = band.enabled,
-                                onCheckedChange = { enabled ->
-                                    val current = latestProfile ?: return@ExpressiveSwitch
-                                    val updated = current.bands.toMutableList()
-                                    updated[index] = band.copy(enabled = enabled)
-                                    EqualizerProfiles.editCurrent(current.copy(bands = updated))
-                                },
-                                modifier =
-                                    Modifier.semantics {
-                                        contentDescription = bandLabel
+                            if (advancedMode) {
+                                ExpressiveSwitch(
+                                    checked = band.enabled,
+                                    onCheckedChange = { enabled ->
+                                        val current = latestProfile ?: return@ExpressiveSwitch
+                                        val updated = current.bands.toMutableList()
+                                        updated[index] = band.copy(enabled = enabled)
+                                        EqualizerProfiles.editCurrent(current.copy(bands = updated))
                                     },
-                            )
+                                    modifier =
+                                        Modifier.semantics {
+                                            contentDescription = bandLabel
+                                        },
+                                )
+                            }
                             Text(
                                 stringResource(Res.string.loudness_value, band.gain.toString()),
                                 style = MaterialTheme.typography.labelSmall,
@@ -894,8 +919,26 @@ private fun EqualizerGraph(
                             band.gain.toString(),
                         )
                     val frequencyLabel = stringResource(Res.string.metroeq_frequency_value, band.frequency.toInt().toString())
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
                         if (band.supportsGain) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    stringResource(Res.string.equalizer_gain),
+                                    style = MaterialTheme.typography.titleSmall,
+                                )
+                                Text(
+                                    stringResource(Res.string.loudness_value, band.gain.toString()),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                             val gainSliderState =
                                 rememberSliderState(
                                     value = band.gain.toFloat(),
@@ -909,6 +952,21 @@ private fun EqualizerGraph(
                                     updateGain(selectedBand, it.toDouble())
                                 },
                                 modifier = Modifier.retainPlaybackKeyFocus().semantics { contentDescription = gainLabel },
+                            )
+                        }
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                stringResource(Res.string.equalizer_frequency),
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                frequencyLabel,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         val frequency = (ln(band.frequency / MIN_EQUALIZER_FREQUENCY) / logarithmicSpan).toFloat()
@@ -960,7 +1018,7 @@ private fun EqualizerGraph(
                         }
                     }
                 }
-                if (editableBand(selectedBand)) {
+                if (advancedMode && editableBand(selectedBand)) {
                     TextButton(onClick = { editingQ = true }, shapes = ButtonDefaults.shapes()) {
                         Text(stringResource(Res.string.metroeq_q_value, (round(band.q * 100) / 100).toString()))
                     }
@@ -973,7 +1031,7 @@ private fun EqualizerGraph(
             }
         }
     }
-    if (editingQ) {
+    if (advancedMode && editingQ) {
         profile?.bands?.getOrNull(selectedBand)?.let { band ->
             var qValue by remember(selectedBand, band.q) { mutableFloatStateOf(band.q.toFloat()) }
             val qFraction = ln(qValue.coerceIn(0.1f, 20f) / 0.1f) / ln(20f / 0.1f)

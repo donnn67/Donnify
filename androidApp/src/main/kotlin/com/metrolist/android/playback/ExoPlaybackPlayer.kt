@@ -4065,7 +4065,7 @@ class ExoPlaybackPlayer(
             val equalizer = EqualizerProfiles.configuration
             put("metroEqEnabled", (equalizer.profile != null).toString())
             put("metroEqPreampDb", equalizer.preampDb.toString())
-            put("appSessionEffects", "none; MetroEQ and normalization process PCM")
+            put("appSessionEffects", "none; Equalizer and normalization process PCM")
             put("externalSessionEffects", "requires AudioFlinger dump")
             try {
                 val manager = context.getSystemService(AudioManager::class.java)

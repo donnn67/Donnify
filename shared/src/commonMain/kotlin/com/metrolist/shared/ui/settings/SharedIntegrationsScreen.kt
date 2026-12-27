@@ -285,7 +285,6 @@ private fun buildIntegrationsRegistry(
     val discordUsername = currentUser?.username?.ifBlank { null } ?: settings.discordUsername
     val discordLoggedIn = !accessToken.isNullOrBlank()
     val discordSettingsEnabled = settings.enableDiscordIntegration && discordLoggedIn
-    val showAllDiscordSettings = settings.enableDiscordIntegration && !discordLoggedIn
     val discordStatus =
         when {
             host.discordLoginInProgress || connectionStatus == DiscordRpcManager.Status.Authorizing -> {
@@ -441,7 +440,7 @@ private fun buildIntegrationsRegistry(
                 if (!it) discordEditMode = false
                 notifyDiscordChanged()
             }
-            if (settings.discordAdvancedMode || showAllDiscordSettings) {
+            if (settings.discordAdvancedMode) {
                 choice(
                     id = "discordActivityType",
                     title = stringResource(Res.string.discord_activity_type),
@@ -479,9 +478,9 @@ private fun buildIntegrationsRegistry(
                         enabled = discordSettingsEnabled,
                     ) { discordEditTarget = DiscordEditTarget.STATE }
                 }
-                custom("discordDetailsEditor", stringResource(Res.string.details)) {
+                custom("discordDetailsEditor", stringResource(Res.string.discord_details_label)) {
                     DiscordTemplateEditorRow(
-                        title = stringResource(Res.string.details),
+                        title = stringResource(Res.string.discord_details_label),
                         rendered =
                             discordTemplateContext.renderDiscordTemplate(
                                 DiscordEditTarget.DETAILS,
@@ -492,9 +491,9 @@ private fun buildIntegrationsRegistry(
                         enabled = discordSettingsEnabled,
                     ) { discordEditTarget = DiscordEditTarget.DETAILS }
                 }
-                custom("discordAlbumEditor", stringResource(Res.string.album)) {
+                custom("discordAlbumEditor", stringResource(Res.string.discord_album_label)) {
                     DiscordTemplateEditorRow(
-                        title = stringResource(Res.string.album),
+                        title = stringResource(Res.string.discord_album_label),
                         rendered =
                             discordTemplateContext.renderDiscordTemplate(
                                 DiscordEditTarget.ALBUM,
@@ -514,10 +513,10 @@ private fun buildIntegrationsRegistry(
                     settings.discordButton1Enabled = it
                     notifyDiscordChanged()
                 }
-                if (settings.discordButton1Enabled || showAllDiscordSettings) {
-                    custom("discordButton1Editor", stringResource(Res.string.discord_button_1)) {
+                if (settings.discordButton1Enabled) {
+                    custom("discordButton1Editor", stringResource(Res.string.discord_button1_editor)) {
                         DiscordTemplateEditorRow(
-                            title = stringResource(Res.string.discord_button_1),
+                            title = stringResource(Res.string.discord_button1_editor),
                             // The helper resolves a cleared custom label to the localized default.
                             rendered =
                                 discordTemplateContext.renderDiscordTemplate(
@@ -540,10 +539,10 @@ private fun buildIntegrationsRegistry(
                     settings.discordButton2Enabled = it
                     notifyDiscordChanged()
                 }
-                if (settings.discordButton2Enabled || showAllDiscordSettings) {
-                    custom("discordButton2Editor", stringResource(Res.string.discord_button_2)) {
+                if (settings.discordButton2Enabled) {
+                    custom("discordButton2Editor", stringResource(Res.string.discord_button2_editor)) {
                         DiscordTemplateEditorRow(
-                            title = stringResource(Res.string.discord_button_2),
+                            title = stringResource(Res.string.discord_button2_editor),
                             // The helper resolves a cleared custom label to the localized default.
                             rendered =
                                 discordTemplateContext.renderDiscordTemplate(
@@ -567,7 +566,6 @@ private fun buildIntegrationsRegistry(
                 button2Default = presenceStrings.button2Default,
                 onDismiss = { discordEditTarget = null },
                 onSaved = {
-                    settings.discordAdvancedMode = true
                     notifyDiscordChanged()
                 },
             )
@@ -647,46 +645,33 @@ private fun buildIntegrationsRegistry(
                 selectedChoiceId = scrobbleProvider.name,
             ) { id -> ScrobbleProvider.entries.firstOrNull { it.name == id }?.let { scrobbleProvider = it } }
         }
-        group("scrobbleProvider", scrobbleProviderNames.getValue(scrobbleProvider)) {
-            switch(
-                id = "scrobbleProviderEnabled",
-                title = stringResource(Res.string.scrobble_enable),
-                description =
-                    stringResource(
-                        when (scrobbleProvider) {
-                            ScrobbleProvider.LAST_FM -> Res.string.lastfm_enable_description
-                            ScrobbleProvider.LISTEN_BRAINZ -> Res.string.listenbrainz_enable_description
-                            ScrobbleProvider.SONOSPHERE -> Res.string.sonosphere_enable_description
-                            ScrobbleProvider.TEAL -> Res.string.teal_enable_description
-                        },
-                    ),
-                checked = scrobbleProvider.scrobbleEnabled,
-            ) { scrobbleProvider.scrobbleEnabled = it }
-        }
-        group("scrobbleAccount", stringResource(Res.string.account), enabled = scrobbleProvider.scrobbleEnabled) {
-            if (selectedScrobbleAccount == null) {
+        val scrobbleAccount = selectedScrobbleAccount
+        if (scrobbleAccount == null) {
+            group("scrobbleAccount", stringResource(Res.string.account)) {
                 action(
                     id = "scrobbleLogin",
-                    title =
-                        stringResource(
-                            when (scrobbleProvider) {
-                                ScrobbleProvider.LAST_FM -> Res.string.lastfm_connect_account
-                                ScrobbleProvider.LISTEN_BRAINZ -> Res.string.listenbrainz_connect_token
-                                ScrobbleProvider.SONOSPHERE -> Res.string.sonosphere_connect_token
-                                ScrobbleProvider.TEAL -> Res.string.teal_connect_account
-                            },
-                        ),
+                    title = stringResource(Res.string.scrobble_connect_account),
+                    description = stringResource(Res.string.scrobble_intro),
+                ) { onOpenLogin(scrobbleProvider) }
+            }
+        } else {
+            group("scrobbleProvider", scrobbleProviderNames.getValue(scrobbleProvider)) {
+                switch(
+                    id = "scrobbleProviderEnabled",
+                    title = stringResource(Res.string.scrobble_enable),
                     description =
                         stringResource(
                             when (scrobbleProvider) {
-                                ScrobbleProvider.LAST_FM -> Res.string.lastfm_connect_description
-                                ScrobbleProvider.LISTEN_BRAINZ -> Res.string.listenbrainz_description
-                                ScrobbleProvider.SONOSPHERE -> Res.string.sonosphere_connect_description
-                                ScrobbleProvider.TEAL -> Res.string.teal_connect_description
+                                ScrobbleProvider.LAST_FM -> Res.string.lastfm_enable_description
+                                ScrobbleProvider.LISTEN_BRAINZ -> Res.string.listenbrainz_enable_description
+                                ScrobbleProvider.SONOSPHERE -> Res.string.sonosphere_enable_description
+                                ScrobbleProvider.TEAL -> Res.string.teal_enable_description
                             },
                         ),
-                ) { onOpenLogin(scrobbleProvider) }
-            } else {
+                    checked = scrobbleProvider.scrobbleEnabled,
+                ) { scrobbleProvider.scrobbleEnabled = it }
+            }
+            group("scrobbleAccount", stringResource(Res.string.account), enabled = scrobbleProvider.scrobbleEnabled) {
                 if (scrobbleProvider == ScrobbleProvider.LAST_FM && settings.lastFmSessionExpired) {
                     action(
                         id = "lastFmReauth",
@@ -704,68 +689,68 @@ private fun buildIntegrationsRegistry(
                                 ScrobbleProvider.LISTEN_BRAINZ -> Res.string.listenbrainz_connected_as
                                 ScrobbleProvider.SONOSPHERE, ScrobbleProvider.TEAL -> Res.string.scrobble_connected_as
                             },
-                            selectedScrobbleAccount.account,
+                            scrobbleAccount.account,
                         ),
                     description = stringResource(Res.string.scrobble_tap_to_disconnect),
                     valueLabel = stringResource(Res.string.logout),
                     confirmationMessage = stringResource(Res.string.account_logout_confirm),
                 ) { onDisconnectScrobble(provider) }
             }
-        }
-        group("scrobbleSettings", stringResource(Res.string.settings), enabled = selectedScrobbleReady) {
-            switch(
-                id = "scrobbleNowPlaying",
-                title = stringResource(Res.string.scrobble_now_playing),
-                description =
-                    stringResource(
-                        when (scrobbleProvider) {
-                            ScrobbleProvider.LAST_FM -> Res.string.lastfm_now_playing_description
-                            ScrobbleProvider.LISTEN_BRAINZ -> Res.string.listenbrainz_now_playing_description
-                            ScrobbleProvider.SONOSPHERE -> Res.string.sonosphere_now_playing_description
-                            ScrobbleProvider.TEAL -> Res.string.teal_now_playing_description
-                        },
-                    ),
-                checked = scrobbleProvider.scrobbleNowPlaying,
-                enabled = selectedScrobbleReady,
-            ) { scrobbleProvider.scrobbleNowPlaying = it }
-        }
-        group("scrobbleTiming", stringResource(Res.string.advanced), enabled = scrobbleTimingEnabled) {
-            slider(
-                id = "lastFmDelay",
-                title = stringResource(Res.string.scrobble_delay),
-                description = stringResource(Res.string.scrobble_delay_description),
-                value = settings.lastFmDelayPercent,
-                range = 0.1f..1f,
-                steps = 89,
-                enabled = scrobbleTimingEnabled,
-                valueFormatter = {
-                    stringResource(
-                        Res.string.lastfm_scrobble_percentage,
-                        (it * 100).roundToInt(),
-                        stringResource(Res.string.percent_symbol),
-                    )
-                },
-            ) { settings.lastFmDelayPercent = it }
-            slider(
-                id = "lastFmMinDuration",
-                title = stringResource(Res.string.minimum_song_duration),
-                description = stringResource(Res.string.scrobble_min_duration_description),
-                value = settings.lastFmMinDuration.toFloat(),
-                range = 10f..600f,
-                steps = 589,
-                enabled = scrobbleTimingEnabled,
-                valueFormatter = { pluralStringResource(Res.plurals.seconds, it.toInt(), it.toInt()) },
-            ) { settings.lastFmMinDuration = it.toInt() }
-            slider(
-                id = "lastFmMaxDelay",
-                title = stringResource(Res.string.scrobble_max_delay),
-                description = stringResource(Res.string.scrobble_max_delay_description),
-                value = settings.lastFmMaxDelay.toFloat(),
-                range = 30f..600f,
-                steps = 569,
-                enabled = scrobbleTimingEnabled,
-                valueFormatter = { pluralStringResource(Res.plurals.seconds, it.toInt(), it.toInt()) },
-            ) { settings.lastFmMaxDelay = it.toInt() }
+            group("scrobbleSettings", stringResource(Res.string.settings), enabled = selectedScrobbleReady) {
+                switch(
+                    id = "scrobbleNowPlaying",
+                    title = stringResource(Res.string.scrobble_now_playing),
+                    description =
+                        stringResource(
+                            when (scrobbleProvider) {
+                                ScrobbleProvider.LAST_FM -> Res.string.lastfm_now_playing_description
+                                ScrobbleProvider.LISTEN_BRAINZ -> Res.string.listenbrainz_now_playing_description
+                                ScrobbleProvider.SONOSPHERE -> Res.string.sonosphere_now_playing_description
+                                ScrobbleProvider.TEAL -> Res.string.teal_now_playing_description
+                            },
+                        ),
+                    checked = scrobbleProvider.scrobbleNowPlaying,
+                    enabled = selectedScrobbleReady,
+                ) { scrobbleProvider.scrobbleNowPlaying = it }
+            }
+            group("scrobbleTiming", stringResource(Res.string.advanced), enabled = scrobbleTimingEnabled) {
+                slider(
+                    id = "lastFmDelay",
+                    title = stringResource(Res.string.scrobble_delay),
+                    description = stringResource(Res.string.scrobble_delay_description),
+                    value = settings.lastFmDelayPercent,
+                    range = 0.1f..1f,
+                    steps = 89,
+                    enabled = scrobbleTimingEnabled,
+                    valueFormatter = {
+                        stringResource(
+                            Res.string.lastfm_scrobble_percentage,
+                            (it * 100).roundToInt(),
+                            stringResource(Res.string.percent_symbol),
+                        )
+                    },
+                ) { settings.lastFmDelayPercent = it }
+                slider(
+                    id = "lastFmMinDuration",
+                    title = stringResource(Res.string.minimum_song_duration),
+                    description = stringResource(Res.string.scrobble_min_duration_description),
+                    value = settings.lastFmMinDuration.toFloat(),
+                    range = 10f..600f,
+                    steps = 589,
+                    enabled = scrobbleTimingEnabled,
+                    valueFormatter = { pluralStringResource(Res.plurals.seconds, it.toInt(), it.toInt()) },
+                ) { settings.lastFmMinDuration = it.toInt() }
+                slider(
+                    id = "lastFmMaxDelay",
+                    title = stringResource(Res.string.scrobble_max_delay),
+                    description = stringResource(Res.string.scrobble_max_delay_description),
+                    value = settings.lastFmMaxDelay.toFloat(),
+                    range = 30f..600f,
+                    steps = 569,
+                    enabled = scrobbleTimingEnabled,
+                    valueFormatter = { pluralStringResource(Res.plurals.seconds, it.toInt(), it.toInt()) },
+                ) { settings.lastFmMaxDelay = it.toInt() }
+            }
         }
     }
 

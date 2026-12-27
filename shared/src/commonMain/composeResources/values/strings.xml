@@ -839,7 +839,7 @@
     <!-- Translators: Label for rich presence in the Discord integration. -->
     <string name="discord_rich_presence">Rich presence</string>
     <!-- Translators: Label for state in the Discord integration. -->
-    <string name="discord_state">State</string>
+    <string name="discord_state">Second line</string>
     <!-- Translators: Label for button1 text default; retained for translation compatibility but not currently referenced by app code. -->
     <string name="discord_button1_text_default">Listen on YouTube Music</string>
     <!-- Translators: Label for button2 text default; retained for translation compatibility but not currently referenced by app code. -->
@@ -870,13 +870,13 @@
     <!-- Translators: Error message about missing code in the Discord integration. -->
     <string name="discord_error_missing_code">Missing authorization code in Discord response.</string>
     <!-- Translators: Field or option label for button1 in the Discord integration. -->
-    <string name="discord_button1_label">Button 1 label</string>
+    <string name="discord_button1_label">Button 1 text</string>
     <!-- Translators: Label for button1 URL in the Discord integration. -->
-    <string name="discord_button1_url">Button 1 URL</string>
+    <string name="discord_button1_url">Button 1 link</string>
     <!-- Translators: Field or option label for button2 in the Discord integration. -->
-    <string name="discord_button2_label">Button 2 label</string>
+    <string name="discord_button2_label">Button 2 text</string>
     <!-- Translators: Label for button2 URL in the Discord integration. -->
-    <string name="discord_button2_url">Button 2 URL</string>
+    <string name="discord_button2_url">Button 2 link</string>
     <!-- Translators: Imperative action label for refresh Rich Presence in the Discord integration. -->
     <string name="discord_refresh_rpc">Refresh RPC</string>
     <!-- Translators: Supporting text beneath the refresh Rich Presence option in the Discord integration. -->
@@ -914,7 +914,7 @@
     <string name="settings_playback">Playback</string>
     <!-- Translators: Supporting text beneath the player audio option in the settings. -->
     <string name="settings_player_audio_description">Audio, transitions, queue</string>
-    <!-- Translators: Heading for loudness normalization, MetroEQ and crossfade in the Player settings. -->
+    <!-- Translators: Heading for loudness normalization, Equalizer and crossfade in the Player settings. -->
     <string name="settings_sound">Sound</string>
     <!-- Translators: Supporting text beneath the track transition fade option in the settings. -->
     <string name="track_transition_fade_desc">Fade smoothly between the current and next track</string>
@@ -1548,6 +1548,10 @@
     <string name="scrobble_tap_to_disconnect">Tap to disconnect</string>
     <!-- Translators: Imperative action label for scrobble enable in the scrobbling settings. -->
     <string name="scrobble_enable">Scrobbling</string>
+    <!-- Translators: One-sentence explanation shown before connecting a scrobbling account. -->
+    <string name="scrobble_intro">Scrobbling saves the tracks you play to your music profile.</string>
+    <!-- Translators: Imperative action label for connecting a scrobbling account. -->
+    <string name="scrobble_connect_account">Connect account</string>
     <!-- Translators: Option or section label for now playing in the scrobbling settings. -->
     <string name="scrobble_now_playing">Now Playing updates</string>
     <!-- Translators: Status while connecting a scrobbling service account. -->
@@ -1829,6 +1833,9 @@
     <!-- Translators: Imperative action label for share lyrics; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Label for equalizer in the player menu. -->
     <string name="equalizer">Equalizer</string>
+    <string name="equalizer_advanced_mode">Advanced mode</string>
+    <string name="equalizer_gain">Gain</string>
+    <string name="equalizer_frequency">Frequency</string>
     <!-- Translators: Label for adjust audio equalizer in the player menu. -->
     <string name="adjust_audio_equalizer">Adjust the audio equalizer</string>
     <!-- Translators: Empty-state message for equalizer not found in the player menu. -->
@@ -1843,7 +1850,7 @@
     <string name="no_profiles">No equalizer profiles</string>
     <!-- Translators: Button in the equalizer dialog that opens the profile import options. -->
     <string name="import_profile">Import profile</string>
-    <string name="edit_in_metroeq">Edit in MetroEQ</string>
+    <string name="edit_in_metroeq">Edit in Equalizer</string>
     <!-- Translators: Button in the equalizer dialog that opens Android's built-in equalizer. -->
     <string name="system_equalizer">System equalizer</string>
     <!-- Translators: Import option that searches the AutoEQ headphone database. AutoEQ is a project name. -->
@@ -3565,7 +3572,15 @@
     <!-- Translators: Label for activity competing in the Discord integration. -->
     <string name="discord_activity_competing">Competing</string>
     <!-- Translators: Label for activity name in the Discord integration. -->
-    <string name="discord_activity_name">Activity name</string>
+    <string name="discord_activity_name">Activity title</string>
+    <!-- Translators: Label for details line in the Discord integration. -->
+    <string name="discord_details_label">First line</string>
+    <!-- Translators: Label for album line in the Discord integration. -->
+    <string name="discord_album_label">Album line</string>
+    <!-- Translators: Label for editing button 1 text and link in the Discord integration. -->
+    <string name="discord_button1_editor">Button 1 text &amp; link</string>
+    <!-- Translators: Label for editing button 2 text and link in the Discord integration. -->
+    <string name="discord_button2_editor">Button 2 text &amp; link</string>
     <!-- Translators: Label for advanced mode in the Discord integration. -->
     <string name="discord_advanced_mode">Advanced mode</string>
     <!-- Translators: Label for speed dial in the Home and browse screens. -->
@@ -5415,7 +5430,7 @@
     <string name="import_error_playlist_tracks_unavailable">Could not load the playlist's tracks from %1$s. Export the playlist and paste the track list.</string>
     <string name="import_error_album_tracks_unavailable">Could not load the album's tracks from %1$s. Export the album and paste the track list.</string>
 <string name="audio_boost">Preamp</string>
-<string name="equalizer_usage_warning">The Donnify team assumes no responsibility for your use of MetroEQ.</string>
+<string name="equalizer_usage_warning">The Donnify team assumes no responsibility for your use of Equalizer.</string>
 <string name="playlist_cover_updated">Playlist cover updated</string>
 <string name="playlist_cover_removed">Custom cover removed</string>
 <string name="login">Login</string>
@@ -5427,7 +5442,7 @@
 <string name="together">Together</string>
 <string name="equalizer_create_custom">Create custom EQ</string>
 <string name="equalizer_band_gain">%1$s Hz · %2$s dB</string>
-<string name="metroeq_q_value">Q: %1$s</string>
+<string name="metroeq_q_value">Filter width (Q): %1$s</string>
 <string name="metroeq_frequency_value">%1$s Hz</string>
 <string name="api_key">API key</string>
 <string name="credits">Credits</string>
@@ -5486,7 +5501,7 @@
 <string name="metroeq_custom_profile">Custom profile</string>
 <string name="metroeq_peak_reduction">Peak protection: %1$s dB</string>
 <string name="metroeq_preset_vocal">Vocals</string>
-<string name="metroeq">MetroEQ</string>
+<string name="metroeq">Equalizer</string>
 <string name="metroeq_preset_rock">Rock</string>
 <string name="metroeq_save_as">Save as</string>
 <string name="metroeq_preset_bass">Bass boost</string>
@@ -5837,7 +5852,7 @@
     <string name="settings_page_status_summary" translatable="false">%1$s · %2$s</string>
     <string name="settings_resume_prompt_summary">Applies only if playback was active when the app was closed</string>
     <string name="settings_player_layout_summary">Change the arrangement of artwork and playback controls</string>
-    <string name="settings_filter_q_summary">Q controls the width or resonance of the selected filter</string>
+    <string name="settings_filter_q_summary">Filter width (Q) controls how narrow or broad the selected band sounds</string>
     <string name="youtube_sync_failed">Could not sync with YouTube Music. Check your connection or sign in again.</string>
     <string name="playlist_picker_library_order">Library order</string>
     <string name="ai_translation_failed">AI translation failed</string>
@@ -5895,6 +5910,14 @@
     <string name="discord_token_song_url" translatable="false">{song.url}</string>
     <string name="discord_token_artist_url" translatable="false">{artist.url}</string>
     <string name="discord_token_album_url" translatable="false">{album.url}</string>
+    <!-- Translators: Labels for the Discord template variable chips; tapping inserts the corresponding raw token. -->
+    <string name="discord_chip_song_name">Song title</string>
+    <string name="discord_chip_artist_name">Artist</string>
+    <string name="discord_chip_album_name">Album</string>
+    <string name="discord_chip_video_id">Video ID</string>
+    <string name="discord_chip_song_url">Song link</string>
+    <string name="discord_chip_artist_url">Artist link</string>
+    <string name="discord_chip_album_url">Album link</string>
     <string name="discord_example_song_title" translatable="false">Never Gonna Give You Up</string>
     <string name="discord_example_artist_name" translatable="false">Rick Astley</string>
     <string name="discord_example_album_name" translatable="false">Whenever You Need Somebody</string>
