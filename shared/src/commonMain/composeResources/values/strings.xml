@@ -808,6 +808,7 @@
     <string name="brand_telegram" translatable="false">Telegram</string>
     <!-- Translators: Brand name for the source repository host in the About screen. -->
     <string name="brand_github" translatable="false">GitHub</string>
+    <string name="brand_instagram" translatable="false">Instagram</string>
     <!-- Translators: Imperative action label for credits view repo in the About screen. -->
     <!-- Translators: Label for credits license name in the About screen. -->
     <string name="credits_license_name">License</string>
@@ -5326,6 +5327,8 @@
     <!-- Translators: Message explaining want to play their favorite song in the About screen. -->
     <!-- Translators: Message explaining project stands with Palestine in the About screen. -->
     <string name="stands_with_palestine">This project stands with Palestine</string>
+    <string name="about_supported_by">Dibantu oleh</string>
+    <string name="about_ai_partner_role">Asisten AI &amp; Partner Coding</string>
     <!-- Translators: Snackbar shown after long-pressing a contributor in the About screen. -->
     <string name="about_play_favorite_song">Do you want to play their favorite song?</string>
     <!-- Translators: Label for about mini player follow artist in the mini player. -->

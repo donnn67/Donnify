@@ -8,17 +8,22 @@
 package com.metrolist.shared.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -33,22 +38,29 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.about
+import com.metrolist.shared.generated.resources.about_ai_partner_role
 import com.metrolist.shared.generated.resources.about_bias_1
 import com.metrolist.shared.generated.resources.about_bias_2
 import com.metrolist.shared.generated.resources.about_bias_3
 import com.metrolist.shared.generated.resources.about_bias_4
 import com.metrolist.shared.generated.resources.about_bias_5
-import com.metrolist.shared.generated.resources.about_antigravity
 import com.metrolist.shared.generated.resources.about_claude
 import com.metrolist.shared.generated.resources.about_dony
+import com.metrolist.shared.generated.resources.about_gemini
 import com.metrolist.shared.generated.resources.about_mahira
 import com.metrolist.shared.generated.resources.brand_discord
 import com.metrolist.shared.generated.resources.brand_github
+import com.metrolist.shared.generated.resources.brand_instagram
 import com.metrolist.shared.generated.resources.brand_telegram
 import com.metrolist.shared.generated.resources.credits_android_designer
 import com.metrolist.shared.generated.resources.credits_android_developer
@@ -80,6 +92,18 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource as sharedStringResource
 
+internal val AboutBackground = Color(0xFF050505)
+internal val AboutTextPrimary = Color(0xFFF5F5F5)
+internal val AboutTextSecondary = Color(0xFFA3A3A3)
+internal val AboutGlassFill = Color.White.copy(alpha = 0.07f)
+internal val AboutGlassBorder = Color.White.copy(alpha = 0.10f)
+internal val AboutDivider = Color.White.copy(alpha = 0.08f)
+
+internal fun Modifier.aboutGlassPanel(shape: Shape = RoundedCornerShape(22.dp)): Modifier =
+    clip(shape)
+        .background(AboutGlassFill, shape)
+        .border(1.dp, AboutGlassBorder, shape)
+
 @Composable
 fun rememberAboutScreenText(): AboutScreenText =
     AboutScreenText(
@@ -88,6 +112,7 @@ fun rememberAboutScreenText(): AboutScreenText =
         leadsSection = sharedStringResource(Res.string.credits_leads_section),
         collaborators = sharedStringResource(Res.string.credits_collaborators_section),
         creatorRole = sharedStringResource(Res.string.credits_creator),
+        aiAssistantRole = sharedStringResource(Res.string.about_ai_partner_role),
         androidLeadRole = sharedStringResource(Res.string.credits_android_lead),
         desktopLeadRole = sharedStringResource(Res.string.credits_desktop_lead),
         discordRichPresenceRole = sharedStringResource(Res.string.discord_rpc_title),
@@ -182,14 +207,13 @@ object AboutContributors {
             extraLinkLabel = "Lihat percakapan dengan Claude",
         )
 
-    val antigravity: AboutContributor =
+    val gemini: AboutContributor =
         AboutContributor(
-            name = "Antigravity",
+            name = "Gemini",
             role = AboutContributorRole.AI_ASSISTANT,
-            avatarShape = AboutAvatarShape.COOKIE_9_SIDED,
-            avatarRes = Res.drawable.about_antigravity,
-            extraLinkUrl = ANTIGRAVITY_URL.ifBlank { "https://antigravity.google" },
-            extraLinkLabel = "Dibantu oleh Antigravity",
+            avatarShape = AboutAvatarShape.GEM,
+            avatarRes = Res.drawable.about_gemini,
+            extraLinkUrl = GEMINI_URL.ifBlank { "https://gemini.google.com" },
         )
 
     val leads: List<AboutContributor> =
@@ -288,8 +312,8 @@ const val DONNIFY_DISCORD_USER_ID = "804693731403497492"
 // Isi dengan link share percakapan Claude (claude.ai/share/...). Kalau kosong, buka claude.ai.
 const val CLAUDE_CHAT_URL = ""
 
-// Isi dengan link tambahan untuk Antigravity jika ada. Kalau kosong, buka antigravity.google.
-const val ANTIGRAVITY_URL = ""
+// Isi dengan link tambahan untuk Gemini jika ada. Kalau kosong, buka gemini.google.com.
+const val GEMINI_URL = ""
 
 enum class AboutCommunityLinkKind {
     DISCORD,
@@ -319,6 +343,7 @@ data class AboutScreenText(
     val leadsSection: String,
     val collaborators: String,
     val creatorRole: String,
+    val aiAssistantRole: String,
     val androidLeadRole: String,
     val desktopLeadRole: String,
     val discordRichPresenceRole: String,
@@ -351,7 +376,7 @@ data class AboutScreenText(
             AboutContributorRole.ANDROID_DESIGNER -> androidDesignerRole
             AboutContributorRole.WEAROS_DESIGNER -> wearOsDesignerRole
             AboutContributorRole.IDEA_CONCEPT -> "Ide & Konsep"
-            AboutContributorRole.AI_ASSISTANT -> "Asisten AI & Partner Coding"
+            AboutContributorRole.AI_ASSISTANT -> aiAssistantRole
         }
 
     fun communityLabel(kind: AboutCommunityLinkKind): String =
@@ -410,7 +435,7 @@ fun AuthorInfoSheet(
             AboutContributorRole.ANDROID_DESIGNER -> sharedStringResource(Res.string.credits_android_designer)
             AboutContributorRole.WEAROS_DESIGNER -> sharedStringResource(Res.string.credits_wearos_designer)
             AboutContributorRole.IDEA_CONCEPT -> "Ide & Konsep"
-            AboutContributorRole.AI_ASSISTANT -> "Asisten AI & Partner Coding"
+            AboutContributorRole.AI_ASSISTANT -> sharedStringResource(Res.string.about_ai_partner_role)
         }
 
     ModalBottomSheet(
@@ -443,6 +468,7 @@ fun AuthorInfoSheet(
                             painter = painterResource(contributor.avatarRes),
                             contentDescription = contributor.name,
                             contentScale = ContentScale.Crop,
+                            colorFilter = ColorFilter.tint(Color.White),
                             modifier = Modifier.size(72.dp).clip(avatarShape),
                         )
                     } else {
@@ -601,13 +627,73 @@ internal fun DonnifyCommunitySection(
     onInstagram: () -> Unit,
     onGithub: () -> Unit,
 ) {
-    PlayerMenuPrimaryActions(
-        actions =
-            listOf(
-                PlayerMenuAction(icon = MetrolistIconsBrand.Discord, title = "Discord", onClick = onDiscord),
-                PlayerMenuAction(icon = MetrolistIconsBrand.Instagram, title = "Instagram", onClick = onInstagram),
-                PlayerMenuAction(icon = MetrolistIconsBrand.Github, title = "GitHub", onClick = onGithub),
-            ),
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(76.dp)
+                .aboutGlassPanel(RoundedCornerShape(22.dp)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CommunityAction(
+            icon = MetrolistIconsBrand.Discord,
+            label = sharedStringResource(Res.string.brand_discord),
+            onClick = onDiscord,
+        )
+        CommunityDivider()
+        CommunityAction(
+            icon = MetrolistIconsBrand.Instagram,
+            label = sharedStringResource(Res.string.brand_instagram),
+            onClick = onInstagram,
+        )
+        CommunityDivider()
+        CommunityAction(
+            icon = MetrolistIconsBrand.Github,
+            label = sharedStringResource(Res.string.brand_github),
+            onClick = onGithub,
+        )
+    }
+}
+
+@Composable
+private fun RowScope.CommunityAction(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+) {
+    Column(
+        modifier =
+            Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .clickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = Color.White,
+            modifier = Modifier.size(24.dp),
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = label,
+            color = AboutTextPrimary,
+            fontSize = 12.sp,
+            lineHeight = 14.sp,
+            fontWeight = FontWeight.Medium,
+        )
+    }
+}
+
+@Composable
+private fun CommunityDivider() {
+    Box(
+        Modifier
+            .width(1.dp)
+            .height(36.dp)
+            .background(AboutDivider),
     )
 }
 
@@ -626,54 +712,62 @@ private val aboutBiases: List<AboutBias> =
     )
 
 @Composable
-internal fun BiasSection(colorScheme: ColorScheme) {
+internal fun BiasSection() {
     Column(Modifier.fillMaxWidth()) {
         Text(
             text = "Top 5 Bias Kink Dony",
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
-            color = colorScheme.primary,
-            modifier = Modifier.padding(top = 8.dp, bottom = 12.dp),
+            style = MaterialTheme.typography.labelMedium,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
+            color = AboutTextSecondary,
+            modifier = Modifier.padding(bottom = 10.dp),
         )
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .aboutGlassPanel(RoundedCornerShape(22.dp)),
+        ) {
             aboutBiases.forEachIndexed { index, bias ->
-                val shape =
-                    androidx.compose.foundation.shape.RoundedCornerShape(
-                        topStart = if (index == 0) 20.dp else 5.dp,
-                        topEnd = if (index == 0) 20.dp else 5.dp,
-                        bottomStart = if (index == aboutBiases.lastIndex) 20.dp else 5.dp,
-                        bottomEnd = if (index == aboutBiases.lastIndex) 20.dp else 5.dp,
+                if (index > 0) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(start = 14.dp)
+                            .height(1.dp)
+                            .background(AboutDivider),
                     )
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = shape,
-                    color = colorScheme.surfaceContainer,
+                }
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(58.dp)
+                            .padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Text(
-                            text = "#${index + 1}",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = colorScheme.primary,
-                            modifier = Modifier.width(32.dp),
-                        )
-                        Image(
-                            painter = painterResource(bias.photo),
-                            contentDescription = bias.name,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.size(56.dp).clip(androidx.compose.foundation.shape.CircleShape),
-                        )
-                        Text(
-                            text = bias.name,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colorScheme.onSurface,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
+                    Text(
+                        text = "#${index + 1}",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = AboutTextSecondary,
+                        modifier = Modifier.width(28.dp),
+                    )
+                    Image(
+                        painter = painterResource(bias.photo),
+                        contentDescription = bias.name,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.size(36.dp).clip(CircleShape),
+                    )
+                    Text(
+                        text = bias.name,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = AboutTextPrimary,
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
         }

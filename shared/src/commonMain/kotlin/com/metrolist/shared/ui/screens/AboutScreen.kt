@@ -9,25 +9,26 @@ package com.metrolist.shared.ui.screens
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -36,11 +37,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -54,20 +53,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -76,12 +80,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.metrolist.shared.BuildConfig
 import com.metrolist.shared.generated.resources.Res
-import com.metrolist.shared.generated.resources.about_bg_blackhole
-import com.metrolist.shared.generated.resources.about_logo_eye
+import com.metrolist.shared.generated.resources.about_banner
+import com.metrolist.shared.generated.resources.about_logo
 import com.metrolist.shared.generated.resources.about_play_favorite_song
+import com.metrolist.shared.generated.resources.about_supported_by
 import com.metrolist.shared.generated.resources.app_name
 import com.metrolist.shared.generated.resources.back
 import com.metrolist.shared.generated.resources.build_type_debug
@@ -94,13 +101,13 @@ import com.metrolist.shared.generated.resources.play
 import com.metrolist.shared.generated.resources.stands_with_palestine
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.SliderStyle
-import com.metrolist.shared.ui.components.CollapsingTopAppBar
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.utils.getAppArchitecture
+import com.metrolist.shared.ui.utils.supportsNativeBlur
 import com.metrolist.shared.ui.utils.toPolygonShape
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
 import com.metrolist.shared.ui.utils.setText
-import com.metrolist.shared.utils.getAppArchitecture
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -122,7 +129,6 @@ fun AboutScreen(
     onDevtoolsUnlocked: () -> Unit = {},
     onPlayFavoriteSong: ((videoId: String) -> Unit)? = null,
 ) {
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     var logoClickCount by rememberSaveable { mutableIntStateOf(0) }
     var showClickCount by rememberSaveable { mutableIntStateOf(0) }
     var devtoolsUnlocked by remember { mutableStateOf(Settings.shared.devtoolsUnlocked) }
@@ -184,136 +190,129 @@ fun AboutScreen(
         }
     }
 
-    Scaffold(
+    val contentLayer = rememberGraphicsLayer()
+    var contentOrigin by remember { mutableStateOf(Offset.Zero) }
+
+    Box(
         modifier =
-            if (onNavigateBack != null) {
-                modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
-            } else {
-                modifier
-            },
-        containerColor = if (onNavigateBack == null) Color.Transparent else colorScheme.surface,
-        contentWindowInsets = WindowInsets(0),
-        topBar = {
-            if (onNavigateBack != null) {
-                CollapsingTopAppBar(
-                    title = text.title,
-                    navigationIcon = {
-                        IconButton(onClick = onNavigateBack, shapes = IconButtonDefaults.shapes()) {
-                            Icon(
-                                MetrolistIcons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(Res.string.back),
-                            )
-                        }
-                    },
-                    colors =
-                        TopAppBarDefaults.topAppBarColors(
-                            containerColor = colorScheme.surface,
-                            scrolledContainerColor = colorScheme.surfaceContainerHigh,
-                        ),
-                    scrollBehavior = scrollBehavior,
-                )
-            }
-        },
-        snackbarHost = {
-            SnackbarHost(
-                hostState = snackbarHostState,
-                modifier = Modifier.padding(bottom = bottomInset),
-            )
-        },
-    ) { paddingValues ->
-        Column(
+            modifier
+                .fillMaxSize()
+                .background(AboutBackground),
+    ) {
+        Box(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .padding(paddingValues)
-                    .verticalScrollWithDrag(rememberScrollState())
-                    .padding(contentPadding)
-                    .padding(bottom = bottomInset),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                    .onGloballyPositioned { contentOrigin = it.positionInRoot() }
+                    .drawWithContent {
+                        contentLayer.record { this@drawWithContent.drawContent() }
+                        drawLayer(contentLayer)
+                    },
         ) {
-            AppHeaderCard(
-                logo = logo,
-                appName = appName,
-                version = version,
-                architecture = architecture,
-                isDebug = isDebug,
-                colorScheme = colorScheme,
-                onLogoClick = ::handleLogoClick,
-            )
-
-            DonnifyCommunitySection(
-                onDiscord = {
-                    if (DONNIFY_DISCORD_USER_ID.isNotBlank()) {
-                        openCommunityLink(
-                            AboutCommunityLink(
-                                AboutCommunityLinkKind.DISCORD,
-                                "https://discord.com/users/$DONNIFY_DISCORD_USER_ID",
-                            ),
-                        )
-                    } else {
-                        coroutineScope.launch {
-                            clipboard.setText(DONNIFY_DISCORD_USERNAME)
-                            snackbarHostState.currentSnackbarData?.dismiss()
-                            snackbarHostState.showSnackbar("Username Discord disalin: $DONNIFY_DISCORD_USERNAME")
-                        }
-                    }
-                },
-                onInstagram = { openCommunityLink(AboutCommunityLink(AboutCommunityLinkKind.TELEGRAM, DONNIFY_INSTAGRAM_URL)) },
-                onGithub = { openCommunityLink(AboutCommunityLink(AboutCommunityLinkKind.REPOSITORY, DONNIFY_GITHUB_URL)) },
-            )
-
-            CollaboratorsList(
-                contributors = listOf(AboutContributors.lead, AboutContributors.mahira),
-                text = text,
-                title = text.creatorSection,
-                avatarSize = 64.dp,
-                colorScheme = colorScheme,
-                onContributorClick = { selectedContributor = it },
-                onContributorLongClick = null,
-            )
-
-            CollaboratorsList(
-                contributors = listOf(AboutContributors.claude, AboutContributors.antigravity),
-                text = text,
-                title = "Dibantu oleh",
-                avatarSize = 64.dp,
-                colorScheme = colorScheme,
-                onContributorClick = { selectedContributor = it },
-                onContributorLongClick = null,
-            )
-
-            BiasSection(colorScheme = colorScheme)
-
-            Text(
-                text = "Berbasis Metrolist oleh Mo Agamy dan kontributor",
-                style = MaterialTheme.typography.bodySmall,
-                textAlign = TextAlign.Center,
-                color = colorScheme.onSurfaceVariant,
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            Text(
-                text = text.licenseDescription,
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center,
-                color = colorScheme.onSurfaceVariant,
+            Column(
                 modifier =
                     Modifier
-                        .fillMaxWidth()
-                        .clip(MaterialTheme.shapes.medium)
-                        .clickable(role = Role.Button, onClickLabel = text.license) { openCommunityLink(aboutLicenseLink) }
-                        .padding(16.dp),
-            )
+                        .fillMaxSize()
+                        .verticalScrollWithDrag(rememberScrollState())
+                        .then(if (onNavigateBack != null) Modifier.statusBarsPadding() else Modifier)
+                        .padding(contentPadding)
+                        .padding(top = if (onNavigateBack != null) 56.dp else 0.dp)
+                        .padding(bottom = bottomInset),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+            ) {
+                AppHeaderCard(
+                    appName = appName,
+                    version = version,
+                    architecture = architecture,
+                    isDebug = isDebug,
+                    onLogoClick = ::handleLogoClick,
+                )
 
-            Text(
-                text = stringResource(Res.string.stands_with_palestine),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                color = colorScheme.onSurfaceVariant,
+                DonnifyCommunitySection(
+                    onDiscord = {
+                        if (DONNIFY_DISCORD_USER_ID.isNotBlank()) {
+                            openCommunityLink(
+                                AboutCommunityLink(
+                                    AboutCommunityLinkKind.DISCORD,
+                                    "https://discord.com/users/$DONNIFY_DISCORD_USER_ID",
+                                ),
+                            )
+                        } else {
+                            coroutineScope.launch {
+                                clipboard.setText(DONNIFY_DISCORD_USERNAME)
+                                snackbarHostState.currentSnackbarData?.dismiss()
+                                snackbarHostState.showSnackbar("Username Discord disalin: $DONNIFY_DISCORD_USERNAME")
+                            }
+                        }
+                    },
+                    onInstagram = { openCommunityLink(AboutCommunityLink(AboutCommunityLinkKind.TELEGRAM, DONNIFY_INSTAGRAM_URL)) },
+                    onGithub = { openCommunityLink(AboutCommunityLink(AboutCommunityLinkKind.REPOSITORY, DONNIFY_GITHUB_URL)) },
+                )
+
+                CollaboratorsList(
+                    contributors = listOf(AboutContributors.lead, AboutContributors.mahira),
+                    text = text,
+                    title = text.creatorSection,
+                    onContributorClick = { selectedContributor = it },
+                    onContributorLongClick = null,
+                )
+
+                CollaboratorsList(
+                    contributors = listOf(AboutContributors.claude, AboutContributors.gemini),
+                    text = text,
+                    title = stringResource(Res.string.about_supported_by),
+                    onContributorClick = { selectedContributor = it },
+                    onContributorLongClick = null,
+                )
+
+                BiasSection()
+
+                Text(
+                    text = "Berbasis Metrolist oleh Mo Agamy dan kontributor",
+                    style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center,
+                    color = AboutTextSecondary,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                Text(
+                    text = text.licenseDescription,
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                    color = AboutTextSecondary,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(MaterialTheme.shapes.medium)
+                            .clickable(role = Role.Button, onClickLabel = text.license) { openCommunityLink(aboutLicenseLink) }
+                            .padding(16.dp),
+                )
+
+                Text(
+                    text = stringResource(Res.string.stands_with_palestine),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    color = AboutTextSecondary,
+                )
+            }
+        }
+
+        if (onNavigateBack != null) {
+            AboutTopBar(
+                title = text.title,
+                onBack = onNavigateBack,
+                contentLayer = contentLayer,
+                contentOrigin = contentOrigin,
+                modifier = Modifier.align(Alignment.TopCenter),
             )
         }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = bottomInset),
+        )
     }
 
     selectedContributor?.let { contributor ->
@@ -336,6 +335,74 @@ private fun isShowProfile(contributor: AboutContributor): Boolean =
     contributor.githubHandle.equals("showtc", ignoreCase = true) ||
         contributor.name.equals("Show", ignoreCase = true)
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AboutTopBar(
+    title: String,
+    onBack: () -> Unit,
+    contentLayer: GraphicsLayer,
+    contentOrigin: Offset,
+    modifier: Modifier = Modifier,
+) {
+    val blurLayer = rememberGraphicsLayer()
+    var topBarOrigin by remember { mutableStateOf(Offset.Zero) }
+    val blurRadiusPx = with(LocalDensity.current) { 24.dp.toPx() }
+    val blurEffect = remember(blurRadiusPx) { BlurEffect(blurRadiusPx, blurRadiusPx, TileMode.Clamp) }
+    val canBlur = supportsNativeBlur()
+
+    Box(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .onGloballyPositioned { topBarOrigin = it.positionInRoot() }
+                .drawWithContent {
+                    val width = size.width.toInt()
+                    val height = size.height.toInt()
+                    if (canBlur && width > 0 && height > 0) {
+                        blurLayer.renderEffect = blurEffect
+                        blurLayer.record(size = IntSize(width, height)) {
+                            translate(
+                                left = contentOrigin.x - topBarOrigin.x,
+                                top = contentOrigin.y - topBarOrigin.y,
+                            ) {
+                                drawLayer(contentLayer)
+                            }
+                        }
+                        drawLayer(blurLayer)
+                        drawRect(Color(0xFF050505).copy(alpha = 0.35f))
+                    } else {
+                        drawRect(Color(0xFF141414))
+                    }
+                    drawContent()
+                }
+                .windowInsetsPadding(TopAppBarDefaults.windowInsets)
+                .height(56.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+                Icon(
+                    imageVector = MetrolistIcons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(Res.string.back),
+                    tint = Color.White,
+                )
+            }
+            Text(
+                text = title,
+                color = AboutTextPrimary,
+                fontSize = 18.sp,
+                lineHeight = 22.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 4.dp),
+            )
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun contributorShape(contributor: AboutContributor): Shape =
@@ -351,131 +418,109 @@ internal fun contributorShape(contributor: AboutContributor): Shape =
 
 @Composable
 private fun AppHeaderCard(
-    logo: Painter,
     appName: String,
     version: String,
     architecture: String,
     isDebug: Boolean,
-    colorScheme: ColorScheme,
     onLogoClick: () -> Unit,
 ) {
-    Card(
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.Black),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Box(Modifier.fillMaxWidth()) {
-            Image(
-                painter = painterResource(Res.drawable.about_bg_blackhole),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.matchParentSize(),
+    val heroShape = RoundedCornerShape(28.dp)
+    val saturationFilter =
+        remember {
+            ColorFilter.colorMatrix(
+                ColorMatrix().apply { setToSaturation(0.2f) },
             )
-            Box(
+        }
+    val buildType = stringResource(if (isDebug) Res.string.build_type_debug else Res.string.build_type_release)
+    val displayName = appName.ifBlank { stringResource(Res.string.app_name) }
+
+    Box(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(240.dp)
+                .clip(heroShape)
+                .background(Color(0xFF141414)),
+    ) {
+        Image(
+            painter = painterResource(Res.drawable.about_banner),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            alignment = Alignment.CenterEnd,
+            colorFilter = saturationFilter,
+            modifier = Modifier.matchParentSize(),
+        )
+        Box(
+            modifier =
                 Modifier
                     .matchParentSize()
                     .background(
                         Brush.verticalGradient(
-                            listOf(Color.Black.copy(alpha = 0.25f), Color.Black.copy(alpha = 0.75f)),
+                            colorStops =
+                                arrayOf(
+                                    0f to Color.Black.copy(alpha = 0.10f),
+                                    0.5f to Color.Black.copy(alpha = 0.25f),
+                                    1f to Color.Black.copy(alpha = 0.85f),
+                                ),
                         ),
                     ),
-            )
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
+        )
+        Box(
+            modifier =
+                Modifier
+                    .matchParentSize()
+                    .background(
+                        Brush.horizontalGradient(
+                            colorStops =
+                                arrayOf(
+                                    0f to Color.Black.copy(alpha = 0.40f),
+                                    1f to Color.Transparent,
+                                ),
+                        ),
+                    ),
+        )
+        Row(
+            modifier =
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val logoShape = RoundedCornerShape(18.dp)
+            Image(
+                painter = painterResource(Res.drawable.about_logo),
+                contentDescription = stringResource(Res.string.app_name),
+                contentScale = ContentScale.Crop,
                 modifier =
                     Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 28.dp),
-            ) {
-                Surface(
-                    onClick = onLogoClick,
-                    shape = RoundedCornerShape(28.dp),
-                    color = Color.Black,
-                    modifier = Modifier.size(112.dp),
-                ) {
-                    Image(
-                        painter = painterResource(Res.drawable.about_logo_eye),
-                        contentDescription = stringResource(Res.string.app_name),
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
-
-                Spacer(Modifier.height(16.dp))
-
+                        .size(64.dp)
+                        .clip(logoShape)
+                        .clickable(onClick = onLogoClick)
+                        .border(1.dp, Color.White.copy(alpha = 0.15f), logoShape),
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = appName.ifBlank { stringResource(Res.string.app_name) },
-                    style = MaterialTheme.typography.headlineLarge,
+                    text = displayName,
+                    color = AboutTextPrimary,
+                    fontSize = 26.sp,
+                    lineHeight = 30.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
-                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-
-                Spacer(Modifier.height(12.dp))
-
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    val badgeBg = Color.White.copy(alpha = 0.18f)
-                    InfoBadge(version, badgeBg, Color.White)
-                    InfoBadge(architecture, badgeBg, Color.White)
-                    InfoBadge(
-                        stringResource(if (isDebug) Res.string.build_type_debug else Res.string.build_type_release),
-                        Color.White.copy(alpha = 0.3f),
-                        Color.White,
-                    )
-                }
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = "$version · $architecture · $buildType",
+                    color = Color.White.copy(alpha = 0.75f),
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
-    }
-}
-
-private fun Modifier.logoStripes(
-    logo: Painter,
-    tint: Color,
-): Modifier =
-    drawWithCache {
-        val iconSize = 20.dp.toPx()
-        val columnSpacing = 36.dp.toPx()
-        val rowSpacing = 56.dp.toPx()
-        val colorFilter = ColorFilter.tint(tint, BlendMode.SrcIn)
-        val reach = size.width + size.height
-        onDrawBehind {
-            clipRect {
-                rotate(-45f) {
-                    var row = 0
-                    var y = center.y - reach
-                    while (y < center.y + reach) {
-                        var x = center.x - reach + if (row % 2 == 0) 0f else columnSpacing / 2
-                        while (x < center.x + reach) {
-                            translate(x, y) { with(logo) { draw(Size(iconSize, iconSize), colorFilter = colorFilter) } }
-                            x += columnSpacing
-                        }
-                        y += rowSpacing
-                        row++
-                    }
-                }
-            }
-        }
-    }
-
-@Composable
-private fun InfoBadge(
-    label: String,
-    containerColor: Color,
-    contentColor: Color,
-) {
-    Surface(shape = RoundedCornerShape(20.dp), color = containerColor, contentColor = contentColor) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-        )
     }
 }
 
@@ -483,29 +528,35 @@ private fun InfoBadge(
 private fun ContributorAvatar(
     contributor: AboutContributor,
     size: Dp,
-    colorScheme: ColorScheme,
 ) {
-    val shape = contributorShape(contributor)
-    Surface(
-        modifier = Modifier.size(size),
-        shape = shape,
-        color = colorScheme.surfaceContainerHighest,
-        tonalElevation = 4.dp,
+    Box(
+        modifier =
+            Modifier
+                .size(size)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.10f)),
+        contentAlignment = Alignment.Center,
     ) {
         if (contributor.showInitials) {
-            AboutInitials(contributor.name, Modifier.fillMaxSize(), colorScheme)
+            Text(
+                text = contributor.name.take(1).uppercase(),
+                color = AboutTextPrimary,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
         } else if (contributor.avatarRes != null) {
             Image(
                 painter = painterResource(contributor.avatarRes),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
+                contentDescription = contributor.name,
+                contentScale = ContentScale.Fit,
+                colorFilter = ColorFilter.tint(Color.White),
+                modifier = Modifier.fillMaxSize().padding(6.dp),
             )
         } else {
             AsyncImage(
                 url = contributor.avatarUrl,
-                contentDescription = null,
-                shape = shape,
+                contentDescription = contributor.name,
+                shape = CircleShape,
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -516,74 +567,88 @@ private fun ContributorAvatar(
 private fun CollaboratorsList(
     contributors: List<AboutContributor>,
     text: AboutScreenText,
-    colorScheme: ColorScheme,
     onContributorClick: (AboutContributor) -> Unit,
     onContributorLongClick: ((AboutContributor) -> Unit)?,
     title: String? = text.collaborators,
-    avatarSize: Dp = 48.dp,
 ) {
     Column(Modifier.fillMaxWidth()) {
         title?.let {
             Text(
                 text = it,
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
-                color = colorScheme.primary,
-                modifier = Modifier.padding(top = 8.dp, bottom = 12.dp).semantics { heading() },
+                color = AboutTextSecondary,
+                fontSize = 13.sp,
+                lineHeight = 16.sp,
+                fontWeight = FontWeight.Medium,
+                modifier =
+                    Modifier
+                        .padding(bottom = 10.dp)
+                        .semantics { heading() },
             )
         }
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .aboutGlassPanel(RoundedCornerShape(22.dp)),
+        ) {
             contributors.forEachIndexed { index, contributor ->
-                val shape =
-                    RoundedCornerShape(
-                        topStart = if (index == 0) 20.dp else 5.dp,
-                        topEnd = if (index == 0) 20.dp else 5.dp,
-                        bottomStart = if (index == contributors.lastIndex) 20.dp else 5.dp,
-                        bottomEnd = if (index == contributors.lastIndex) 20.dp else 5.dp,
+                if (index > 0) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(start = 68.dp)
+                            .height(1.dp)
+                            .background(AboutDivider),
                     )
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = shape,
-                    color = colorScheme.surfaceContainer,
+                }
+                val longClick =
+                    onContributorLongClick
+                        ?.takeIf { contributor.favoriteSongVideoId != null }
+                        ?.let { callback -> { callback(contributor) } }
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(68.dp)
+                            .combinedClickable(
+                                onLongClick = longClick,
+                                onClick = { onContributorClick(contributor) },
+                            ).padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .combinedClickable(
-                                    onLongClick =
-                                        onContributorLongClick
-                                            ?.takeIf { contributor.favoriteSongVideoId != null }
-                                            ?.let { { it(contributor) } },
-                                    onClick = { onContributorClick(contributor) },
-                                ).padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        ContributorAvatar(
-                            contributor = contributor,
-                            size = avatarSize,
-                            colorScheme = colorScheme,
+                    ContributorAvatar(contributor = contributor, size = 42.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = contributor.name,
+                            color = AboutTextPrimary,
+                            fontSize = 16.sp,
+                            lineHeight = 20.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = contributor.name,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = colorScheme.onSurface,
-                            )
-                            Text(
-                                text = text.roleLabel(contributor.role),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Icon(
-                            imageVector = MetrolistIcons.Outlined.ChevronRight,
-                            contentDescription = null,
-                            tint = colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp),
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text =
+                                if (contributor.role == AboutContributorRole.AI_ASSISTANT) {
+                                    text.aiAssistantRole
+                                } else {
+                                    text.roleLabel(contributor.role)
+                                },
+                            color = AboutTextSecondary,
+                            fontSize = 13.sp,
+                            lineHeight = 16.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
+                    Icon(
+                        imageVector = MetrolistIcons.Outlined.ChevronRight,
+                        contentDescription = null,
+                        tint = Color.White.copy(alpha = 0.35f),
+                        modifier = Modifier.size(18.dp),
+                    )
                 }
             }
         }
