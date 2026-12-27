@@ -47,6 +47,7 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -168,7 +169,7 @@ fun SharedSettingsScreen(
  * (Theme mode Light, or Auto on a light system). Accent colors are left as they are.
  */
 @Composable
-private fun AdaptiveSettingsTheme(content: @Composable () -> Unit) {
+fun AdaptiveSettingsTheme(content: @Composable () -> Unit) {
     // Read outside IosSettingsTheme so this sees the app's theme.
     val light = MaterialTheme.colorScheme.surface.luminance() > 0.5f
     IosSettingsTheme {
@@ -213,6 +214,17 @@ private fun SharedSettingsHost.pageRefresh(pageId: SettingsPageId): (() -> Unit)
 val LocalSettingsPageBottomPadding = compositionLocalOf { 0.dp }
 
 val LocalSettingsPageHasTopBar = compositionLocalOf { false }
+
+/** Set by the app while an update is waiting, so the Updates row can show an unread dot. */
+val LocalSettingsUpdatePending = compositionLocalOf { false }
+
+@Composable
+private fun showsUpdateDot(pageId: SettingsPageId): Boolean = LocalSettingsUpdatePending.current && pageId.name.startsWith("UPDATE")
+
+@Composable
+private fun UpdateDot() {
+    Box(Modifier.size(8.dp).background(Color(0xFFFF3B30), CircleShape))
+}
 
 @Composable
 fun rememberSettingsPageScrollBehavior(compactTopBar: Boolean = false): TopAppBarScrollBehavior? =
@@ -1109,6 +1121,7 @@ private fun SettingsRootGroup(
                         first = index == 0,
                         last = index == group.pages.lastIndex,
                         onClick = { onPageSelected(pageId) },
+                        showDot = showsUpdateDot(pageId),
                     )
                 }
             }
@@ -1130,6 +1143,7 @@ internal fun SettingsNavigationRow(
     iconTint: Color? = null,
     titleFontSize: TextUnit = TextUnit.Unspecified,
     tileColor: Color? = null,
+    showDot: Boolean = false,
     trailingContent: (@Composable () -> Unit)? = {
         Icon(MetrolistIcons.Outlined.ChevronRight, null, tint = iconTint ?: if (LocalIosSettingsStyle.current) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurfaceVariant)
     },
@@ -1180,11 +1194,17 @@ internal fun SettingsNavigationRow(
             Spacer(Modifier.width(16.dp))
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontSize = titleFontSize,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontSize = titleFontSize,
+                )
+                if (showDot) {
+                    Spacer(Modifier.width(8.dp))
+                    UpdateDot()
+                }
+            }
             subtitle?.let {
                 Text(
                     it,
@@ -1500,11 +1520,17 @@ private fun NavigationPaneItem(
         }
         Spacer(Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                page.title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    page.title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                )
+                if (showsUpdateDot(page.id)) {
+                    Spacer(Modifier.width(8.dp))
+                    UpdateDot()
+                }
+            }
             page.subtitle?.let {
                 Text(
                     it,

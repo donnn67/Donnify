@@ -40,6 +40,7 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.mandatorySystemGestures
 import androidx.compose.foundation.layout.navigationBars
@@ -52,7 +53,9 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -125,6 +128,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.hideFromAccessibility
@@ -371,7 +375,8 @@ import com.metrolist.shared.ui.player.PlayerScreen
 import com.metrolist.shared.ui.screens.SupportPrompt
 import com.metrolist.shared.ui.screens.pageKey
 import com.metrolist.shared.ui.screens.toHomeSection
-import com.metrolist.shared.ui.settings.IosSettingsTheme
+import com.metrolist.shared.ui.settings.AdaptiveSettingsTheme
+import com.metrolist.shared.ui.settings.LocalSettingsUpdatePending
 import com.metrolist.shared.ui.settings.SettingsPageId
 import com.metrolist.shared.ui.theme.resolveThemeSeedColor
 import com.metrolist.shared.ui.tv.tvFocusHighlight
@@ -999,6 +1004,7 @@ fun MetrolistApp(
             LocalMenuState provides menuState,
             LocalUseDesktopUi provides useDesktopUi,
             LocalContextMenuAnchor provides menuAnchor,
+            LocalSettingsUpdatePending provides hasPendingUpdate,
             LocalMouseScrollFactors provides rememberMouseScrollFactors(),
             LocalPlaylistAdder provides addToPlaylist,
         ) {
@@ -1544,6 +1550,7 @@ fun MetrolistApp(
                                                             hasPendingUpdate &&
                                                                 displayedTopBarRoute == Screen.Home &&
                                                                 playbackNetworkState.connected,
+                                                        onWarningClick = { navigator.navigate(Screen.Updates) },
                                                     )
                                                 }
                                                 val topBarSubtitle: @Composable () -> Unit = {
@@ -2242,6 +2249,7 @@ private fun TopBarProfileAvatar(
 private fun AppTitleWithUpdateWarning(
     title: String,
     showWarning: Boolean,
+    onWarningClick: () -> Unit,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
@@ -2253,7 +2261,15 @@ private fun AppTitleWithUpdateWarning(
         if (showWarning) {
             Text(
                 text = stringResource(Res.string.updates_pending_parenthetical),
-                modifier = Modifier.weight(1f, fill = false).padding(start = 8.dp),
+                modifier =
+                    Modifier
+                        .weight(1f, fill = false)
+                        .padding(start = 4.dp)
+                        .heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(role = Role.Button, onClick = onWarningClick)
+                        .wrapContentHeight()
+                        .padding(horizontal = 4.dp),
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
@@ -3001,7 +3017,7 @@ fun getEntryProvider(
                     hasFocusableContent = route != Screen.EasterEgg,
                 ) {
                     NavigationDestination(route as Screen, LocalNavAnimatedContentScope.current) {
-                        if ((route as Screen).isSettingsRoute()) IosSettingsTheme { entry.Content() } else entry.Content()
+                        if ((route as Screen).isSettingsRoute()) AdaptiveSettingsTheme { entry.Content() } else entry.Content()
                     }
                 }
             }
