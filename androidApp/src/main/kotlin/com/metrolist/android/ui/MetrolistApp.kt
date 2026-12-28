@@ -2,6 +2,7 @@
 
 package com.metrolist.android.ui
 
+import com.metrolist.android.ui.component.DynamicHomeTopBar
 import android.app.SearchManager
 import android.content.Context
 import android.content.Intent
@@ -186,7 +187,6 @@ import com.metrolist.android.playback.resolveIncomingPlaybackSong
 import com.metrolist.android.playback.voiceSearchRequest
 import com.metrolist.android.streak.StreakReminderWorker
 import com.metrolist.android.ui.component.BottomSheetMenu
-import com.metrolist.android.ui.component.CompactTopBarButton
 import com.metrolist.android.ui.component.FloatingTopAppBar
 import com.metrolist.android.ui.component.LocalMenuState
 import com.metrolist.android.ui.component.MenuState
@@ -1011,7 +1011,7 @@ fun MetrolistApp(
             LocalMouseScrollFactors provides rememberMouseScrollFactors(),
             LocalPlaylistAdder provides addToPlaylist,
         ) {
-            val appAccountButton: @Composable (Modifier, Boolean) -> Unit = { buttonModifier, compact ->
+            val appAccountButton: @Composable (Modifier) -> Unit = { buttonModifier ->
                 val accountName = authManager.accountName
                 val accountThumbnail = authManager.accountThumbnail
                 var showAccountMenu by remember { mutableStateOf(false) }
@@ -1024,43 +1024,23 @@ fun MetrolistApp(
                     )
                 }
                 Box {
-                    if (compact) {
-                        Box(
-                            modifier =
-                                (
-                                    if (hasPendingUpdate) {
-                                        buttonModifier.semantics { stateDescription = updatePending }
-                                    } else {
-                                        buttonModifier
-                                    }
-                                ).size(32.dp)
-                                    .clip(CircleShape)
-                                    .clickable(role = Role.Button) { showAccountMenu = true }
-                                    .tvFocusHighlight(CircleShape, scale = 1.08f, bringIntoView = false)
-                                    .navigationPopupSource(),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            accountAvatar()
-                        }
-                    } else {
-                        IconButton(
-                            onClick = { showAccountMenu = true },
-                            modifier =
-                                (
-                                    if (hasPendingUpdate) {
-                                        buttonModifier.semantics { stateDescription = updatePending }
-                                    } else {
-                                        buttonModifier
-                                    }
-                                ).tvFocusHighlight(
-                                    CircleShape,
-                                    scale = 1.08f,
-                                    bringIntoView = false,
-                                ).navigationPopupSource(),
-                            shapes = IconButtonDefaults.shapes(),
-                        ) {
-                            accountAvatar()
-                        }
+                    IconButton(
+                        onClick = { showAccountMenu = true },
+                        modifier =
+                            (
+                                if (hasPendingUpdate) {
+                                    buttonModifier.semantics { stateDescription = updatePending }
+                                } else {
+                                    buttonModifier
+                                }
+                            ).tvFocusHighlight(
+                                CircleShape,
+                                scale = 1.08f,
+                                bringIntoView = false,
+                            ).navigationPopupSource(),
+                        shapes = IconButtonDefaults.shapes(),
+                    ) {
+                        accountAvatar()
                     }
                     if (showAccountMenu) {
                         AccountMenu(
@@ -1108,7 +1088,7 @@ fun MetrolistApp(
                     color = appBackground,
                 ) {
                     val captionSize = with(LocalDensity.current) { captionHeight.toDp() }
-                    appAccountButton(Modifier.size(captionSize).systemGestureExclusion(), false)
+                    appAccountButton(Modifier.size(captionSize).systemGestureExclusion())
                     BoxWithConstraints(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                         if (currentRoute != Screen.Search) {
                             if (maxWidth < 240.dp) {
@@ -1540,6 +1520,9 @@ fun MetrolistApp(
                                             lastVisibleTopBarRoute = navigationState.topLevelRoute
                                         }
                                     }
+                                    // Home always uses the plain bar that gathers into an island; the floating setting covers other tabs.
+                                    val useDynamicHomeTopBar = displayedTopBarRoute == Screen.Home && !hasDesktopCaption
+                                    val floatingActionStyle = useFloatingTopBar && !useDynamicHomeTopBar
                                     val topBarEffectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
                                     @Suppress("UnusedMaterial3ScaffoldPaddingParameter")
                                     Scaffold(
@@ -1611,7 +1594,7 @@ fun MetrolistApp(
                                                 val topBarActions: @Composable RowScope.() -> Unit = {
                                                     if (showHistoryAction) {
                                                         TopBarIconButton(
-                                                            floating = useFloatingTopBar,
+                                                            floating = floatingActionStyle,
                                                             onClick = { navigator.navigate(Screen.History) },
                                                             modifier =
                                                                 Modifier.tvFocusHighlight(
@@ -1629,7 +1612,7 @@ fun MetrolistApp(
                                                     }
                                                     if (showDownloadsAction) {
                                                         TopBarIconButton(
-                                                            floating = useFloatingTopBar,
+                                                            floating = floatingActionStyle,
                                                             onClick = { navigator.navigate(Screen.Downloads) },
                                                         ) {
                                                             Icon(
@@ -1640,7 +1623,7 @@ fun MetrolistApp(
                                                     }
                                                     if (showDevtoolsAction) {
                                                         TopBarIconButton(
-                                                            floating = useFloatingTopBar,
+                                                            floating = floatingActionStyle,
                                                             onClick = { navigator.navigate(Screen.Devtools) },
                                                             modifier =
                                                                 Modifier.tvFocusHighlight(
@@ -1658,7 +1641,7 @@ fun MetrolistApp(
                                                     }
                                                     if (showListenTogetherAction) {
                                                         TopBarIconButton(
-                                                            floating = useFloatingTopBar,
+                                                            floating = floatingActionStyle,
                                                             onClick = { navigator.navigate(Screen.ListenTogether) },
                                                             modifier =
                                                                 Modifier.tvFocusHighlight(
@@ -1675,57 +1658,21 @@ fun MetrolistApp(
                                                         }
                                                     }
                                                     if (!hasDesktopCaption) {
-                                                        appAccountButton(if (useFloatingTopBar) Modifier.floatingBarCircle() else Modifier, false)
+                                                        appAccountButton(if (floatingActionStyle) Modifier.floatingBarCircle() else Modifier)
                                                     }
                                                 }
-                                                val compactTopBarActions: @Composable RowScope.() -> Unit = {
-                                                    if (showHistoryAction) {
-                                                        CompactTopBarButton(onClick = { navigator.navigate(Screen.History) }) {
-                                                            Icon(
-                                                                MetrolistIcons.Outlined.MusicHistory,
-                                                                contentDescription = stringResource(Res.string.menu_history),
-                                                                modifier = Modifier.size(18.dp),
-                                                            )
-                                                        }
-                                                    }
-                                                    if (showDownloadsAction) {
-                                                        CompactTopBarButton(onClick = { navigator.navigate(Screen.Downloads) }) {
-                                                            Icon(
-                                                                MetrolistIcons.Outlined.Download,
-                                                                contentDescription = stringResource(Res.string.downloads),
-                                                                modifier = Modifier.size(18.dp),
-                                                            )
-                                                        }
-                                                    }
-                                                    if (showDevtoolsAction) {
-                                                        CompactTopBarButton(onClick = { navigator.navigate(Screen.Devtools) }) {
-                                                            Icon(
-                                                                MetrolistIcons.Outlined.Settings,
-                                                                contentDescription = stringResource(Res.string.devtools_title),
-                                                                modifier = Modifier.size(18.dp),
-                                                            )
-                                                        }
-                                                    }
-                                                    if (showListenTogetherAction) {
-                                                        CompactTopBarButton(onClick = { navigator.navigate(Screen.ListenTogether) }) {
-                                                            Icon(
-                                                                MetrolistIcons.Outlined.Group,
-                                                                contentDescription = stringResource(Res.string.listen_together),
-                                                                modifier = Modifier.size(18.dp),
-                                                            )
-                                                        }
-                                                    }
-                                                    if (!hasDesktopCaption) {
-                                                        appAccountButton(Modifier, true)
-                                                    }
-                                                }
-                                                if (useFloatingTopBar) {
+                                                if (useDynamicHomeTopBar) {
+                                                    DynamicHomeTopBar(
+                                                        collapsed = homeTopBarCollapsed.value,
+                                                        title = topBarTitle,
+                                                        subtitle = topBarSubtitle,
+                                                        actions = topBarActions,
+                                                    )
+                                                } else if (useFloatingTopBar) {
                                                     FloatingTopAppBar(
                                                         title = topBarTitle,
                                                         subtitle = topBarSubtitle,
-                                                        collapsed = displayedTopBarRoute == Screen.Home && homeTopBarCollapsed.value,
                                                         actions = topBarActions,
-                                                        compactActions = compactTopBarActions,
                                                     )
                                                 } else {
                                                     TopAppBar(
@@ -1759,8 +1706,12 @@ fun MetrolistApp(
                                             }
                                         },
                                         modifier =
-                                            Modifier
-                                                .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection),
+                                            // Only the classic bar uses this behavior; elsewhere it could swallow scroll deltas.
+                                            if (useDynamicHomeTopBar || useFloatingTopBar) {
+                                                Modifier
+                                            } else {
+                                                Modifier.nestedScroll(topAppBarScrollBehavior.nestedScrollConnection)
+                                            },
                                     ) { _ ->
                                         // Top-level tabs apply tabContentTopPadding() directly; consuming scaffoldPadding strips
                                         // status-bar insets from exiting detail screens during back transitions.

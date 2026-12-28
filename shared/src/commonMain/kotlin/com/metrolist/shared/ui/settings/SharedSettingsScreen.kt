@@ -11,6 +11,8 @@
 
 package com.metrolist.shared.ui.settings
 
+import com.metrolist.shared.ui.glass.iosStyle
+import com.metrolist.shared.ui.theme.MetrolistTypography
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import org.jetbrains.compose.resources.painterResource
@@ -181,6 +183,8 @@ fun AdaptiveSettingsTheme(content: @Composable () -> Unit) {
     // Read outside IosSettingsTheme so this sees the app's theme.
     val light = MaterialTheme.colorScheme.surface.luminance() > 0.5f
     IosSettingsTheme {
+        // Re-applied here so nothing above can swap Inter out; iosStyle keeps a non-default family.
+        val typography = MetrolistTypography().iosStyle()
         if (light) {
             val text = Color(0xFF1C1C1E)
             val scheme =
@@ -205,11 +209,16 @@ fun AdaptiveSettingsTheme(content: @Composable () -> Unit) {
                     outline = Color(0xFF8E8E93),
                     outlineVariant = Color(0xFFC6C6C8),
                 )
-            MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
+            MaterialTheme(colorScheme = scheme, typography = typography, shapes = MaterialTheme.shapes) {
                 CompositionLocalProvider(LocalContentColor provides text, content = content)
             }
         } else {
-            content()
+            MaterialTheme(
+                colorScheme = MaterialTheme.colorScheme,
+                typography = typography,
+                shapes = MaterialTheme.shapes,
+                content = content,
+            )
         }
     }
 }
@@ -365,7 +374,7 @@ internal fun SharedSettingsRegistryScreen(
                             ) { pageId ->
                                 Text(
                                     text = pageId?.let(registry::get)?.title.orEmpty(),
-                                    style = MaterialTheme.typography.headlineMediumEmphasized,
+                                    style = MaterialTheme.typography.headlineMedium,
                                     maxLines = 1,
                                     modifier = Modifier.singleLineMarquee(),
                                 )

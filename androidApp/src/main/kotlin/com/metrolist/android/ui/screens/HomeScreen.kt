@@ -7,6 +7,8 @@
 
 package com.metrolist.android.ui.screens
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.height
@@ -41,7 +43,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -128,7 +129,6 @@ import com.metrolist.shared.ui.wrapped.WrappedHomeCard
 import com.metrolist.shared.youtube.playback.PlaybackNetworkStateStore
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
@@ -138,6 +138,9 @@ import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 
 private val AlwaysEnabledHomeItem: (YTItem) -> Boolean = { true }
+
+/** How long the list must rest before the top bar opens up again. */
+private const val HomeTopBarIdleExpandMillis = 3_000L
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -217,22 +220,42 @@ fun HomeScreen(
     val isTv = LocalIsTv.current
     val showFloatingActions = remember { mutableStateOf(true) }
     var topBarCollapsed by remember { mutableStateOf(false) }
-    val scrollActivityEvents = remember { MutableSharedFlow<Unit>(extraBufferCapacity = 1) }
-    val isAtTop by remember(listState) {
-        derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 }
-    }
     val currentOnTopBarCollapsedChange by rememberUpdatedState(onTopBarCollapsedChange)
     LaunchedEffect(topBarCollapsed) {
         currentOnTopBarCollapsedChange(topBarCollapsed)
     }
-    LaunchedEffect(isAtTop) {
-        if (isAtTop) topBarCollapsed = false
+    // Driven by the list position, not nested scroll: a parent scroll behavior cannot swallow it, and flings count too.
+    val collapseThreshold = with(LocalDensity.current) { 8.dp.roundToPx() }
+    LaunchedEffect(listState, collapseThreshold) {
+        var lastIndex = listState.firstVisibleItemIndex
+        var lastOffset = listState.firstVisibleItemScrollOffset
+        var travel = 0
+        snapshotFlow { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }
+            .collect { (index, offset) ->
+                val delta =
+                    when {
+                        index > lastIndex -> collapseThreshold
+                        index < lastIndex -> -collapseThreshold
+                        else -> offset - lastOffset
+                    }
+                lastIndex = index
+                lastOffset = offset
+                // Accumulate per direction so slow drags count and jitter does not.
+                travel = if ((delta > 0) == (travel > 0)) travel + delta else delta
+                when {
+                    index == 0 && offset == 0 -> topBarCollapsed = false
+                    !listState.isScrollInProgress -> Unit
+                    travel >= collapseThreshold -> topBarCollapsed = true
+                    travel <= -collapseThreshold -> topBarCollapsed = false
+                }
+            }
     }
-    LaunchedEffect(scrollActivityEvents) {
-        scrollActivityEvents.collectLatest {
-            if (!topBarCollapsed) return@collectLatest
-            delay(400)
-            topBarCollapsed = false
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.isScrollInProgress }.collectLatest { scrolling ->
+            if (!scrolling) {
+                delay(HomeTopBarIdleExpandMillis)
+                topBarCollapsed = false
+            }
         }
     }
     val fabNestedScrollConnection =
@@ -244,21 +267,8 @@ fun HomeScreen(
                 ): Offset {
                     if (source == NestedScrollSource.UserInput) {
                         when {
-                            available.y < -1f -> {
-                                if (showFloatingActions.value) showFloatingActions.value = false
-                                if (!isAtTop) {
-                                    topBarCollapsed = true
-                                    scrollActivityEvents.tryEmit(Unit)
-                                }
-                            }
-                            available.y > 1f -> {
-                                if (!showFloatingActions.value) showFloatingActions.value = true
-                                if (isAtTop) {
-                                    topBarCollapsed = false
-                                } else if (topBarCollapsed) {
-                                    scrollActivityEvents.tryEmit(Unit)
-                                }
-                            }
+                            available.y < -1f -> showFloatingActions.value = false
+                            available.y > 1f -> showFloatingActions.value = true
                         }
                     }
                     return Offset.Zero
@@ -500,7 +510,7 @@ fun HomeScreen(
             homeContent()
         }
 
-        // Adaptive status bar scrim for every theme; iosMaterial follows Glass.kt's light/dark surface sync.
+        // Soft fade, no visible bar, so content passing under the top bar stays readable.
         val scrolled by remember(listState) {
             derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0 }
         }
@@ -510,11 +520,18 @@ fun HomeScreen(
             exit = fadeOut(),
             modifier = Modifier.align(Alignment.TopCenter),
         ) {
+            val surface = MaterialTheme.colorScheme.surface
             Box(
                 Modifier
                     .fillMaxWidth()
                     .height(topPadding)
-                    .iosMaterial(RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp)),
+                    .background(
+                        Brush.verticalGradient(
+                            0f to surface.copy(alpha = 0.92f),
+                            0.55f to surface.copy(alpha = 0.65f),
+                            1f to surface.copy(alpha = 0f),
+                        ),
+                    ),
             )
         }
 

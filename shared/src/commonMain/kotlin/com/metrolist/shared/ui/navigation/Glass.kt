@@ -414,7 +414,7 @@ fun ColorScheme.iosGlassDark(): ColorScheme =
         surfaceTint = Color.White,
     )
 
-/** Light and Sakura player top glass use a bright frosted surface with dark content. */
+/** Light and Sakura player top glass is clear with a white tint and dark content; Dark uses a black tint. */
 @Composable
 private fun playerTopGlassIsLight(): Boolean {
     val appColorScheme = LocalPlayerAppColorScheme.current ?: MaterialTheme.colorScheme
@@ -465,50 +465,38 @@ private fun Modifier.playerTopGlassSurface(
                     }
                 }
             }
+            if (canSample) drawLayer(blurLayer)
+            // One thin, even tint keeps the artwork visible while holding icon contrast over black or white art.
+            // Without blur support the sharp artwork shows through, so the tint is a little stronger.
+            val boost = if (canSample) 0f else 0.08f
             if (light) {
-                if (canSample) {
-                    drawLayer(blurLayer)
-                    drawRect(Color.White.copy(alpha = if (selectedLens) 0.72f else 0.64f))
-                } else {
-                    drawRect(Color.White.copy(alpha = if (selectedLens) 0.92f else 0.82f))
-                }
-                drawRect(
-                    Brush.verticalGradient(
-                        listOf(
-                            Color.White.copy(alpha = if (selectedLens) 0.72f else 0.46f),
-                            Color.White.copy(alpha = 0.12f),
-                        ),
-                    ),
-                )
-                if (!selectedLens) {
-                    drawRect(Brush.verticalGradient(0.65f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.06f)))
-                }
+                drawRect(Color.White.copy(alpha = (if (selectedLens) 0.66f else 0.46f) + boost))
             } else {
-                if (canSample) {
-                    drawRect(Color.Black.copy(alpha = 0.24f))
-                    drawLayer(blurLayer)
-                    drawRect(Color.Black.copy(alpha = if (selectedLens) 0.16f else 0.28f))
-                } else {
-                    drawRect(Color.Black.copy(alpha = if (selectedLens) 0.34f else 0.52f))
-                }
-                if (selectedLens) drawRect(Color.White.copy(alpha = 0.30f))
-                drawRect(
-                    Brush.verticalGradient(
-                        listOf(
-                            Color.White.copy(alpha = if (selectedLens) 0.26f else 0.18f),
-                            Color.White.copy(alpha = 0.04f),
-                        ),
-                    ),
-                )
+                drawRect(Color.Black.copy(alpha = (if (selectedLens) 0.50f else 0.44f) + boost))
+                if (selectedLens) drawRect(Color.White.copy(alpha = 0.16f))
             }
+            // Sheen stays at the top edge, away from the icons.
+            drawRect(
+                Brush.verticalGradient(
+                    0f to Color.White.copy(alpha = if (light) 0.30f else 0.14f),
+                    0.4f to Color.Transparent,
+                ),
+            )
             drawContent()
-            val rimScale = Settings.shared.glassRimStrength.coerceIn(0f, 2f)
+            val outline = shape.createOutline(size, layoutDirection, this)
+            val rimScale = Settings.shared.glassRimStrength.coerceIn(0f, 2f) * (if (selectedLens) 1.2f else 1f)
+
+            fun white(alpha: Float) = Color.White.copy(alpha = (alpha * rimScale).coerceIn(0f, 1f))
+            // Specular rim: light catches the top-left and bottom-right edges.
             drawOutline(
-                outline = shape.createOutline(size, layoutDirection, this),
+                outline = outline,
                 brush =
-                    rimBrush(
-                        light,
-                        (if (selectedLens) (if (light) 1.2f else 1.6f) else 0.9f) * rimScale,
+                    Brush.linearGradient(
+                        0f to white(if (light) 0.95f else 0.60f),
+                        0.45f to if (light) Color.Black.copy(alpha = 0.10f) else white(0.08f),
+                        1f to white(if (light) 0.70f else 0.32f),
+                        start = Offset.Zero,
+                        end = Offset(size.width, size.height),
                     ),
                 style = Stroke(width = (if (selectedLens) 1.5.dp else 1.dp).toPx()),
             )
