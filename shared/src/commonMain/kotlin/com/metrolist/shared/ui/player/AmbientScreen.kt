@@ -232,7 +232,7 @@ internal fun AmbientScreen(onDismiss: () -> Unit) {
                         Icon(MetrolistIcons.Filled.Settings, contentDescription = "Atur ambient", tint = Color.White)
                     }
                     GlassButton(onClick = onDismiss) {
-                        Icon(MetrolistIcons.Filled.Close, contentDescription = "Tutup", tint = Color.White)
+                        Icon(MetrolistIcons.Filled.Close, contentDescription = stringResource(Res.string.ambient_close), tint = Color.White)
                     }
                 }
             }
@@ -267,8 +267,8 @@ private fun AmbientSettingsDialog(onDismiss: () -> Unit) {
         title = { Text("Atur mode ambient") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                SwitchRow("Tampilkan jam", settings.ambientShowClock) { settings.ambientShowClock = it }
-                SwitchRow("Tampilkan bilah lagu", settings.ambientShowProgress) { settings.ambientShowProgress = it }
+                SwitchRow(stringResource(Res.string.ambient_show_clock), settings.ambientShowClock) { settings.ambientShowClock = it }
+                SwitchRow(stringResource(Res.string.ambient_show_progress), settings.ambientShowProgress) { settings.ambientShowProgress = it }
                 SwitchRow("Layar tetap menyala", settings.ambientKeepScreenOn) { settings.ambientKeepScreenOn = it }
                 SwitchRow("Latar bergerak pelan", settings.perfAmbientMotion) { settings.perfAmbientMotion = it }
                 Text("Latar", style = MaterialTheme.typography.labelLarge)

@@ -3138,4 +3138,9 @@
     <string name="badge_songs_1000_desc">Memutar 1000 lagu berbeda</string>
     <string name="badge_comeback">Bangkit lagi</string>
     <string name="badge_comeback_desc">Memulihkan streak yang putus</string>
+    <string name="sakura_theme_description">Tema terang blush pink. Menimpa mode gelap dan warna cover.</string>
+    <string name="sakura_petals_description">Animasi kelopak sakura pixel jatuh.</string>
+    <string name="ambient_close">Tutup</string>
+    <string name="ambient_show_clock">Tampilkan jam</string>
+    <string name="ambient_show_progress">Tampilkan bilah lagu</string>
 </resources>

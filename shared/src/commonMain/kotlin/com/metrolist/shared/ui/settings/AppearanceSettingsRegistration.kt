@@ -173,14 +173,14 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
             switch(
                 id = "sakuraTheme",
                 title = "Sakura",
-                description = "Tema terang blush pink. Menimpa mode gelap dan warna cover.",
+                description = stringResource(Res.string.sakura_theme_description),
                 checked = settings.sakuraThemeEnabled,
             ) { settings.sakuraThemeEnabled = it }
             if (settings.sakuraThemeEnabled) {
                 switch(
                     id = "sakuraPetals",
                     title = "Kelopak sakura",
-                    description = "Animasi kelopak jatuh di Home",
+                    description = stringResource(Res.string.sakura_petals_description),
                     checked = settings.sakuraPetalsEnabled,
                 ) { settings.sakuraPetalsEnabled = it }
             }
