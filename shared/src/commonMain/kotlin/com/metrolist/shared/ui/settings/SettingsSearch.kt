@@ -153,7 +153,7 @@ internal fun SettingsSearchField(
                     state = textFieldState,
                     lineLimits = TextFieldLineLimits.SingleLine,
                     textStyle =
-                        if (Settings.shared.sakuraThemeEnabled) {
+                        if (false) {
                                 baseTextStyle
                             } else {
                                 com.metrolist.shared.ui.components.typingAnimatedTextStyle(
@@ -169,7 +169,7 @@ internal fun SettingsSearchField(
                     onKeyboardAction = { focusManager.clearFocus() },
                     decorator = { innerTextField ->
                         Box(contentAlignment = Alignment.CenterStart) {
-                            if (!Settings.shared.sakuraThemeEnabled) {
+                            if (true) {
                                 com.metrolist.shared.ui.components.AnimatedTypingText(
                                     textStyle = baseTextStyle,
                                     state = typingState,

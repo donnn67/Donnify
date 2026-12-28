@@ -445,7 +445,7 @@ fun SearchBar(
                                 },
                         keyboardOptions = KeyboardOptions(showKeyboardOnFocus = !isTv || tvKeyboardRequested),
                         textStyle =
-                            if (Settings.shared.sakuraThemeEnabled) {
+                            if (false) {
                                 baseTextStyle
                             } else {
                                 com.metrolist.shared.ui.components.typingAnimatedTextStyle(
@@ -469,7 +469,7 @@ fun SearchBar(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                                     )
                                 }
-                                if (!Settings.shared.sakuraThemeEnabled) {
+                                if (true) {
                                     com.metrolist.shared.ui.components.AnimatedTypingText(
                                         textStyle = baseTextStyle,
                                         state = typingState,

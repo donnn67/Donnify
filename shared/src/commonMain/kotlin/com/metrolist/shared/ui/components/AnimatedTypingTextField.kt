@@ -126,7 +126,7 @@ fun rememberTypingAnimation(
 
         try {
             coroutineScope {
-                val stagger = if (glyphs.size > 1) 8L else 0L
+                val stagger = if (glyphs.size > 1) 5L else 0L
                 glyphs.mapIndexed { index, glyph ->
                     launch {
                         val delayMillis = (index * stagger).coerceAtMost(80L)
@@ -135,7 +135,7 @@ fun rememberTypingAnimation(
                             targetValue = 1f,
                             animationSpec =
                                 tween(
-                                    durationMillis = if (glyph.direction == GlyphDirection.Insert) 140 else 160,
+                                    durationMillis = if (glyph.direction == GlyphDirection.Insert) 95 else 110,
                                     easing = FastOutSlowInEasing,
                                 ),
                         )
@@ -207,8 +207,8 @@ private fun AnimatedGlyphText(
                 val progress = glyph.progress.value
                 when (glyph.direction) {
                     GlyphDirection.Insert -> {
-                        translationY = (1f - progress) * 3.dp.toPx()
-                        val glyphScale = 0.85f + 0.15f * progress
+                        translationY = (1f - progress) * 1.5.dp.toPx()
+                        val glyphScale = 0.92f + 0.08f * progress
                         scaleX = glyphScale
                         scaleY = glyphScale
                         alpha = progress.coerceIn(0f, 1f)
@@ -216,13 +216,13 @@ private fun AnimatedGlyphText(
                     }
 
                     GlyphDirection.Delete -> {
-                        translationY = -6.dp.toPx() * progress
-                        val glyphScale = 1f - 0.3f * progress
+                        translationY = -2.dp.toPx() * progress
+                        val glyphScale = 1f - 0.15f * progress
                         scaleX = glyphScale
                         scaleY = glyphScale
                         alpha = (1f - progress).coerceIn(0f, 1f)
                         renderEffect =
-                            if (renderEffectBlurSupported && progress > 0.01f) {
+                            if (false) {
                                 val radius = 5.dp.toPx() * progress
                                 BlurEffect(radius, radius, TileMode.Clamp)
                             } else {
