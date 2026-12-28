@@ -30,12 +30,10 @@ fun getAppTypography(): Typography {
         value = withContext(Dispatchers.IO) { resolveFontFamily(context, appFont, customFontFile, activeFontId) }
     }
     val typography = MetrolistTypography()
-    val font = customFont ?: typography.fontFamily ?: FontFamily.Default
+    val font = customFont ?: return typography
 
-    if (customFont == null) return typography
 
     return Typography(
-        fontFamily = font,
         displayLarge = typography.displayLarge.copy(fontFamily = font),
         displayMedium = typography.displayMedium.copy(fontFamily = font),
         displaySmall = typography.displaySmall.copy(fontFamily = font),
