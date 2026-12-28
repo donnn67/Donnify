@@ -419,7 +419,11 @@ fun ColorScheme.iosGlassDark(): ColorScheme =
  * readable on bright covers, with a soft light gradient and a bright rim so it still reads as glass.
  */
 fun Modifier.playerTopGlass(shape: Shape): Modifier =
-    clip(shape)
+    if (Settings.shared.sakuraThemeEnabled) {
+        clip(shape)
+            .background(Color.White.copy(alpha = 0.78f), shape)
+            .border(1.dp, Color(0xFFD9789B).copy(alpha = 0.30f), shape)
+    } else clip(shape)
         .background(Color.Black.copy(alpha = 0.52f), shape)
         .background(
             Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.18f), Color.White.copy(alpha = 0.04f))),
@@ -438,7 +442,11 @@ fun Modifier.playerTopGlass(shape: Shape): Modifier =
  * is a solid light fill with the same specular rim and works over any cover or video.
  */
 fun Modifier.playerTopLens(shape: Shape): Modifier =
-    clip(shape)
+    if (Settings.shared.sakuraThemeEnabled) {
+        clip(shape)
+            .background(Color.White.copy(alpha = 0.95f), shape)
+            .border(1.dp, Color(0xFFD9789B).copy(alpha = 0.30f), shape)
+    } else clip(shape)
         .background(Color.White.copy(alpha = 0.30f), shape)
         .background(
             Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.26f), Color.Transparent, Color.White.copy(alpha = 0.08f))),

@@ -2,6 +2,7 @@
 
 package com.metrolist.shared.ui.components
 
+import com.metrolist.shared.ui.theme.SakuraText
 import com.metrolist.shared.ui.theme.sakuraAnchor
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -148,7 +149,8 @@ internal fun playerInactiveControlContainerColor(): Color {
 }
 
 internal fun usesSolidMonochromePlayerControls(): Boolean =
-    Settings.shared.monochromePlayerControls && Settings.shared.playerBackgroundStyle == PlayerBackgroundStyle.SOLID
+    !Settings.shared.sakuraThemeEnabled && Settings.shared.monochromePlayerControls &&
+        Settings.shared.playerBackgroundStyle == PlayerBackgroundStyle.SOLID
 
 internal val LocalPlayerDarkBackdrop = staticCompositionLocalOf { false }
 
@@ -196,12 +198,12 @@ internal fun playerOnAccentContentColor(): Color =
 /** Icon colour of tonal player buttons. */
 @Composable
 internal fun playerControlContentColor(): Color =
-    if (usesAdaptiveMonochromePlayerControls()) adaptivePlayerControlContentColor() else MaterialTheme.colorScheme.onSecondaryContainer
+    if (Settings.shared.sakuraThemeEnabled) SakuraText else if (usesAdaptiveMonochromePlayerControls()) adaptivePlayerControlContentColor() else MaterialTheme.colorScheme.onSecondaryContainer
 
 /** Colour of icons that sit on the backdrop without a container of their own. */
 @Composable
 internal fun playerAccentContentColor(): Color =
-    if (usesAdaptiveMonochromePlayerControls()) adaptivePlayerControlContentColor() else MaterialTheme.colorScheme.primary
+    if (Settings.shared.sakuraThemeEnabled) SakuraText else if (usesAdaptiveMonochromePlayerControls()) adaptivePlayerControlContentColor() else MaterialTheme.colorScheme.primary
 
 /**
  * Container color the classic player shares between its audio/video switcher and the cast, collapse and other
@@ -211,6 +213,10 @@ internal fun playerAccentContentColor(): Color =
 @Composable
 internal fun classicPlayerControlContainerColor(): Color =
     when {
+        Settings.shared.sakuraThemeEnabled -> {
+            Color.White.copy(alpha = 0.72f)
+        }
+
         usesAdaptiveMonochromePlayerControls() -> {
             adaptivePlayerControlContainerColor()
         }
@@ -239,7 +245,9 @@ internal fun classicPlayerControlContainerColor(): Color =
 /** Content color paired with [classicPlayerControlContainerColor]. */
 @Composable
 internal fun classicPlayerControlContentColor(): Color =
-    if (usesAdaptiveMonochromePlayerControls()) {
+    if (Settings.shared.sakuraThemeEnabled) {
+        SakuraText
+    } else if (usesAdaptiveMonochromePlayerControls()) {
         adaptivePlayerControlContentColor()
     } else if (Settings.shared.monochromePlayerControls) {
         if (Settings.shared.playerBackgroundStyle == PlayerBackgroundStyle.SOLID) {

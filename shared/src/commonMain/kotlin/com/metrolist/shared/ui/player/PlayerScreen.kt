@@ -7,6 +7,7 @@
 
 package com.metrolist.shared.ui.player
 
+import com.metrolist.shared.ui.theme.SakuraText
 import com.metrolist.shared.ui.theme.LocalSakuraAnchor
 import com.metrolist.shared.ui.theme.SakuraAnchor
 import com.metrolist.shared.ui.theme.SakuraBurstOverlay
@@ -875,6 +876,7 @@ fun PlayerScreen(
     // While the previous track stays on screen during an artwork load, song actions would target the next track.
     val displaysPlayingSong = currentSong?.id == uiState.currentSong?.id
     val toggleDisplayedLike = { if (displaysPlayingSong) viewModel.toggleLike() }
+    val sakuraLock = Settings.shared.sakuraThemeEnabled
     val sakuraBurst = remember { SakuraBurstState() }
     val sakuraLikeAnchor = remember { SakuraAnchor() }
     var sakuraRoot by remember { mutableStateOf<LayoutCoordinates?>(null) }
@@ -1027,7 +1029,7 @@ fun PlayerScreen(
     val playerType = Settings.shared.playerType
     // Opt-in layout that moves the top bar actions into the bottom controls.
     val playerActionsAtBottom = Settings.shared.playerActionsAtBottom && playerType != PlayerType.CLASSIC
-    val usesFullscreenThumbnail = playerThumbnailStyle == PlayerThumbnailStyle.FULLSCREEN
+    val usesFullscreenThumbnail = !sakuraLock && playerThumbnailStyle == PlayerThumbnailStyle.FULLSCREEN
     val prefersTallCover = usesFullscreenThumbnail && !isLandscape
     val playbackNetwork by PlaybackNetworkStateStore.state.collectAsState()
     val artworkAllowedOnNetwork = Settings.shared.isAnimatedArtworkAllowedOnNetwork(playbackNetwork)
@@ -1077,7 +1079,7 @@ fun PlayerScreen(
             movableContentOf<Modifier> { artworkModifier -> artworkOverlayContent(artworkModifier) }
         }
     val animatedCoverReady = renderAnimatedCover && (currentCanvasLayer?.key in canvasLayers.ready || canvasLayers.isVisible)
-    val usesCanvasThumbnail = canRenderCanvasThumbnail && (animatedCoverReady || canvasLayers.hasPresented(currentCanvasLayer))
+    val usesCanvasThumbnail = !sakuraLock && canRenderCanvasThumbnail && (animatedCoverReady || canvasLayers.hasPresented(currentCanvasLayer))
     LaunchedEffect(currentSong?.id, uiState.nextCanvasSongId, uiState.previousCanvasSongId) {
         canvasLayers.failed =
             canvasLayers.failed
@@ -1108,7 +1110,7 @@ fun PlayerScreen(
             !bottomSheetState.isCollapsed &&
             !showVideoSurface &&
             !uiState.isLyricsVisible
-    val playerBackground = Settings.shared.playerBackgroundStyle
+    val playerBackground = if (sakuraLock) PlayerBackgroundStyle.SOLID else Settings.shared.playerBackgroundStyle
     val playerAppColorScheme = MaterialTheme.colorScheme
     val usesArtworkBackdrop =
         playerBackground != PlayerBackgroundStyle.SOLID ||
@@ -1285,7 +1287,9 @@ fun PlayerScreen(
                 }
             val textBackgroundColor by animateColorAsState(
                 targetValue =
-                    if (
+                    if (sakuraLock) {
+                        SakuraText
+                    } else if (
                         isCanvasBackdropVisible ||
                         (
                             usesFullscreenThumbnail && currentSong?.displayThumbnail != null && !uiState.isLyricsVisible &&
@@ -1526,7 +1530,7 @@ fun PlayerScreen(
                         staticFullscreenArtwork && !useLandscapeLayout && it.first == currentSong.displayThumbnail
                     }?.second
             val metadataColor by animateColorAsState(
-                targetValue = currentArtworkContrast?.textColor ?: textBackgroundColor,
+                targetValue = currentArtworkContrast?.textColor?.takeUnless { sakuraLock } ?: textBackgroundColor,
                 animationSpec = if (!playerContentState.isActive) snap() else spring(),
                 label = "MetadataColor",
             )
@@ -1535,7 +1539,7 @@ fun PlayerScreen(
                 snapshotFlow { metadataColor.luminance() >= 0.5f }.collect { backdropIsDark.value = it }
             }
             val favoriteColor by animateColorAsState(
-                targetValue = currentArtworkContrast?.favoriteColor ?: textBackgroundColor,
+                targetValue = currentArtworkContrast?.favoriteColor?.takeUnless { sakuraLock } ?: textBackgroundColor,
                 animationSpec = if (!playerContentState.isActive) snap() else spring(),
                 label = "FavoriteColor",
             )
@@ -2098,7 +2102,7 @@ fun PlayerScreen(
                                                         colors =
                                                             IconButtonDefaults.filledIconButtonColors(
                                                                 containerColor = Color.Transparent,
-                                                                contentColor = Color.White,
+                                                                contentColor = if (sakuraLock) SakuraText else Color.White,
                                                             ),
                                                         modifier =
                                                             Modifier
@@ -2130,7 +2134,7 @@ fun PlayerScreen(
                                                                 colors =
                                                                     IconButtonDefaults.filledIconButtonColors(
                                                                         containerColor = Color.Transparent,
-                                                                        contentColor = Color.White,
+                                                                        contentColor = if (sakuraLock) SakuraText else Color.White,
                                                                     ),
                                                                 modifier = Modifier.size(36.dp).playerTopGlass(CircleShape),
                                                             ) {

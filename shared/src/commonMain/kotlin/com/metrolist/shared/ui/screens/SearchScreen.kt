@@ -7,12 +7,10 @@
 
 package com.metrolist.shared.ui.screens
 
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.layout.onGloballyPositioned
+import com.metrolist.shared.ui.theme.SakuraTextBurstState
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.theme.SakuraBurstOverlay
-import com.metrolist.shared.ui.theme.SakuraBurstState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -167,25 +165,11 @@ fun SearchScreen(
                         contentAlignment = Alignment.TopCenter,
                     ) {
                         Box(modifier = if (isWide) Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth() else Modifier.fillMaxWidth()) {
-                            val burstState = remember { SakuraBurstState() }
-                            var barSize by remember { mutableStateOf(IntSize.Zero) }
-                            val latestQuery by rememberUpdatedState(query)
-                            // SearchBar holds on to this lambda, so it reads the latest query.
-                            val changeQuery: (String) -> Unit = { newQuery ->
-                                if (newQuery.length < latestQuery.length &&
-                                    Settings.shared.sakuraThemeEnabled &&
-                                    Settings.shared.sakuraPetalsEnabled
-                                ) {
-                                    burstState.burst(Offset(barSize.width * 0.75f, barSize.height / 2f))
-                                }
-                                onQueryChange(newQuery)
-                            }
                             SearchBar(
-                                modifier = Modifier.onSizeChanged { barSize = it },
                                 query = query,
-                                onQueryChange = changeQuery,
+                                onQueryChange = onQueryChange,
                                 onSearch = onSearch,
-                                onClear = { changeQuery("") },
+                                onClear = { onQueryChange("") },
                                 onBack = onBack,
                                 onMicrophoneClick = onMicrophoneClick,
                                 microphoneContentDescription = text.microphoneContentDescription,
@@ -195,7 +179,6 @@ fun SearchScreen(
                                 backLabel = text.back,
                                 clearLabel = text.clear,
                             )
-                            SakuraBurstOverlay(burstState, Modifier.matchParentSize())
                         }
                     }
                 }
@@ -281,8 +264,13 @@ fun SearchBar(
         }
     }
 
+    val textBurst = remember { SakuraTextBurstState() }
     LaunchedEffect(textFieldState) {
+        var previousLength = textFieldState.text.length
         snapshotFlow { textFieldState.text.toString() }.collect { text ->
+            // Programmatic syncs equal the query, so only real deletions burst.
+            if (text != currentQuery && text.length < previousLength) textBurst.burstAt(textFieldState.selection.start)
+            previousLength = text.length
             if (text != currentQuery) onQueryChange(text)
         }
     }
@@ -290,7 +278,8 @@ fun SearchBar(
     BoxWithConstraints(
         modifier =
             modifier
-                .padding(horizontal = 16.dp, vertical = 2.dp),
+                .padding(horizontal = 16.dp, vertical = 2.dp)
+                .onGloballyPositioned { textBurst.host = it },
         contentAlignment = Alignment.Center,
     ) {
         val isWide = maxWidth > 480.dp
@@ -456,11 +445,17 @@ fun SearchBar(
                                 },
                         keyboardOptions = KeyboardOptions(showKeyboardOnFocus = !isTv || tvKeyboardRequested),
                         textStyle =
-                            com.metrolist.shared.ui.components.typingAnimatedTextStyle(
+                            if (Settings.shared.sakuraThemeEnabled) {
+                                baseTextStyle
+                            } else {
+                                com.metrolist.shared.ui.components.typingAnimatedTextStyle(
                                 baseTextStyle,
                                 typingState,
-                            ),
+                            )
+                            },
                         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                        scrollState = textBurst.scrollState,
+                        onTextLayout = { textBurst.textLayout = it },
                         lineLimits = TextFieldLineLimits.SingleLine,
                         onKeyboardAction = { submitSearch(textFieldState.text.toString()) },
                         decorator = { innerTextField ->
@@ -474,18 +469,25 @@ fun SearchBar(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                                     )
                                 }
-                                com.metrolist.shared.ui.components.AnimatedTypingText(
-                                    textStyle = baseTextStyle,
-                                    state = typingState,
-                                )
-                                innerTextField()
+                                if (!Settings.shared.sakuraThemeEnabled) {
+                                    com.metrolist.shared.ui.components.AnimatedTypingText(
+                                        textStyle = baseTextStyle,
+                                        state = typingState,
+                                    )
+                                }
+                                Box(Modifier.onGloballyPositioned { textBurst.text = it }, propagateMinConstraints = true) {
+                                    innerTextField()
+                                }
                             }
                         },
                     )
 
                     if (query.isNotEmpty()) {
                         IconButton(
-                            onClick = onClear,
+                            onClick = {
+                                textBurst.burstAt(textFieldState.text.length)
+                                onClear()
+                            },
                             modifier = Modifier.size(barHeight).tvFocusHighlight(CircleShape, scale = 1f),
                             shapes = IconButtonDefaults.shapes(),
                         ) {
@@ -567,5 +569,7 @@ fun SearchBar(
                 }
             }
         }
+
+        SakuraBurstOverlay(textBurst.bursts, Modifier.matchParentSize())
     }
 }

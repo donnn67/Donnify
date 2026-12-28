@@ -1,5 +1,8 @@
 package com.metrolist.shared.ui.theme
 
+import androidx.compose.foundation.ScrollState
+import androidx.compose.ui.text.TextLayoutResult
+import com.metrolist.shared.settings.Settings
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -37,32 +40,82 @@ val SakuraBackgroundBrush: Brush =
         1f to Color(0xFFFFFFFF),
     )
 
-private val PetalColors = listOf(Color(0xFFE995B1), Color(0xFFF3B7CA), Color(0xFFD9789B))
+val SakuraText = Color(0xFF2C1A22)
 
-// 5x4 pixel petal, drawn as horizontal runs: (x, y, width).
-private val PetalShape = listOf(Triple(1, 0, 2), Triple(0, 1, 5), Triple(1, 2, 4), Triple(2, 3, 2))
+private val SakuraPixelColors =
+    mapOf(
+        'o' to Color(0xFFD9789B), // outline
+        'p' to Color(0xFFEDA9C0),
+        'l' to Color(0xFFF8D3DF),
+        'y' to Color(0xFFF2A91E), // centre
+    )
 
-private fun DrawScope.pixelPetal(origin: Offset, pixel: Float, color: Color, alpha: Float) {
-    PetalShape.forEach { (x, y, width) ->
-        drawRect(color, origin + Offset(x * pixel, y * pixel), Size(width * pixel, pixel), alpha)
+private class PixelRun(val x: Int, val y: Int, val width: Int, val color: Color)
+
+/** A sprite drawn from text rows; neighbouring pixels of one colour merge into one rect (no alpha seams). */
+private class PixelSprite(vararg rows: String) {
+    val width = rows.maxOf { it.length }
+    val height = rows.size
+    val runs =
+        buildList {
+            rows.forEachIndexed { y, row ->
+                var x = 0
+                while (x < row.length) {
+                    var end = x + 1
+                    while (end < row.length && row[end] == row[x]) end++
+                    SakuraPixelColors[row[x]]?.let { add(PixelRun(x, y, end - x, it)) }
+                    x = end
+                }
+            }
+        }
+}
+
+private val FlowerSprite =
+    PixelSprite(
+        "....ooo....",
+        "...olllo...",
+        ".ooolllooo.",
+        "olllppplllo",
+        "ollpyyypllo",
+        ".oopyyypoo.",
+        ".olppypplo.",
+        "olllpoplllo",
+        "olllo.olllo",
+        ".ooo...ooo.",
+    )
+
+private val PetalSprite =
+    PixelSprite(
+        ".oo.oo.",
+        "ollolpo",
+        "ollllpo",
+        ".olppo.",
+        "..opo..",
+        "...o...",
+    )
+
+/** Draws [sprite] centred on [center]. */
+private fun DrawScope.pixelSprite(sprite: PixelSprite, center: Offset, pixel: Float, alpha: Float) {
+    val origin = center - Offset(sprite.width * pixel / 2f, sprite.height * pixel / 2f)
+    sprite.runs.forEach { run ->
+        drawRect(run.color, origin + Offset(run.x * pixel, run.y * pixel), Size(run.width * pixel, pixel), alpha)
     }
 }
 
-private class Petal(random: Random) {
+private class Petal(random: Random, val sprite: PixelSprite) {
     val x = random.nextFloat()
     val y = random.nextFloat()
     val speed = 0.035f + random.nextFloat() * 0.035f
     val sway = 8f + random.nextFloat() * 18f
     val phase = random.nextFloat() * 2f * PI.toFloat()
-    val pixel = 1.6f + random.nextFloat() * 0.9f
-    val alpha = 0.35f + random.nextFloat() * 0.2f
-    val color = PetalColors[random.nextInt(PetalColors.size)]
+    val pixel = if (sprite === FlowerSprite) 1.7f + random.nextFloat() * 0.5f else 2f + random.nextFloat() * 0.6f
+    val alpha = 0.65f + random.nextFloat() * 0.2f
 }
 
 /** Purely decorative: a Canvas with no pointer input, so touches pass through. */
 @Composable
 fun SakuraPetalsOverlay(isPlaying: Boolean, modifier: Modifier = Modifier) {
-    val petals = remember { Random(7).let { random -> List(15) { Petal(random) } } }
+    val petals = remember { Random(7).let { random -> List(16) { Petal(random, if (it % 10 == 0 || it % 10 == 3 || it % 10 == 7) FlowerSprite else PetalSprite) } } }
     val time = remember { mutableFloatStateOf(0f) }
     val playing by rememberUpdatedState(isPlaying)
 
@@ -84,10 +137,10 @@ fun SakuraPetalsOverlay(isPlaying: Boolean, modifier: Modifier = Modifier) {
         petals.forEach { petal ->
             val y = (petal.y + t * petal.speed) % 1f
             val x = petal.x * size.width + sin(t * 0.9f + petal.phase) * petal.sway.dp.toPx()
-            pixelPetal(
-                origin = Offset(x, y * (size.height + 40.dp.toPx()) - 20.dp.toPx()),
+            pixelSprite(
+                sprite = petal.sprite,
+                center = Offset(x, y * (size.height + 40.dp.toPx()) - 20.dp.toPx()),
                 pixel = petal.pixel.dp.toPx(),
-                color = petal.color,
                 alpha = petal.alpha,
             )
         }
@@ -123,7 +176,7 @@ fun SakuraBurstOverlay(state: SakuraBurstState, modifier: Modifier = Modifier) {
                     val angle = 2f * PI.toFloat() * i / burst.count
                     val distance = 42.dp.toPx() * p * (2f - p)
                     val offset = Offset(cos(angle) * distance, sin(angle) * distance + 20.dp.toPx() * p * p)
-                    pixelPetal(burst.origin + offset, 2.dp.toPx(), PetalColors[i % PetalColors.size], 0.8f * (1f - p))
+                    pixelSprite(PetalSprite, burst.origin + offset, 1.8.dp.toPx(), 0.85f * (1f - p))
                 }
             }
         }
@@ -141,4 +194,27 @@ val LocalSakuraAnchor = staticCompositionLocalOf<SakuraAnchor?> { null }
 fun Modifier.sakuraAnchor(): Modifier {
     val anchor = LocalSakuraAnchor.current ?: return this
     return onGloballyPositioned { anchor.coordinates = it }
+}
+
+/**
+ * Places a burst on the deleted character of a state-based BasicTextField. Nothing here is Compose state
+ * read by the field, so a burst never recomposes it.
+ */
+@Stable
+class SakuraTextBurstState {
+    val bursts = SakuraBurstState()
+    val scrollState = ScrollState(0)
+    var textLayout: (() -> TextLayoutResult?)? = null
+    var text: LayoutCoordinates? = null
+    var host: LayoutCoordinates? = null
+
+    /** [index] is the cursor position where the removed character started. */
+    fun burstAt(index: Int) {
+        if (!Settings.shared.sakuraThemeEnabled || !Settings.shared.sakuraPetalsEnabled) return
+        val layout = textLayout?.invoke() ?: return
+        val from = text?.takeIf { it.isAttached } ?: return
+        val to = host?.takeIf { it.isAttached } ?: return
+        val cursor = layout.getCursorRect(index.coerceIn(0, layout.layoutInput.text.length))
+        bursts.burst(to.localPositionOf(from, Offset(cursor.left - scrollState.value, cursor.center.y)))
+    }
 }

@@ -11,6 +11,9 @@
 
 package com.metrolist.shared.ui.settings
 
+import androidx.compose.ui.layout.onGloballyPositioned
+import com.metrolist.shared.ui.theme.SakuraTextBurstState
+import com.metrolist.shared.ui.theme.SakuraBurstOverlay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -99,8 +102,12 @@ internal fun SettingsSearchField(
             textFieldState.setTextAndPlaceCursorAtEnd(query)
         }
     }
+    val textBurst = remember { SakuraTextBurstState() }
     LaunchedEffect(textFieldState) {
+        var previousLength = textFieldState.text.length
         snapshotFlow { textFieldState.text.toString() }.collect { text ->
+            if (text != latestValue && text.length < previousLength) textBurst.burstAt(textFieldState.selection.start)
+            previousLength = text.length
             if (text != latestValue) latestOnValueChange(text)
         }
     }
@@ -118,9 +125,10 @@ internal fun SettingsSearchField(
             selection = textFieldState.selection,
         )
     val baseTextStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface)
+    Box(modifier.onGloballyPositioned { textBurst.host = it }) {
     Surface(
         modifier =
-            modifier
+            Modifier
                 .fillMaxWidth()
                 .height(40.dp)
                 .focusOutline(RoundedCornerShape(10.dp), focused = isFocused),
@@ -145,21 +153,31 @@ internal fun SettingsSearchField(
                     state = textFieldState,
                     lineLimits = TextFieldLineLimits.SingleLine,
                     textStyle =
-                        com.metrolist.shared.ui.components.typingAnimatedTextStyle(
+                        if (Settings.shared.sakuraThemeEnabled) {
+                                baseTextStyle
+                            } else {
+                                com.metrolist.shared.ui.components.typingAnimatedTextStyle(
                             baseTextStyle,
                             typingState,
-                        ),
+                        )
+                            },
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                        scrollState = textBurst.scrollState,
+                        onTextLayout = { textBurst.textLayout = it },
                     interactionSource = interactionSource,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, showKeyboardOnFocus = !isTv || tvKeyboardRequested),
                     onKeyboardAction = { focusManager.clearFocus() },
                     decorator = { innerTextField ->
                         Box(contentAlignment = Alignment.CenterStart) {
-                            com.metrolist.shared.ui.components.AnimatedTypingText(
-                                textStyle = baseTextStyle,
-                                state = typingState,
-                            )
-                            innerTextField()
+                            if (!Settings.shared.sakuraThemeEnabled) {
+                                com.metrolist.shared.ui.components.AnimatedTypingText(
+                                    textStyle = baseTextStyle,
+                                    state = typingState,
+                                )
+                            }
+                            Box(Modifier.onGloballyPositioned { textBurst.text = it }, propagateMinConstraints = true) {
+                                innerTextField()
+                            }
                         }
                     },
                     modifier =
@@ -184,11 +202,18 @@ internal fun SettingsSearchField(
                 )
             }
             if (query.isNotEmpty()) {
-                IconButton(onClick = { onQueryChange("") }, modifier = Modifier.size(36.dp), shapes = IconButtonDefaults.shapes()) {
+                IconButton(
+                    onClick = {
+                        textBurst.burstAt(textFieldState.text.length)
+                        onQueryChange("")
+                    },
+                    modifier = Modifier.size(36.dp), shapes = IconButtonDefaults.shapes()) {
                     Icon(MetrolistIcons.Default.Close, stringResource(Res.string.close), modifier = Modifier.size(20.dp))
                 }
             }
         }
+    }
+    SakuraBurstOverlay(textBurst.bursts, Modifier.matchParentSize())
     }
 }
 

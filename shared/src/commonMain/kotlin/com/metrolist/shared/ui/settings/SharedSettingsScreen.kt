@@ -11,6 +11,12 @@
 
 package com.metrolist.shared.ui.settings
 
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
+import org.jetbrains.compose.resources.painterResource
+import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.sakura_branch_tl
+import com.metrolist.shared.ui.theme.SakuraPetalsOverlay
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.theme.SakuraBackgroundBrush
 import androidx.compose.animation.AnimatedContent
@@ -215,7 +221,13 @@ private fun settingsPageColor(): Color =
 @Composable
 private fun Modifier.settingsPageBackground(): Modifier =
     if (Settings.shared.sakuraThemeEnabled) {
-        background(SakuraBackgroundBrush)
+        val branch = painterResource(Res.drawable.sakura_branch_tl)
+        background(SakuraBackgroundBrush).drawBehind {
+            // Top-left only, behind the cards.
+            val width = minOf(size.width * 0.8f, 360.dp.toPx())
+            val ratio = branch.intrinsicSize.height / branch.intrinsicSize.width
+            with(branch) { draw(Size(width, width * ratio), alpha = 0.35f) }
+        }
     } else {
         background(MaterialTheme.colorScheme.surface)
     }
@@ -449,6 +461,11 @@ internal fun SharedSettingsRegistryScreen(
                     }
                 }
             }
+        }
+
+        if (Settings.shared.sakuraThemeEnabled && Settings.shared.sakuraPetalsEnabled) {
+            // The shared module has no player state here, so Settings petals always drift.
+            SakuraPetalsOverlay(isPlaying = true, modifier = Modifier.matchParentSize())
         }
     }
 }

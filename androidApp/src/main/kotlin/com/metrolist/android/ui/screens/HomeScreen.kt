@@ -346,7 +346,7 @@ fun HomeScreen(
             listState = listState,
             contentPadding =
                 PaddingValues(
-                    top = topPadding,
+                    top = if (sakura) 0.dp else topPadding,
                     bottom = miniPlayerInset + 16.dp,
                 ),
             modifier =
@@ -357,7 +357,7 @@ fun HomeScreen(
                     .focusRestorer(),
             header = { horizontalShelves ->
                 if (sakura) {
-                    item(key = "sakura_banner") { SakuraBanner() }
+                    item(key = "sakura_banner") { SakuraBanner(topPadding) }
                 }
                 if (isTv) {
                     item(key = "tv_refresh") {
@@ -464,6 +464,26 @@ fun HomeScreen(
             homeContent()
         }
 
+        if (sakura) {
+            // Frosted bar behind the host's top bar buttons, only after scrolling away from the banner.
+            val scrolled by remember(listState) {
+                derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 24 }
+            }
+            AnimatedVisibility(
+                visible = scrolled,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier.align(Alignment.TopCenter),
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(topPadding)
+                        .iosMaterial(RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp), Color.White.copy(alpha = 0.88f)),
+                )
+            }
+        }
+
         if (sakura && Settings.shared.sakuraPetalsEnabled && rootActive) {
             SakuraPetalsOverlay(isPlaying = isPlaying.value, modifier = Modifier.matchParentSize())
         }
@@ -499,7 +519,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun SakuraBanner() {
+private fun SakuraBanner(topInset: Dp) {
     Image(
         painter = painterResource(R.drawable.sakura_banner),
         contentDescription = null,
@@ -507,7 +527,7 @@ private fun SakuraBanner() {
         modifier =
             Modifier
                 .fillMaxWidth()
-                .height(190.dp)
+                .height(190.dp + topInset)
                 // Fade the image's own alpha, so it blends with any part of the gradient while scrolling.
                 .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
                 .drawWithContent {
