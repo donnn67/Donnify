@@ -5,10 +5,7 @@ package com.metrolist.shared.ui.screens
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterExitState
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
@@ -36,18 +33,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -171,7 +165,6 @@ import com.metrolist.shared.ui.statistics.calendarRange
 import com.metrolist.shared.ui.statistics.canExportStatistics
 import com.metrolist.shared.ui.statistics.statisticsAlbumSongs
 import com.metrolist.shared.ui.statistics.statisticsDateRangeLabel
-import com.metrolist.shared.ui.theme.ComponentShapes
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.DragScrollableColumn
 import com.metrolist.shared.ui.utils.carouselCaption
@@ -195,7 +188,6 @@ import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.roundToInt
 import kotlin.time.Clock
 
 enum class StatisticsPeriod {
@@ -415,49 +407,46 @@ fun StatisticsScreen(
                                     verticalArrangement = Arrangement.spacedBy(18.dp),
                                 ) {
                                     item {
-                                        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Text(
-                                                statisticsSummary(state),
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            )
-                                            Button(
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        ) {
+                                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                Text(
+                                                    statisticsPeriodLabel(state),
+                                                    style = MaterialTheme.typography.titleLarge,
+                                                    fontWeight = FontWeight.Bold,
+                                                )
+                                                Text(
+                                                    statisticsSummary(state),
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
+                                            FilledTonalButton(
                                                 onClick = { onPlayTracks(true) },
                                                 enabled = !state.isLoading && state.errorMessage == null && visibleTracks.isNotEmpty(),
-                                                modifier =
-                                                    Modifier
-                                                        .fillMaxWidth()
-                                                        .height(ButtonDefaults.MediumContainerHeight)
-                                                        .tvFocusHighlight(CircleShape),
+                                                modifier = Modifier.height(40.dp).tvFocusHighlight(CircleShape),
                                                 shapes = ButtonDefaults.shapes(),
+                                                contentPadding = PaddingValues(horizontal = 16.dp),
                                             ) {
-                                                Icon(MetrolistIcons.Rounded.Shuffle, null)
-                                                Spacer(Modifier.width(8.dp))
-                                                Text(stringResource(Res.string.shuffle), style = MaterialTheme.typography.titleMedium)
+                                                Icon(MetrolistIcons.Rounded.Shuffle, null, Modifier.size(18.dp))
+                                                Spacer(Modifier.width(6.dp))
+                                                Text(stringResource(Res.string.shuffle), style = MaterialTheme.typography.labelLarge)
                                             }
-                                            HorizontalDivider(Modifier.padding(top = 8.dp))
                                         }
                                     }
                                     item { PeriodButtons(state, onPeriodSelected, onModeSelected, onDateRangeSelected) }
                                     if (state.isLoading && !state.hasLoaded) {
                                         item { LoadingScreen(Modifier.fillMaxWidth().height(160.dp)) }
                                     } else {
+                                        item { OverviewSection(state) }
                                         item {
-                                            StatisticsCarousel(trackCount(visibleTracks.size), visibleTracks, tracksState, onItemClick, {
-                                                openDetail(StatisticsDetail.TRACKS)
-                                            }, onItemMenu)
+                                            StatisticsCard(
+                                                stringResource(Res.string.statistics_listening_habits),
+                                            ) { HourlyActivityChart(state.hourlyStats) }
                                         }
-                                        item {
-                                            StatisticsCarousel(albumCount(state.albumCount), state.albums, albumsState, onItemClick, {
-                                                openDetail(StatisticsDetail.ALBUMS)
-                                            }, onItemMenu)
-                                        }
-                                        item {
-                                            StatisticsCarousel(artistCount(state.artistCount), state.artists, artistsState, onItemClick, {
-                                                openDetail(StatisticsDetail.ARTISTS)
-                                            }, onItemMenu, onArtistVisible, artistLookupGeneration)
-                                        }
-                                        item { StatisticsCard(stringResource(Res.string.statistics_overview)) { SummaryGrid(state) } }
                                         item {
                                             StatisticsCard(stringResource(Res.string.statistics_activity)) {
                                                 val range =
@@ -473,9 +462,19 @@ fun StatisticsScreen(
                                             }
                                         }
                                         item {
-                                            StatisticsCard(
-                                                stringResource(Res.string.statistics_listening_habits),
-                                            ) { HourlyActivityChart(state.hourlyStats) }
+                                            StatisticsCarousel(trackCount(visibleTracks.size), visibleTracks, tracksState, onItemClick, {
+                                                openDetail(StatisticsDetail.TRACKS)
+                                            }, onItemMenu)
+                                        }
+                                        item {
+                                            StatisticsCarousel(albumCount(state.albumCount), state.albums, albumsState, onItemClick, {
+                                                openDetail(StatisticsDetail.ALBUMS)
+                                            }, onItemMenu)
+                                        }
+                                        item {
+                                            StatisticsCarousel(artistCount(state.artistCount), state.artists, artistsState, onItemClick, {
+                                                openDetail(StatisticsDetail.ARTISTS)
+                                            }, onItemMenu, onArtistVisible, artistLookupGeneration)
                                         }
                                     }
                                 }
@@ -664,20 +663,22 @@ private fun StatisticsCard(
     title: String,
     content: @Composable () -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
             title,
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
             modifier =
                 Modifier
                     .semantics {
                         heading()
                     },
         )
-        Card(
-            shape = ComponentShapes.CardShape,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
             Column(Modifier.padding(16.dp)) { content() }
         }
@@ -685,58 +686,89 @@ private fun StatisticsCard(
 }
 
 @Composable
-private fun SummaryGrid(state: StatisticsUiState) {
-    val anim = remember { Animatable(0f) }
-    LaunchedEffect(state.totalPlays, state.totalTimeMs, state.artistCount, state.albumCount) {
-        anim.snapTo(0f)
-        anim.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(durationMillis = 850, easing = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)),
+private fun OverviewSection(state: StatisticsUiState) {
+    val hasTime = hasMeasuredPlayTime(state.totalTimeMs)
+    val timeText = statisticsDuration(state.totalTimeMs)
+    // The header summary and Overview both read the same state totals. The old Overview count-up
+    // animation showed intermediate values (e.g. "45 plays / 1h 18m" while the header already showed
+    // "61 plays / 1h 45m"), so the hero now renders final values directly.
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            stringResource(Res.string.statistics_overview),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            modifier =
+                Modifier
+                    .semantics {
+                        heading()
+                    },
         )
-    }
-    val progress = anim.value
-
-    val animatedTracks = (state.totalPlays * progress).roundToInt()
-    val animatedTimeMs = (state.totalTimeMs * progress).toLong()
-    val animatedArtists = (state.artistCount * progress).roundToInt()
-    val animatedAlbums = (state.albumCount * progress).roundToInt()
-
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SummaryCard(stringResource(Res.string.statistics_plays_label), animatedTracks.toString(), Modifier.weight(1f))
-            SummaryCard(
-                stringResource(Res.string.statistics_time),
-                if (hasMeasuredPlayTime(state.totalTimeMs)) {
-                    statisticsDuration(animatedTimeMs)
-                } else {
-                    stringResource(Res.string.statistics_no_data)
-                },
-                Modifier.weight(1f),
-            )
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SummaryCard(stringResource(Res.string.artists), animatedArtists.toString(), Modifier.weight(1f))
-            SummaryCard(stringResource(Res.string.albums), animatedAlbums.toString(), Modifier.weight(1f))
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+        ) {
+            Column(Modifier.padding(horizontal = 20.dp, vertical = 18.dp)) {
+                Text(
+                    stringResource(if (hasTime) Res.string.statistics_time else Res.string.statistics_plays_label),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.Medium,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    if (hasTime) timeText else state.totalPlays.toString(),
+                    style =
+                        MaterialTheme.typography.displayMedium.copy(
+                            fontWeight = FontWeight.Black,
+                            fontFeatureSettings = "tnum",
+                        ),
+                )
+                Spacer(Modifier.height(18.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Spacer(Modifier.height(16.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    SummaryMetric(
+                        stringResource(Res.string.statistics_plays_label),
+                        state.totalPlays.toString(),
+                        Modifier.weight(1f),
+                    )
+                    SummaryMetric(
+                        stringResource(Res.string.statistics_time),
+                        if (hasTime) timeText else stringResource(Res.string.statistics_no_data),
+                        Modifier.weight(1f),
+                    )
+                }
+                Spacer(Modifier.height(14.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    SummaryMetric(stringResource(Res.string.artists), state.artistCount.toString(), Modifier.weight(1f))
+                    SummaryMetric(stringResource(Res.string.albums), state.albumCount.toString(), Modifier.weight(1f))
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun SummaryCard(
+private fun SummaryMetric(
     label: String,
     value: String,
     modifier: Modifier,
 ) {
-    Card(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.extraSmall,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
-    ) {
-        Column(Modifier.padding(14.dp)) {
-            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(4.dp))
-            Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black)
-        }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            value,
+            style =
+                MaterialTheme.typography.titleLarge.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontFeatureSettings = "tnum",
+                ),
+        )
     }
 }
 
@@ -1005,17 +1037,22 @@ private fun StatisticsCarousel(
     artistLookupGeneration: Int = 0,
 ) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             Text(
                 title,
                 modifier =
                     Modifier.weight(1f).semantics {
                         heading()
                     },
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
             )
-            FilledIconButton(onClick = onOpenDetail, shapes = IconButtonDefaults.shapes()) {
+            FilledTonalIconButton(onClick = onOpenDetail, shapes = IconButtonDefaults.shapes()) {
                 Icon(MetrolistIcons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(Res.string.see_all))
             }
         }
@@ -1069,15 +1106,34 @@ private fun StatisticsCarousel(
                 ) {
                     Box(Modifier.fillMaxWidth().aspectRatio(1f).maskClip(shape)) {
                         AsyncImage(item.thumbnailUrl, Modifier.fillMaxSize())
+                        Box(
+                            Modifier
+                                .align(Alignment.TopStart)
+                                .padding(8.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.92f))
+                                .padding(horizontal = 7.dp, vertical = 3.dp),
+                        ) {
+                            Text(
+                                "#${index + 1}",
+                                style =
+                                    MaterialTheme.typography.labelMedium.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontFeatureSettings = "tnum",
+                                    ),
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
                     }
                     Column(Modifier.carouselCaption(carouselItemDrawInfo)) {
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            item.rankedTitle,
+                            item.title,
                             modifier = Modifier.height(titleHeight),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
                         )
                         Text(
                             item.subtitle,

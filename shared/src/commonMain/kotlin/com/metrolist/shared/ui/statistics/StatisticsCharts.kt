@@ -132,7 +132,9 @@ internal fun ActivityHeatmap(
                 .toDp()
         }
     val monthHeaderHeight = labelHeight + 8.dp
-    val minimumCellSize = 28.dp.coerceAtLeast(labelHeight + 4.dp)
+    val compactGrid = weeks.size <= 3
+    val minimumCellSize = (if (compactGrid) 16.dp else 22.dp).coerceAtLeast(labelHeight + 4.dp)
+    val maximumCellSize = if (compactGrid) minimumCellSize.coerceAtLeast(20.dp) else 30.dp
     val monday = today.minus(today.dayOfWeek.ordinal, DateTimeUnit.DAY)
     val weekdayLabels = (0..6).map { formatter.weekday(monday.plus(it, DateTimeUnit.DAY)) }
     val textMeasurer = rememberTextMeasurer()
@@ -166,7 +168,7 @@ internal fun ActivityHeatmap(
             val fittedCellSize = with(density) { (availableGridWidthPx / weeks.size.coerceAtLeast(1)).toInt().toDp() }
             val cellSizePx =
                 with(density) {
-                    fittedCellSize.coerceIn(minimumCellSize, minimumCellSize.coerceAtLeast(32.dp)).roundToPx()
+                    fittedCellSize.coerceIn(minimumCellSize, maximumCellSize).roundToPx()
                 }.coerceAtLeast(1)
             val cellSize = with(density) { cellSizePx.toDp() }
             val fitsInViewport = weeks.size.toLong() * cellSizePx.toLong() <= availableGridWidthPx.toLong()
@@ -313,9 +315,9 @@ internal fun HourlyActivityChart(hourlyStats: Map<Int, Int>) {
     val counts = remember(hourlyStats) { (0..23).map { hourlyStats[it]?.coerceAtLeast(0) ?: 0 } }
     val ticks = remember(counts) { listeningCountTicks(counts.max()) }
     var selectedHour by remember(hourlyStats) { mutableIntStateOf(counts.indices.maxBy { counts[it] }) }
-    val gridColor = MaterialTheme.colorScheme.outlineVariant
-    val axisColor = MaterialTheme.colorScheme.outline
-    val chartHeight = 144.dp
+    val gridColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+    val axisColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)
+    val chartHeight = 112.dp
     val tickLabelHeight =
         with(LocalDensity.current) {
             MaterialTheme.typography.labelSmall.lineHeight
@@ -476,7 +478,7 @@ private fun HourlyBar(
             if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary,
             MaterialTheme.motionScheme.fastEffectsSpec(),
         )
-    val width = animateFloatAsState(if (selected) 0.7f else 0.55f, MaterialTheme.motionScheme.fastSpatialSpec())
+    val width = animateFloatAsState(if (selected) 0.62f else 0.42f, MaterialTheme.motionScheme.fastSpatialSpec())
     val emptyColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
     Canvas(modifier.chartSelection(description, selected, onSelect)) {
         if (count > 0) {
@@ -484,7 +486,7 @@ private fun HourlyBar(
             val barHeight = size.height * fraction.value.coerceIn(0f, 1f)
             val x = (size.width - barWidth) / 2f
             val y = size.height - barHeight
-            val radius = minOf(3.dp.toPx(), barHeight / 2f)
+            val radius = minOf(2.dp.toPx(), barHeight / 2f)
             drawRoundRect(color.value, Offset(x, y), Size(barWidth, barHeight), CornerRadius(radius))
             drawRect(color.value, Offset(x, y + barHeight / 2f), Size(barWidth, barHeight / 2f))
         } else {
