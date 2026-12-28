@@ -8,6 +8,16 @@
 package com.metrolist.android.ui.menu
 
 import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
+import coil3.compose.AsyncImage
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -104,8 +114,6 @@ import com.metrolist.shared.state.SongLikeState
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.LocalPlayerAppColorScheme
 import com.metrolist.shared.ui.components.PlayerMenuAction
-import com.metrolist.shared.ui.components.PlayerMenuActionGroup
-import com.metrolist.shared.ui.components.PlayerMenuPrimaryActions
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.SleepTimerDialog
 import com.metrolist.shared.ui.components.TempoPitchControls
@@ -114,15 +122,12 @@ import com.metrolist.shared.ui.components.rememberModalSheetState
 import com.metrolist.shared.ui.equalizer.EqualizerDialog
 import com.metrolist.shared.ui.equalizer.MetroEqSheet
 import com.metrolist.shared.ui.icons.MetrolistIcons
-import com.metrolist.shared.ui.menu.ExpressiveMediaMenuHeader
 import com.metrolist.shared.ui.menu.albumNavigationMenuAction
-import com.metrolist.shared.ui.menu.artistLinksText
 import com.metrolist.shared.ui.menu.artistNavigationMenuAction
 import com.metrolist.shared.ui.menu.blockArtistMenuAction
 import com.metrolist.shared.ui.menu.dislikeMenuAction
 import com.metrolist.shared.ui.menu.equalizerMenuAction
 import com.metrolist.shared.ui.menu.rememberDeleteUploadAction
-import com.metrolist.shared.ui.menu.songPrimaryActions
 import com.metrolist.shared.ui.menu.suggestToHostMenuAction
 import com.metrolist.shared.ui.menu.tempoPitchMenuAction
 import com.metrolist.shared.ui.navigation.NavigationBackHandler
@@ -265,6 +270,7 @@ fun PlayerMenu(
     }
 
     val artistAction = artistNavigationMenuAction(currentSong?.artists.orEmpty(), onNavigateToArtist, onDismiss)
+    IosSheetTheme {
     MediaMenuBottomSheet(
         onDismissRequest = onDismiss,
         scrollContent = false,
@@ -314,40 +320,29 @@ fun PlayerMenu(
                                 ),
                         ) {
                             item {
-                                ExpressiveMediaMenuHeader(
-                                    title = songTitle,
-                                    subtitle = artistName,
-                                    thumbnail = thumbnail,
-                                    thumbnailAspectRatio = currentSong?.toSongItem()?.previewAspectRatio ?: 1f,
-                                    subtitleLinks =
-                                        artistLinksText(currentSong?.artists.orEmpty()) {
-                                            onNavigateToArtist(it)
-                                            onDismiss()
-                                        },
-                                )
+                                SheetHeader(songTitle, artistName, thumbnail)
                             }
 
                             if (extraActions.isNotEmpty()) {
-                                item { PlayerMenuActionGroup(actions = extraActions) }
+                                item { IosActionGroup(actions = extraActions) }
                             }
 
                             item {
                                 Card(
                                     modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(28.dp),
+                                    shape = RoundedCornerShape(16.dp),
                                     colors =
                                         CardDefaults.cardColors(
                                             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                                         ),
                                 ) {
                                     Column(
-                                        modifier = Modifier.padding(20.dp),
-                                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                        verticalArrangement = Arrangement.spacedBy(2.dp),
                                     ) {
                                         Text(
                                             text = stringResource(Res.string.volume),
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Bold,
+                                            style = MaterialTheme.typography.labelLarge,
                                         )
 
                                         Row(
@@ -376,9 +371,9 @@ fun PlayerMenu(
                                                 modifier = Modifier.weight(1f),
                                                 colors =
                                                     SliderDefaults.colors(
-                                                        thumbColor = appColorScheme.primary,
-                                                        activeTrackColor = appColorScheme.primary,
-                                                        inactiveTrackColor = appColorScheme.onSurfaceVariant.copy(alpha = 0.3f),
+                                                        thumbColor = MaterialTheme.colorScheme.primary,
+                                                        activeTrackColor = MaterialTheme.colorScheme.primary,
+                                                        inactiveTrackColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
                                                     ),
                                             )
 
@@ -395,27 +390,43 @@ fun PlayerMenu(
                             }
 
                             item {
-                                PlayerMenuPrimaryActions(
-                                    actions =
-                                        songPrimaryActions(
-                                            onDismiss = onDismiss,
-                                            isGuest = isGuest,
-                                            onStartRadio = currentSong?.let { song -> { playerViewModel.startRadio(song.toSongItem()) } },
-                                            onAddToPlaylist = {
+                                IosTiles(
+                                    listOfNotNull(
+                                        currentSong?.takeUnless { isGuest }?.let { song ->
+                                            PlayerMenuAction(
+                                                icon = MetrolistIcons.Outlined.PlayArrow,
+                                                title = "Start radio",
+                                                onClick = {
+                                                    playerViewModel.startRadio(song.toSongItem())
+                                                    onDismiss()
+                                                },
+                                            )
+                                        },
+                                        PlayerMenuAction(
+                                            icon = MetrolistIcons.AutoMirrored.Outlined.QueueMusic,
+                                            title = "Add to playlist",
+                                            onClick = {
                                                 currentSong?.toSongItem()?.let { song ->
                                                     addToPlaylist(listOf(song))
                                                     onDismiss()
                                                 }
                                             },
-                                            onShare = playerViewModel::shareSong,
-                                            onAltShare = { playerViewModel.copySongLink() },
                                         ),
+                                        PlayerMenuAction(
+                                            icon = MetrolistIcons.AutoMirrored.Filled.ArrowForward,
+                                            title = "Share",
+                                            onClick = {
+                                                playerViewModel.shareSong()
+                                                onDismiss()
+                                            },
+                                        ),
+                                    ),
                                 )
                             }
 
                             if (isGuest) {
                                 item {
-                                    PlayerMenuActionGroup(
+                                    IosActionGroup(
                                         actions =
                                             listOf(
                                                 suggestToHostMenuAction(onDismiss) {
@@ -428,11 +439,11 @@ fun PlayerMenu(
                             }
 
                             deleteUploadAction?.let { action ->
-                                item { PlayerMenuActionGroup(actions = listOf(action)) }
+                                item { IosActionGroup(actions = listOf(action)) }
                             }
 
                             item {
-                                PlayerMenuActionGroup(
+                                IosActionGroup(
                                     actions =
                                         buildList {
                                             artistAction?.let(::add)
@@ -454,7 +465,7 @@ fun PlayerMenu(
 
                             if (uiState.isVideoModeActive && !isInListenTogetherRoom) {
                                 item {
-                                    PlayerMenuActionGroup(
+                                    IosActionGroup(
                                         actions =
                                             listOf(
                                                 PlayerMenuAction(
@@ -469,7 +480,7 @@ fun PlayerMenu(
                             }
 
                             item {
-                                PlayerMenuActionGroup(
+                                IosActionGroup(
                                     actions =
                                         buildList {
                                             add(
@@ -561,7 +572,7 @@ fun PlayerMenu(
 
                             if (Settings.shared.listenTogetherEnabled) {
                                 item {
-                                    PlayerMenuActionGroup(
+                                    IosActionGroup(
                                         actions =
                                             listOf(
                                                 PlayerMenuAction(
@@ -578,7 +589,7 @@ fun PlayerMenu(
                             }
 
                             item {
-                                PlayerMenuActionGroup(
+                                IosActionGroup(
                                     actions =
                                         listOfNotNull(
                                             equalizerMenuAction(onOpen = {
@@ -606,6 +617,7 @@ fun PlayerMenu(
                 }
             }
         }
+    }
     }
 }
 
@@ -670,7 +682,7 @@ private fun VideoResolutionPage(
             }
         }
         item {
-            PlayerMenuActionGroup(
+            IosActionGroup(
                 actions =
                     selectableQualities.map { quality ->
                         PlayerMenuAction(
@@ -700,3 +712,159 @@ private fun MusicVideoQuality.displayName(): String =
         MusicVideoQuality.P2160 -> "4K (2160p)"
         else -> stringResource(Res.string.music_video_quality_resolution, name.drop(1))
     }
+
+/** Neutral iOS grouped colours for the sheet: white cards on grey (Light/Sakura), dark grey in Dark. */
+@Composable
+private fun IosSheetTheme(content: @Composable () -> Unit) {
+    val app = LocalPlayerAppColorScheme.current ?: MaterialTheme.colorScheme
+    val sakura = Settings.shared.sakuraThemeEnabled
+    val light = sakura || app.surface.luminance() > 0.5f
+    val background = if (sakura) Color(0xFFF7F2F4) else if (light) Color(0xFFF2F2F7) else Color(0xFF111113)
+    val card = if (light) Color.White else Color(0xFF1C1C1E)
+    val text = if (light) Color(0xFF1C1C1E) else Color.White
+    val secondary = if (light) Color(0xFF6C6C70) else Color(0xFFAEAEB2)
+    val accent = if (sakura) Color(0xFFC2416C) else if (light) Color(0xFF007AFF) else Color.White
+    MaterialTheme(
+        colorScheme =
+            app.copy(
+                primary = accent,
+                onPrimary = if (light) Color.White else Color.Black,
+                surface = background,
+                onSurface = text,
+                onSurfaceVariant = secondary,
+                surfaceContainerLowest = background,
+                surfaceContainerLow = background,
+                surfaceContainer = background,
+                surfaceContainerHigh = card,
+                surfaceContainerHighest = card,
+                outlineVariant = text.copy(alpha = 0.10f),
+            ),
+        typography = MaterialTheme.typography,
+        content = content,
+    )
+}
+
+@Composable
+private fun SheetHeader(
+    title: String,
+    subtitle: String,
+    thumbnail: String?,
+) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        AsyncImage(
+            model = thumbnail,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)),
+        )
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** The three most used actions, side by side. */
+@Composable
+private fun IosTiles(actions: List<PlayerMenuAction>) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        actions.forEach { action ->
+            Column(
+                Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .clickable(onClick = action.onClick)
+                    .padding(vertical = 10.dp, horizontal = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Icon(action.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+                Text(action.title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+/** iOS inset grouped list: one rounded card, hairline dividers inset past the icon. */
+@Composable
+private fun IosActionGroup(actions: List<PlayerMenuAction>) {
+    if (actions.isEmpty()) return
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
+        actions.forEachIndexed { index, action ->
+            if (index > 0) {
+                HorizontalDivider(Modifier.padding(start = 48.dp), thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
+            }
+            Row(
+                Modifier.fillMaxWidth().clickable(onClick = action.onClick).heightIn(min = 46.dp).padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(action.icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
+                Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                    Text(action.title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                    action.description?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Quick actions for the player's three-dot menu. */
+@Composable
+fun rememberQuickPlayerActions(
+    playerViewModel: PlayerViewModel,
+    menuVisible: Boolean,
+    isGuest: Boolean,
+): List<PlayerMenuAction> {
+    val uiState by playerViewModel.uiState.collectAsState()
+    val song = uiState.currentSong?.toSongItem()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val downloadManager: SongDownloadManager = koinInject()
+    val audioCacheManager: AudioCacheManager = koinInject()
+    val requireDownloadNotifications = rememberDownloadPermissionGate()
+    val addToPlaylist = LocalPlaylistAdder.current
+    var isDownloaded by remember(song?.id) { mutableStateOf(false) }
+    LaunchedEffect(song?.id, menuVisible) {
+        if (menuVisible) isDownloaded = song != null && audioCacheManager.isDownloaded(song.id, readSpanProbe = true)
+    }
+    if (song == null) return emptyList()
+
+    return listOfNotNull(
+        PlayerMenuAction(
+            icon = MetrolistIcons.AutoMirrored.Outlined.QueueMusic,
+            title = "Add to playlist",
+            onClick = { addToPlaylist(listOf(song)) },
+        ),
+        PlayerMenuAction(
+            icon = MetrolistIcons.Outlined.PlayArrow,
+            title = "Start radio",
+            onClick = { playerViewModel.startRadio(song) },
+        ).takeUnless { isGuest },
+        PlayerMenuAction(
+            icon = if (isDownloaded) MetrolistIcons.Outlined.OfflinePin else MetrolistIcons.Outlined.Download,
+            title = stringResource(if (isDownloaded) Res.string.remove_download else Res.string.action_download),
+            onClick = {
+                if (isDownloaded) {
+                    scope.launch {
+                        val removed = downloadManager.removeDownload(song)
+                        val message = if (removed) Res.string.removed_download else Res.string.download_not_found
+                        Toast.makeText(context, getString(message), Toast.LENGTH_SHORT).show()
+                        if (removed) isDownloaded = false
+                    }
+                } else {
+                    requireDownloadNotifications {
+                        scope.launch {
+                            val ok = downloadManager.download(song)
+                            val message =
+                                if (ok) getString(Res.string.queued_song, song.title) else getString(Res.string.could_not_queue_download)
+                            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
+            },
+        ),
+    )
+}

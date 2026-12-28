@@ -3260,6 +3260,17 @@ fun PlayerScreen(
             backdrop = glassBackdrop,
             onDismiss = { showTopMenu = false },
             onAllOptions = { showPlayerMenu = true },
+            actions =
+                platform.quickMenuActions(viewModel, showTopMenu) +
+                    listOfNotNull(
+                        currentSong?.artists?.firstNotNullOfOrNull { it.id }?.let { artistId ->
+                            PlayerMenuAction(
+                                icon = MetrolistIcons.AutoMirrored.Filled.ArrowForward,
+                                title = "View artist",
+                                onClick = { onNavigateToArtist(artistId) },
+                            )
+                        },
+                    ),
         )
         SakuraBurstOverlay(sakuraBurst, Modifier.matchParentSize())
         }

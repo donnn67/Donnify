@@ -123,7 +123,7 @@ import com.metrolist.shared.ui.components.PlaylistOrderControls
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.RefreshIndicator
-import com.metrolist.shared.ui.components.ScrollingAddButton
+import com.metrolist.shared.ui.components.GlassAddButton
 import com.metrolist.shared.ui.components.SongListItem
 import com.metrolist.shared.ui.components.SongSelectionControls
 import com.metrolist.shared.ui.components.SongSwipeActions
@@ -397,10 +397,10 @@ internal fun MobileLibrary(
             )
         }
         if (onCreatePlaylist != null) {
-            ScrollingAddButton(
+            GlassAddButton(
                 label = stringResource(Res.string.new_playlist),
                 onClick = onCreatePlaylist,
-                state = rememberScrollingFabState(libraryGridState),
+                expanded = !libraryGridState.canScrollBackward,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = bottomContentPadding).padding(16.dp),
             )
         }

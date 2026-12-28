@@ -49,6 +49,7 @@ import com.metrolist.android.playback.SongDownloadManager
 import com.metrolist.android.ui.component.AdaptiveModalBottomSheet
 import com.metrolist.android.ui.download.rememberDownloadPermissionGate
 import com.metrolist.android.ui.menu.SongMenu
+import com.metrolist.android.ui.menu.rememberQuickPlayerActions
 import com.metrolist.android.ui.screens.PlayerDeviceConnectSheet
 import com.metrolist.android.ui.theme.SystemBarAppearance
 import com.metrolist.android.utils.shareImage
@@ -320,6 +321,12 @@ class AndroidPlayerPlatform(
             onDismiss = onDismiss,
         )
     }
+
+    @Composable
+    override fun quickMenuActions(
+        viewModel: PlayerViewModel,
+        menuVisible: Boolean,
+    ): List<PlayerMenuAction> = rememberQuickPlayerActions(viewModel, menuVisible, isListenTogetherGuest())
 
     @Composable
     override fun lyricsShareAction(viewModel: PlayerViewModel): ((String) -> Unit)? {

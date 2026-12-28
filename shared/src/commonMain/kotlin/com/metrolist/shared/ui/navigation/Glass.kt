@@ -435,11 +435,12 @@ private fun Modifier.playerTopGlassSurface(
     selectedLens: Boolean,
 ): Modifier {
     val light = playerTopGlassIsLight()
+    // Neutral in Light and Sakura: no theme colour, so no pink cast on the glass.
     val tint =
-        when {
-            !light -> Color.Black.copy(alpha = if (selectedLens) 0.20f else 0.38f)
-            Settings.shared.sakuraThemeEnabled -> Color(0xFFFFE6EE).copy(alpha = if (selectedLens) 0.70f else 0.50f)
-            else -> Color.White.copy(alpha = if (selectedLens) 0.70f else 0.48f)
+        if (light) {
+            Color.White.copy(alpha = if (selectedLens) 0.82f else 0.62f)
+        } else {
+            Color.Black.copy(alpha = if (selectedLens) 0.20f else 0.38f)
         }
     return this
         .softShadow(shape, light)
@@ -476,6 +477,8 @@ private fun Modifier.playerTopGlassSurface(
                     ),
                 style = Stroke(width = 1.5.dp.toPx()),
             )
+            // Neutral hairline keeps the white glass readable over pale artwork.
+            if (light) drawOutline(outline = outline, color = Color.Black.copy(alpha = 0.07f), style = Stroke(width = 0.5.dp.toPx()))
         }
 }
 

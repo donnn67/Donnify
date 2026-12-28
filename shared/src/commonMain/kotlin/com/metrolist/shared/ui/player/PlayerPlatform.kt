@@ -90,6 +90,13 @@ interface PlayerPlatform {
         extraActions: List<PlayerMenuAction>,
     )
 
+    /** Quick actions shown in the player's three-dot menu. Empty where a platform has none. */
+    @Composable
+    fun quickMenuActions(
+        viewModel: PlayerViewModel,
+        menuVisible: Boolean,
+    ): List<PlayerMenuAction> = emptyList()
+
     @Composable
     fun SongDetailsSheet(
         viewModel: PlayerViewModel,

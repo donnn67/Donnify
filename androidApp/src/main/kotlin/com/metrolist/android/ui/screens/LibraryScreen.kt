@@ -156,7 +156,7 @@ import com.metrolist.shared.ui.components.LibraryItemContainer
 import com.metrolist.shared.ui.components.PlaylistDeleteConfirmation
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.RefreshIndicator
-import com.metrolist.shared.ui.components.ScrollingAddButton
+import com.metrolist.shared.ui.components.GlassAddButton
 import com.metrolist.shared.ui.components.isLikedAsState
 import com.metrolist.shared.ui.components.rememberScrollingFabState
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -870,11 +870,9 @@ fun LibraryScreen(
             ) { content() }
         }
 
-        ScrollingAddButton(
+        GlassAddButton(
             label = stringResource(Res.string.new_playlist),
             onClick = { showNewPlaylistMenu = true },
-            state = rememberScrollingFabState(activeLibraryGridState),
-            alwaysShowLabel = true,
             modifier =
                 Modifier
                     .align(Alignment.BottomEnd)

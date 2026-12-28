@@ -1,6 +1,11 @@
 package com.metrolist.shared.ui.player
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -52,6 +57,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import com.metrolist.shared.equalizer.EqualizerProfiles
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.components.LocalPlayerAppColorScheme
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -220,6 +226,7 @@ fun SoundShapeScreen(onDismiss: () -> Unit) {
         SoundShapes.apply(custom)
     }
 
+    SoundShapeTheme {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
             Column(
@@ -228,18 +235,18 @@ fun SoundShapeScreen(onDismiss: () -> Unit) {
                 Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(
                         onClick = onDismiss,
-                        modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                        modifier = Modifier.size(40.dp).iosCard(CircleShape),
                     ) {
                         Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.ss_back))
                     }
                     Text(
                         stringResource(Res.string.ux_sound_shape),
                         modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center,
                     )
-                    Spacer(Modifier.size(48.dp))
+                    Spacer(Modifier.size(40.dp))
                 }
 
                 SectionLabel(stringResource(Res.string.ss_choose))
@@ -290,12 +297,11 @@ fun SoundShapeScreen(onDismiss: () -> Unit) {
                 Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     ActionTile("+", stringResource(Res.string.ss_save), Modifier.weight(1f)) { saving = true }
                     ActionTile("–", stringResource(Res.string.ss_all_original), Modifier.weight(1f)) { pick(SoundShapes.original) }
-                    Spacer(Modifier.weight(1f))
                 }
 
                 SectionLabel(stringResource(Res.string.ss_build_own))
                 Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(16.dp),
+                    Modifier.fillMaxWidth().iosCard(RoundedCornerShape(18.dp)).padding(16.dp),
                 ) {
                     ShapeSlider(stringResource(Res.string.ss_speed), "${(shape.speed * 100).roundToInt()}%", shape.speed, 0.5f..2f) { tweak(shape.copy(speed = it)) }
                     ShapeSlider(stringResource(Res.string.ss_pitch), "${(shape.pitch * 100).roundToInt()}%", shape.pitch, 0.5f..1.5f) { tweak(shape.copy(pitch = it)) }
@@ -353,6 +359,40 @@ fun SoundShapeScreen(onDismiss: () -> Unit) {
             dismissButton = { TextButton(onClick = { saving = false }) { Text(stringResource(Res.string.ss_cancel)) } },
         )
     }
+    }
+}
+
+/** iOS palette for the three themes, so the screen no longer inherits the dark player colours. */
+@Composable
+private fun SoundShapeTheme(content: @Composable () -> Unit) {
+    val app = LocalPlayerAppColorScheme.current ?: MaterialTheme.colorScheme
+    val sakura = Settings.shared.sakuraThemeEnabled
+    val light = sakura || app.surface.luminance() > 0.5f
+    val background = if (sakura) Color(0xFFFBF5F7) else if (light) Color(0xFFF2F2F7) else Color.Black
+    val card = if (light) Color.White else Color(0xFF1C1C1E)
+    val text = if (light) Color(0xFF1C1C1E) else Color.White
+    val secondary = if (light) Color(0xFF6C6C70) else Color(0xFFAEAEB2)
+    val accent = if (sakura) Color(0xFFC2416C) else if (light) Color(0xFF007AFF) else Color.White
+    val fill = if (light) Color(0xFFE5E5EA) else Color(0xFF2C2C2E)
+    MaterialTheme(
+        colorScheme =
+            app.copy(
+                primary = accent,
+                onPrimary = if (light) Color.White else Color.Black,
+                secondaryContainer = fill,
+                onSecondaryContainer = text,
+                surface = background,
+                onSurface = text,
+                onSurfaceVariant = secondary,
+                surfaceContainerHigh = card,
+                surfaceContainerHighest = fill,
+                outline = secondary,
+                outlineVariant = text.copy(alpha = 0.08f),
+            ),
+        typography = MaterialTheme.typography,
+    ) {
+        CompositionLocalProvider(LocalContentColor provides text, content = content)
+    }
 }
 
 private fun db(value: Float): String {
@@ -378,21 +418,20 @@ private fun OriginalCard(
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .iosCard(RoundedCornerShape(18.dp), selected)
             .clickable(onClick = onClick)
-            .padding(16.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)),
+            Modifier.size(40.dp).clip(RoundedCornerShape(11.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest),
             contentAlignment = Alignment.Center,
         ) { WaveGlyph(0, MaterialTheme.colorScheme.onSurface, Modifier.size(28.dp)) }
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
             Text(stringResource(Res.string.ss_original), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text(stringResource(Res.string.ss_original_desc), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (selected) Icon(MetrolistIcons.Filled.Check, contentDescription = null)
+        if (selected) Icon(MetrolistIcons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
     }
 }
 
@@ -405,22 +444,17 @@ private fun ShapeTile(
     onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
-    val container = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh
-    val content = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+    val content = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
     Column(
         modifier
-            .clip(RoundedCornerShape(22.dp))
-            .background(container)
+            .iosCard(RoundedCornerShape(16.dp), selected)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(14.dp)
-            .heightIn(min = 112.dp),
-        verticalArrangement = Arrangement.SpaceBetween,
+            .heightIn(min = 88.dp)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(
-            Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(content.copy(alpha = 0.12f)),
-            contentAlignment = Alignment.Center,
-        ) { WaveGlyph(seed, content, Modifier.size(26.dp)) }
-        Text(SoundShapes.label(label), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = content, maxLines = 2)
+        WaveGlyph(seed, content, Modifier.size(24.dp))
+        Text(SoundShapes.label(label), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = content, minLines = 2, maxLines = 2)
     }
 }
 
@@ -431,22 +465,33 @@ private fun ActionTile(
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
-    Column(
+    Row(
         modifier
-            .clip(RoundedCornerShape(22.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .iosCard(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
-            .padding(14.dp)
-            .heightIn(min = 112.dp),
-        verticalArrangement = Arrangement.SpaceBetween,
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(
-            Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
-            contentAlignment = Alignment.Center,
-        ) { Text(symbol, style = MaterialTheme.typography.titleLarge) }
-        Text(label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text(symbol, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+        Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 2)
     }
 }
+
+/** Clean card with a hairline rim; the rim turns into the accent colour when selected. */
+@Composable
+private fun Modifier.iosCard(
+    shape: Shape,
+    selected: Boolean = false,
+): Modifier =
+    clip(shape)
+        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+        .border(
+            if (selected) 1.5.dp else 0.5.dp,
+            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+            shape,
+        )
 
 @Composable
 private fun ShapeSlider(
