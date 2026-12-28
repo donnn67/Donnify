@@ -3,14 +3,12 @@ package com.metrolist.shared.ui.player
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExperimentalAnimationApi
-import androidx.compose.animation.core.FastOutLinearInEasing
-import androidx.compose.animation.core.animateDp
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -40,12 +38,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.metrolist.shared.ui.components.PlayerMenuAction
@@ -62,6 +67,8 @@ import com.metrolist.shared.generated.resources.ux_more_options
 import org.jetbrains.compose.resources.stringResource
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.playback.LocalPlaybackController
+import kotlin.math.PI
+import kotlin.math.sin
 
 /** Three-dot button for the top-right corner of the player. */
 @Suppress("UNUSED_PARAMETER") // colours are kept so existing callers still compile
@@ -79,8 +86,64 @@ internal fun PlayerTopMenuButton(
     }
 }
 
-/** Where the three-dot button sits relative to the menu: its top-right corner. */
-private val MenuOrigin = TransformOrigin(0.93f, 0f)
+// Centre of the three-dot button, measured from the card's top-right corner. Tune if the button moves.
+private val AnchorFromRight = 18.dp
+private val AnchorAbove = 26.dp
+private val MenuCorner = 22.dp
+
+private val GenieOpenEasing = CubicBezierEasing(0.3f, 0.65f, 0.3f, 1.14f) // ends with a small overshoot
+
+/** Smoothstep of [x] between [from] and [to], clamped to 0..1. */
+private fun ramp(x: Float, from: Float, to: Float): Float {
+    val f = ((x - from) / (to - from)).coerceIn(0f, 1f)
+    return f * f * (3f - 2f * f)
+}
+
+private fun mix(a: Float, b: Float, f: Float) = a + (b - a) * f
+
+/**
+ * Funnel-shaped mask. [t] = 0 is the whole card, 1 is fully sucked in. The edge nearest the button
+ * narrows first and the far edge follows, which bends both sides into S-curves.
+ */
+private data class GenieShape(private val t: Float) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val w = size.width
+        val h = size.height
+        val anchorX = w - with(density) { AnchorFromRight.toPx() }
+        val neckHalf = with(density) { 8.dp.toPx() }
+        val neck = ramp(t, 0f, 0.55f)
+        val tail = ramp(t, 0.25f, 1f)
+
+        val topLeft = mix(0f, anchorX - neckHalf, neck)
+        val topRight = mix(w, anchorX + neckHalf, neck)
+        val bottomLeft = mix(0f, anchorX - neckHalf, tail)
+        val bottomRight = mix(w, anchorX + neckHalf, tail)
+        // The bottom-left corner lifts towards the button halfway through.
+        val bottomLeftY = h * (1f - 0.3f * sin(PI.toFloat() * t))
+
+        val radius = with(density) { MenuCorner.toPx() }
+        val top = minOf(radius, (topRight - topLeft) / 2f, h / 4f)
+        val bottom = minOf(radius, (bottomRight - bottomLeft) / 2f, h / 4f)
+
+        val path =
+            Path().apply {
+                moveTo(topLeft + top, 0f)
+                lineTo(topRight - top, 0f)
+                quadraticTo(topRight, 0f, topRight, top)
+                cubicTo(topRight, h * 0.5f, bottomRight, h * 0.5f, bottomRight, h - bottom)
+                quadraticTo(bottomRight, h, bottomRight - bottom, h)
+                quadraticTo(
+                    (bottomLeft + bottomRight) / 2f, mix(h, bottomLeftY, 0.25f),
+                    bottomLeft + bottom, bottomLeftY,
+                )
+                quadraticTo(bottomLeft, bottomLeftY, bottomLeft, bottomLeftY - bottom)
+                cubicTo(bottomLeft, h * 0.45f, topLeft, h * 0.45f, topLeft, top)
+                quadraticTo(topLeft, 0f, topLeft + top, 0f)
+                close()
+            }
+        return Outline.Generic(path)
+    }
+}
 
 /**
  * Glass menu drawn inside the player's own composition. Because it is not a separate popup window it can
@@ -119,24 +182,44 @@ internal fun PlayerGlassMenuHost(
                     .align(Alignment.TopEnd)
                     .statusBarsPadding()
                     .padding(top = 52.dp, end = 12.dp),
-            // Springy pull out of the three-dot button, then a quick suck back into it.
-            enter =
-                scaleIn(spring(dampingRatio = 0.62f, stiffness = 420f), initialScale = 0.18f, transformOrigin = MenuOrigin) +
-                    fadeIn(tween(140)),
-            exit =
-                scaleOut(tween(220, easing = FastOutLinearInEasing), targetScale = 0.12f, transformOrigin = MenuOrigin) +
-                    fadeOut(tween(180, delayMillis = 40)),
+            // The genie motion lives in [progress]; the fades only hide the last speck at the button.
+            enter = fadeIn(tween(80)),
+            exit = fadeOut(tween(80, delayMillis = 240)),
         ) {
-            val corner by transition.animateDp(
-                transitionSpec = { spring(dampingRatio = 0.8f, stiffness = 380f) },
-                label = "menuCorner",
-            ) { if (it == EnterExitState.Visible) 22.dp else 48.dp }
+            val progress by transition.animateFloat(
+                transitionSpec = {
+                    if (targetState == EnterExitState.Visible) {
+                        tween(360, easing = GenieOpenEasing)
+                    } else {
+                        tween(320, easing = FastOutSlowInEasing)
+                    }
+                },
+                label = "menuGenie",
+            ) { if (it == EnterExitState.Visible) 1f else 0f }
 
             CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
                 Column(
                     Modifier
                         .width(232.dp)
-                        .glassPanel(RoundedCornerShape(corner))
+                        // Read inside the layer block, so frames redraw without recomposing the menu.
+                        .graphicsLayer {
+                            val p = progress
+                            val t = (1f - p).coerceIn(0f, 1f)
+                            val overshoot = (p - 1f).coerceAtLeast(0f)
+                            transformOrigin =
+                                TransformOrigin(
+                                    (size.width - AnchorFromRight.toPx()) / size.width,
+                                    -AnchorAbove.toPx() / size.height.coerceAtLeast(1f),
+                                )
+                            // Width collapses before height, so the card stretches as it is pulled in.
+                            scaleX = mix(0.05f, 1f, ramp(p, 0f, 1f)) + overshoot * 0.6f
+                            scaleY = mix(0.03f, 1f, ramp(p, 0f, 0.8f)) + overshoot
+                            rotationZ = -5f * sin(PI.toFloat() * t)
+                            // No clip at rest, so the glass keeps its normal edges.
+                            clip = t > 0.001f
+                            shape = GenieShape(t)
+                        }
+                        .glassPanel(RoundedCornerShape(MenuCorner))
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
