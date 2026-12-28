@@ -102,12 +102,12 @@ enum class SettingsHostChoice {
 data class SettingsHostAction(
     val id: String,
     val title: String,
-    val previewFontFamily: FontFamily? = null,
     val description: String? = null,
     val valueLabel: String? = null,
     val confirmationMessage: String? = null,
     val enabled: Boolean = true,
     val onClick: () -> Unit,
+    val previewFontFamily: FontFamily? = null,
 )
 
 data class SharedSettingsHost(
@@ -179,7 +179,6 @@ data class SettingsHomeSection(
 data class SettingsItemRegistration(
     val id: String,
     val title: String,
-    val previewFontFamily: FontFamily? = null,
     val description: String? = null,
     val control: SettingsControl,
     val enabled: Boolean = true,
@@ -206,6 +205,7 @@ data class SettingsItemRegistration(
     val onSliderChanged: ((Float) -> Unit)? = null,
     val onTextChanged: ((String) -> Unit)? = null,
     val customContent: (@Composable (onSettingValueChanged: () -> Unit) -> Unit)? = null,
+    val previewFontFamily: FontFamily? = null,
 )
 
 data class SettingsGroupRegistration(

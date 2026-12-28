@@ -28,7 +28,14 @@ actual fun rememberIosFontActions(
 actual fun rememberIosLogExportAction(
     title: String,
     description: String,
-): SettingsHostAction = SettingsHostAction("iosExportLogs", title, description, enabled = false, onClick = {})
+): SettingsHostAction =
+    SettingsHostAction(
+        id = "iosExportLogs",
+        title = title,
+        description = description,
+        enabled = false,
+        onClick = {},
+    )
 
 @Suppress("UNUSED_PARAMETER")
 actual fun applyIosAppLanguage(language: String) = Unit
