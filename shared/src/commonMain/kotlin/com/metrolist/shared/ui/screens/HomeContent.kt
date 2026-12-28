@@ -1591,4 +1591,4 @@ private fun homeSpotlightSubtitle(item: YTItem): String? =
         is BrowseItem -> {
             item.subtitle
         }
-    }.takeIf(String::isNotBlank)
+    }?.takeIf { it.isNotBlank() }
