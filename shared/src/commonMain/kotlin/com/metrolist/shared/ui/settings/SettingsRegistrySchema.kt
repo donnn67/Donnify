@@ -271,7 +271,8 @@ class SettingsPageRegistryBuilder internal constructor() {
     ) {
         val builder = SettingsGroupRegistryBuilder(id, title, description, enabled, footer)
         builder.content()
-        groups += builder.build()
+        val group = builder.build()
+        if (group.items.isNotEmpty()) groups += group
     }
 
     fun groups(registrations: List<SettingsGroupRegistration>) {

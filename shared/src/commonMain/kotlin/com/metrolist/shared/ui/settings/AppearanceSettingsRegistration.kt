@@ -98,21 +98,23 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
             ) {
                 ThemePreviewCard()
             }
-            choice(
-                id = "themeMode",
-                title = stringResource(Res.string.theme_mode),
-                valueLabel = themeChoices.first { it.id == selectedThemeMode.name }.label,
-                choices = themeChoices,
-                selectedChoiceId = selectedThemeMode.name,
-            ) { id ->
-                settings.themeMode = ThemeMode.valueOf(id)
+            if (!settings.sakuraThemeEnabled) {
+                choice(
+                    id = "themeMode",
+                    title = stringResource(Res.string.theme_mode),
+                    valueLabel = themeChoices.first { it.id == selectedThemeMode.name }.label,
+                    choices = themeChoices,
+                    selectedChoiceId = selectedThemeMode.name,
+                ) { id ->
+                    settings.themeMode = ThemeMode.valueOf(id)
+                }
+                switch(
+                    id = "neutralTheme",
+                    title = stringResource(Res.string.neutral_theme),
+                    description = stringResource(Res.string.neutral_theme_description),
+                    checked = settings.themeNeutral,
+                ) { settings.themeNeutral = it }
             }
-            switch(
-                id = "neutralTheme",
-                title = stringResource(Res.string.neutral_theme),
-                description = stringResource(Res.string.neutral_theme_description),
-                checked = settings.themeNeutral,
-            ) { settings.themeNeutral = it }
         }
         group("themeColors", stringResource(Res.string.theme_group_colors)) {
             if (host.platform == SettingsPlatform.DESKTOP) {
@@ -179,25 +181,27 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
             if (settings.sakuraThemeEnabled) {
                 switch(
                     id = "sakuraPetals",
-                    title = "Kelopak sakura",
+                    title = stringResource(Res.string.sakura_petals),
                     description = stringResource(Res.string.sakura_petals_description),
                     checked = settings.sakuraPetalsEnabled,
                 ) { settings.sakuraPetalsEnabled = it }
             }
-            val glowChoices =
-                listOf(
-                    SettingsChoice("0", stringResource(Res.string.theme_glow_off)),
-                    SettingsChoice("1", stringResource(Res.string.theme_glow_light)),
-                    SettingsChoice("2", stringResource(Res.string.theme_glow_full)),
-                )
-            choice(
-                id = "themeGlow",
-                title = stringResource(Res.string.theme_glow),
-                description = stringResource(Res.string.theme_glow_description),
-                valueLabel = (glowChoices.firstOrNull { it.id == settings.themeGlowLevel.toString() } ?: glowChoices.first()).label,
-                choices = glowChoices,
-                selectedChoiceId = settings.themeGlowLevel.toString(),
-            ) { settings.themeGlowLevel = it.toIntOrNull() ?: 0 }
+            if (!settings.sakuraThemeEnabled) {
+                val glowChoices =
+                    listOf(
+                        SettingsChoice("0", stringResource(Res.string.theme_glow_off)),
+                        SettingsChoice("1", stringResource(Res.string.theme_glow_light)),
+                        SettingsChoice("2", stringResource(Res.string.theme_glow_full)),
+                    )
+                choice(
+                    id = "themeGlow",
+                    title = stringResource(Res.string.theme_glow),
+                    description = stringResource(Res.string.theme_glow_description),
+                    valueLabel = (glowChoices.firstOrNull { it.id == settings.themeGlowLevel.toString() } ?: glowChoices.first()).label,
+                    choices = glowChoices,
+                    selectedChoiceId = settings.themeGlowLevel.toString(),
+                ) { settings.themeGlowLevel = it.toIntOrNull() ?: 0 }
+            }
         }
         group("themeStyle", stringResource(Res.string.theme_group_style)) {
             if (SettingsPageId.FONTS in host.availablePages) {

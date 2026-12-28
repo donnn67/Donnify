@@ -6427,7 +6427,8 @@
     <string name="ux_preset_reset">Reset to default</string>
     <string name="ux_preset_reset_desc">Restore the original Donnify glass effect</string>
     <string name="sakura_theme_description">Soft blush pink light theme. Overrides dark mode and artwork colors.</string>
-    <string name="sakura_petals_description">Falling pixel sakura petals animation.</string>
+    <string name="sakura_petals">Sakura petals</string>
+    <string name="sakura_petals_description">Falling pixel sakura petals</string>
     <string name="ambient_close">Close</string>
     <string name="ambient_show_clock">Show clock</string>
     <string name="ambient_show_progress">Show progress bar</string>
