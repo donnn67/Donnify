@@ -71,9 +71,17 @@ fun PlayerGroupToggleButton(
                 containerColor = if (com.metrolist.shared.settings.Settings.shared.cleanPlayer) androidx.compose.ui.graphics.Color.Transparent else playerInactiveControlContainerColor(),
                 contentColor = playerControlContentColor(),
                 checkedContainerColor =
-                    if (usesAdaptiveMonochromePlayerControls()) playerAccentContainerColor() else MaterialTheme.colorScheme.secondary,
+                    if (LocalPlayerUnifiedWhiteControls.current || usesAdaptiveMonochromePlayerControls()) {
+                        playerAccentContainerColor()
+                    } else {
+                        MaterialTheme.colorScheme.secondary
+                    },
                 checkedContentColor =
-                    if (usesAdaptiveMonochromePlayerControls()) playerOnAccentContentColor() else MaterialTheme.colorScheme.onSecondary,
+                    if (LocalPlayerUnifiedWhiteControls.current || usesAdaptiveMonochromePlayerControls()) {
+                        playerOnAccentContentColor()
+                    } else {
+                        MaterialTheme.colorScheme.onSecondary
+                    },
             ),
         contentPadding = contentPadding,
         interactionSource = interactionSource,

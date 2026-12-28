@@ -2,7 +2,6 @@
 
 package com.metrolist.shared.ui.components
 
-import com.metrolist.shared.ui.theme.SakuraText
 import com.metrolist.shared.ui.theme.sakuraAnchor
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -42,7 +41,6 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RippleDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -59,7 +57,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Size
@@ -133,8 +130,12 @@ data class PlayerControlAction(
     val trailingText: String? = null,
 )
 
+/** Full-player override: every control uses white content over a soft dark scrim in every theme. */
+internal val LocalPlayerUnifiedWhiteControls = staticCompositionLocalOf { false }
+
 @Composable
 internal fun playerInactiveControlContainerColor(): Color {
+    if (LocalPlayerUnifiedWhiteControls.current) return Color.Black.copy(alpha = 0.26f)
     if (usesAdaptiveMonochromePlayerControls()) return adaptivePlayerControlContainerColor()
     if (usesSolidMonochromePlayerControls()) {
         return if (LocalPlayerDarkBackdrop.current) {
@@ -185,11 +186,19 @@ internal fun adaptivePlayerControlContentColor(): Color = if (adaptiveBackdropIs
 /** Filled accent buttons (play, checked toggles): white on a dark backdrop, black on a light one. */
 @Composable
 internal fun playerAccentContainerColor(): Color =
-    if (usesAdaptiveMonochromePlayerControls()) adaptivePlayerControlContentColor() else MaterialTheme.colorScheme.primary
+    if (LocalPlayerUnifiedWhiteControls.current) {
+        Color.White.copy(alpha = 0.20f)
+    } else if (usesAdaptiveMonochromePlayerControls()) {
+        adaptivePlayerControlContentColor()
+    } else {
+        MaterialTheme.colorScheme.primary
+    }
 
 @Composable
 internal fun playerOnAccentContentColor(): Color =
-    if (usesAdaptiveMonochromePlayerControls()) {
+    if (LocalPlayerUnifiedWhiteControls.current) {
+        Color.White
+    } else if (usesAdaptiveMonochromePlayerControls()) {
         if (adaptiveBackdropIsDark()) Color.Black else Color.White
     } else {
         MaterialTheme.colorScheme.onPrimary
@@ -198,12 +207,24 @@ internal fun playerOnAccentContentColor(): Color =
 /** Icon colour of tonal player buttons. */
 @Composable
 internal fun playerControlContentColor(): Color =
-    if (Settings.shared.sakuraThemeEnabled) SakuraText else if (usesAdaptiveMonochromePlayerControls()) adaptivePlayerControlContentColor() else MaterialTheme.colorScheme.onSecondaryContainer
+    if (LocalPlayerUnifiedWhiteControls.current) {
+        Color.White
+    } else if (usesAdaptiveMonochromePlayerControls()) {
+        adaptivePlayerControlContentColor()
+    } else {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    }
 
 /** Colour of icons that sit on the backdrop without a container of their own. */
 @Composable
 internal fun playerAccentContentColor(): Color =
-    if (Settings.shared.sakuraThemeEnabled) SakuraText else if (usesAdaptiveMonochromePlayerControls()) adaptivePlayerControlContentColor() else MaterialTheme.colorScheme.primary
+    if (LocalPlayerUnifiedWhiteControls.current) {
+        Color.White
+    } else if (usesAdaptiveMonochromePlayerControls()) {
+        adaptivePlayerControlContentColor()
+    } else {
+        MaterialTheme.colorScheme.primary
+    }
 
 /**
  * Container color the classic player shares between its audio/video switcher and the cast, collapse and other
@@ -213,6 +234,10 @@ internal fun playerAccentContentColor(): Color =
 @Composable
 internal fun classicPlayerControlContainerColor(): Color =
     when {
+        LocalPlayerUnifiedWhiteControls.current -> {
+            Color.Black.copy(alpha = 0.26f)
+        }
+
         Settings.shared.sakuraThemeEnabled -> {
             Color.White.copy(alpha = 0.72f)
         }
@@ -245,8 +270,8 @@ internal fun classicPlayerControlContainerColor(): Color =
 /** Content color paired with [classicPlayerControlContainerColor]. */
 @Composable
 internal fun classicPlayerControlContentColor(): Color =
-    if (Settings.shared.sakuraThemeEnabled) {
-        SakuraText
+    if (LocalPlayerUnifiedWhiteControls.current) {
+        Color.White
     } else if (usesAdaptiveMonochromePlayerControls()) {
         adaptivePlayerControlContentColor()
     } else if (Settings.shared.monochromePlayerControls) {
@@ -844,10 +869,9 @@ fun PlayerLikeShareButtons(
                 customItem(
                     buttonGroupContent = {
                         val shareShape = ButtonGroupDefaults.connectedLeadingButtonShape
-                        Surface(
-                            shape = shareShape,
-                            color = playerInactiveControlContainerColor(),
-                            contentColor = playerControlContentColor(),
+                        val shareContentColor = playerControlContentColor()
+                        Box(
+                            contentAlignment = Alignment.Center,
                             modifier =
                                 Modifier
                                     .size(width = buttonWidth, height = groupHeight)
@@ -858,8 +882,7 @@ fun PlayerLikeShareButtons(
                                                 isShiftPressed = event.keyboardModifiers.isShiftPressed
                                             }
                                         }
-                                    }.clip(shareShape)
-                                    .combinedClickable(
+                                    }.combinedClickable(
                                         hapticFeedbackEnabled = false,
                                         interactionSource = shareInteractionSource,
                                         indication = ripple(),
@@ -877,16 +900,12 @@ fun PlayerLikeShareButtons(
                                         }
                                     },
                         ) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier.fillMaxSize(),
-                            ) {
-                                Icon(
-                                    if (isCopied) MetrolistIcons.Default.Check else MetrolistIcons.Outlined.Share,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(iconSize),
-                                )
-                            }
+                            Icon(
+                                if (isCopied) MetrolistIcons.Default.Check else MetrolistIcons.Outlined.Share,
+                                contentDescription = null,
+                                tint = shareContentColor,
+                                modifier = Modifier.size(iconSize),
+                            )
                         }
                     },
                     menuContent = { menuState ->

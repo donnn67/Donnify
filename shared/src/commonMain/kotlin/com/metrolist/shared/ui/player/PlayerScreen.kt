@@ -100,6 +100,7 @@ import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import com.metrolist.shared.ui.glass.glassSource
+import com.metrolist.shared.ui.glass.playerTopContentColor
 import com.metrolist.shared.ui.glass.playerTopGlass
 import com.metrolist.shared.ui.glass.rememberGlassBackdrop
 import androidx.compose.runtime.DisposableEffect
@@ -258,6 +259,7 @@ import com.metrolist.shared.ui.components.lyrics.LyricsContrastScrim
 import com.metrolist.shared.ui.components.lyrics.LyricsOffsetEditor
 import com.metrolist.shared.ui.components.nextArtworkUrl
 import com.metrolist.shared.ui.components.playbackMarquee
+import com.metrolist.shared.ui.components.LocalPlayerUnifiedWhiteControls
 import com.metrolist.shared.ui.components.playerAccentContainerColor
 import com.metrolist.shared.ui.components.playerAccentContentColor
 import com.metrolist.shared.ui.components.playerControlBlend
@@ -877,6 +879,7 @@ fun PlayerScreen(
     val displaysPlayingSong = currentSong?.id == uiState.currentSong?.id
     val toggleDisplayedLike = { if (displaysPlayingSong) viewModel.toggleLike() }
     val sakuraLock = false
+    val unifiedFullPlayerColors = !bottomSheetState.isCollapsed && !bottomSheetState.isDismissed && !isFullscreen
     val sakuraBurst = remember { SakuraBurstState() }
     val sakuraLikeAnchor = remember { SakuraAnchor() }
     var sakuraRoot by remember { mutableStateOf<LayoutCoordinates?>(null) }
@@ -1239,6 +1242,7 @@ fun PlayerScreen(
                 playerLayoutMode(windowSize.width.toDp(), windowSize.height.toDp(), useTwoPanesOnLargePortrait = true)
             } == PlayerLayoutMode.LANDSCAPE
     PlayerControlColors(
+        LocalPlayerUnifiedWhiteControls provides unifiedFullPlayerColors,
         LocalPlayerAppColorScheme provides playerAppColorScheme,
         LocalPlayerAdaptiveBackdrop provides usesAdaptiveControls,
         LocalPlayerBackdropIsDark provides backdropIsDark,
@@ -1248,7 +1252,9 @@ fun PlayerScreen(
         colorScheme = playerColorScheme,
     ) {
         val (sideButtonContainerColor, sideButtonContentColor) =
-            if (usesAdaptiveMonochromePlayerControls()) {
+            if (unifiedFullPlayerColors) {
+                Pair(Color.Black.copy(alpha = 0.26f), Color.White)
+            } else if (usesAdaptiveMonochromePlayerControls()) {
                 Pair(adaptivePlayerControlContainerColor(), adaptivePlayerControlContentColor())
             } else if (isCanvasBackdropVisible) {
                 Pair(Color.Black.copy(alpha = 0.2f), Color.White)
@@ -1287,7 +1293,9 @@ fun PlayerScreen(
                 }
             val textBackgroundColor by animateColorAsState(
                 targetValue =
-                    if (sakuraLock) {
+                    if (unifiedFullPlayerColors) {
+                        Color.White
+                    } else if (sakuraLock) {
                         SakuraText
                     } else if (
                         isCanvasBackdropVisible ||
@@ -1530,7 +1538,12 @@ fun PlayerScreen(
                         staticFullscreenArtwork && !useLandscapeLayout && it.first == currentSong.displayThumbnail
                     }?.second
             val metadataColor by animateColorAsState(
-                targetValue = currentArtworkContrast?.textColor?.takeUnless { sakuraLock } ?: textBackgroundColor,
+                targetValue =
+                    if (unifiedFullPlayerColors) {
+                        Color.White
+                    } else {
+                        currentArtworkContrast?.textColor?.takeUnless { sakuraLock } ?: textBackgroundColor
+                    },
                 animationSpec = if (!playerContentState.isActive) snap() else spring(),
                 label = "MetadataColor",
             )
@@ -1539,12 +1552,17 @@ fun PlayerScreen(
                 snapshotFlow { metadataColor.luminance() >= 0.5f }.collect { backdropIsDark.value = it }
             }
             val favoriteColor by animateColorAsState(
-                targetValue = currentArtworkContrast?.favoriteColor?.takeUnless { sakuraLock } ?: textBackgroundColor,
+                targetValue =
+                    if (unifiedFullPlayerColors) {
+                        Color.White
+                    } else {
+                        currentArtworkContrast?.favoriteColor?.takeUnless { sakuraLock } ?: textBackgroundColor
+                    },
                 animationSpec = if (!playerContentState.isActive) snap() else spring(),
                 label = "FavoriteColor",
             )
             val favoriteScrimColor by animateColorAsState(
-                targetValue = currentArtworkContrast?.favoriteScrimColor ?: Color.Transparent,
+                targetValue = if (unifiedFullPlayerColors) Color.Transparent else currentArtworkContrast?.favoriteScrimColor ?: Color.Transparent,
                 animationSpec = if (!playerContentState.isActive) snap() else spring(),
                 label = "FavoriteScrimColor",
             )
@@ -1764,6 +1782,22 @@ fun PlayerScreen(
                                 }
                             }
                         }
+                    }
+
+                    if (unifiedFullPlayerColors) {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .fillMaxSize()
+                                    .background(
+                                        Brush.verticalGradient(
+                                            0f to Color.Transparent,
+                                            0.45f to Color.Transparent,
+                                            0.70f to Color.Black.copy(alpha = 0.28f),
+                                            1f to Color.Black.copy(alpha = 0.62f),
+                                        ),
+                                    ),
+                        )
                     }
 
                     SharedTransitionLayout(
@@ -2102,7 +2136,7 @@ fun PlayerScreen(
                                                         colors =
                                                             IconButtonDefaults.filledIconButtonColors(
                                                                 containerColor = Color.Transparent,
-                                                                contentColor = if (sakuraLock) SakuraText else Color.White,
+                                                                contentColor = playerTopContentColor(),
                                                             ),
                                                         modifier =
                                                             Modifier
@@ -2134,7 +2168,7 @@ fun PlayerScreen(
                                                                 colors =
                                                                     IconButtonDefaults.filledIconButtonColors(
                                                                         containerColor = Color.Transparent,
-                                                                        contentColor = if (sakuraLock) SakuraText else Color.White,
+                                                                        contentColor = playerTopContentColor(),
                                                                     ),
                                                                 modifier = Modifier.size(36.dp).playerTopGlass(CircleShape),
                                                             ) {
@@ -2153,7 +2187,7 @@ fun PlayerScreen(
                                                         if (!isTv) {
                                                             PlayerTopMenuButton(
                                                                 containerColor = topActionContainerColor,
-                                                                contentColor = topActionContentColor,
+                                                                contentColor = playerTopContentColor(),
                                                                 onClick = { showTopMenu = true },
                                                             )
                                                         }
@@ -2562,19 +2596,23 @@ fun PlayerScreen(
                                                                 MaterialTheme.typography.titleMedium
                                                             },
                                                         color =
-                                                            metadataColor.copy(
-                                                                alpha =
-                                                                    if ((currentArtworkContrast != null) ||
-                                                                        (
-                                                                            playerBackground == PlayerBackgroundStyle.LIQUID &&
-                                                                                MaterialTheme.colorScheme.surface.luminance() >= 0.5f
-                                                                        )
-                                                                    ) {
-                                                                        1f
-                                                                    } else {
-                                                                        0.7f
-                                                                    },
-                                                            ),
+                                                            if (unifiedFullPlayerColors) {
+                                                                metadataColor
+                                                            } else {
+                                                                metadataColor.copy(
+                                                                    alpha =
+                                                                        if ((currentArtworkContrast != null) ||
+                                                                            (
+                                                                                playerBackground == PlayerBackgroundStyle.LIQUID &&
+                                                                                    MaterialTheme.colorScheme.surface.luminance() >= 0.5f
+                                                                            )
+                                                                        ) {
+                                                                            1f
+                                                                        } else {
+                                                                            0.7f
+                                                                        },
+                                                                )
+                                                            },
                                                         modifier =
                                                             Modifier
                                                                 .then(
@@ -2690,8 +2728,12 @@ fun PlayerScreen(
                                             isCasting = castState.isConnected,
                                             songId = currentSong?.id,
                                             progressColor =
-                                                metadataColor.takeIf {
-                                                    currentArtworkContrast != null && playerType == PlayerType.MODERN
+                                                if (unifiedFullPlayerColors) {
+                                                    metadataColor
+                                                } else {
+                                                    metadataColor.takeIf {
+                                                        currentArtworkContrast != null && playerType == PlayerType.MODERN
+                                                    }
                                                 },
                                             isLive = uiState.isLive || playbackResource?.isLive == true,
                                         )
@@ -2845,6 +2887,18 @@ fun PlayerScreen(
                                                         showLabels = true,
                                                         sideButtonContainerColor = sideButtonContainerColor,
                                                         sideButtonContentColor = sideButtonContentColor,
+                                                        centerButtonContainerColor =
+                                                            if (unifiedFullPlayerColors) {
+                                                                playerAccentContainerColor()
+                                                            } else {
+                                                                MaterialTheme.colorScheme.primary
+                                                            },
+                                                        centerButtonContentColor =
+                                                            if (unifiedFullPlayerColors) {
+                                                                playerOnAccentContentColor()
+                                                            } else {
+                                                                MaterialTheme.colorScheme.onPrimary
+                                                            },
                                                         useRoundedRect = Settings.shared.useRoundedRectPlayButton,
                                                         modifier = Modifier.fillMaxWidth(),
                                                         buttonHeight = primaryControlSize,

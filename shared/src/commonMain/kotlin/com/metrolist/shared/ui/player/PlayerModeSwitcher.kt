@@ -28,7 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -38,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.ux_audio
 import com.metrolist.shared.generated.resources.video
+import com.metrolist.shared.ui.glass.playerTopContentColor
 import com.metrolist.shared.ui.glass.playerTopGlass
 import com.metrolist.shared.ui.glass.playerTopLens
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -143,7 +143,8 @@ private fun SwitcherItem(
     onClick: () -> Unit,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
 ) {
-    val color = if (selected) Color.White else Color.White.copy(alpha = 0.72f)
+    val baseColor = playerTopContentColor()
+    val color = if (selected) baseColor else baseColor.copy(alpha = 0.72f)
     Row(
         Modifier
             .width(SwitcherItemWidth)

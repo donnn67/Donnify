@@ -1,5 +1,6 @@
 package com.metrolist.shared.ui.glass
 
+import com.metrolist.shared.ui.components.LocalPlayerAppColorScheme
 import com.metrolist.shared.ui.utils.PowerSaver
 import com.metrolist.shared.settings.Settings
 import androidx.compose.material3.MaterialTheme
@@ -413,48 +414,111 @@ fun ColorScheme.iosGlassDark(): ColorScheme =
         surfaceTint = Color.White,
     )
 
-/**
- * Frosted look for small round buttons that sit on top of artwork (player top bar).
- * It does not sample a backdrop, so it works anywhere: a dark translucent fill keeps the white icons
- * readable on bright covers, with a soft light gradient and a bright rim so it still reads as glass.
- */
-fun Modifier.playerTopGlass(shape: Shape): Modifier =
-    if (false) {
-        clip(shape)
-            .background(Color.White.copy(alpha = 0.78f), shape)
-            .border(1.dp, Color(0xFFD9789B).copy(alpha = 0.30f), shape)
-    } else clip(shape)
-        .background(Color.Black.copy(alpha = 0.52f), shape)
-        .background(
-            Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.18f), Color.White.copy(alpha = 0.04f))),
-            shape,
-        ).border(
-            1.dp,
-            Brush.linearGradient(
-                listOf(Color.White.copy(alpha = 0.60f), Color.White.copy(alpha = 0.08f), Color.White.copy(alpha = 0.34f)),
-            ),
-            shape,
-        )
+/** Light and Sakura player top glass use a bright frosted surface with dark content. */
+@Composable
+private fun playerTopGlassIsLight(): Boolean {
+    val appColorScheme = LocalPlayerAppColorScheme.current ?: MaterialTheme.colorScheme
+    return Settings.shared.sakuraThemeEnabled || appColorScheme.surface.luminance() > 0.5f
+}
 
-/**
- * Selected-item bubble for the player's Audio / Video pill. [glassLens] samples the main screen
- * backdrop, which is not what sits behind the player, so the bubble looked see-through there. This one
- * is a solid light fill with the same specular rim and works over any cover or video.
- */
-fun Modifier.playerTopLens(shape: Shape): Modifier =
-    if (false) {
-        clip(shape)
-            .background(Color.White.copy(alpha = 0.95f), shape)
-            .border(1.dp, Color(0xFFD9789B).copy(alpha = 0.30f), shape)
-    } else clip(shape)
-        .background(Color.White.copy(alpha = 0.30f), shape)
-        .background(
-            Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.26f), Color.Transparent, Color.White.copy(alpha = 0.08f))),
-            shape,
-        ).border(
-            1.5.dp,
-            Brush.linearGradient(
-                listOf(Color.White.copy(alpha = 0.90f), Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.55f)),
-            ),
-            shape,
-        )
+/** Content color paired with [playerTopGlass] and [playerTopLens]. */
+@Composable
+fun playerTopContentColor(): Color = if (playerTopGlassIsLight()) Color(0xFF1C1C1E) else Color.White
+
+@Composable
+private fun Modifier.playerTopGlassSurface(
+    shape: Shape,
+    selectedLens: Boolean,
+): Modifier {
+    val light = playerTopGlassIsLight()
+    val backdrop = LocalGlassBackdrop.current
+    val blurLayer = rememberGraphicsLayer()
+    var position by remember { mutableStateOf(Offset.Zero) }
+    val radiusPx = with(LocalDensity.current) { (if (selectedLens) 12.dp else 10.dp).toPx() } * BlurClarity
+    val blurEffect = remember(radiusPx) { if (radiusPx > 0f) BlurEffect(radiusPx, radiusPx, TileMode.Clamp) else null }
+    val canBlur =
+        backdrop != null &&
+            renderEffectBlurSupported &&
+            Settings.shared.perfGlassBlur &&
+            !PowerSaver.reduceEffects &&
+            blurEffect != null
+    return this
+        .onGloballyPositioned { position = it.positionInRoot() }
+        .softShadow(shape, light)
+        .clip(shape)
+        .drawWithContent {
+            val width = size.width.toInt()
+            val height = size.height.toInt()
+            val canSample =
+                canBlur &&
+                    backdrop != null &&
+                    blurEffect != null &&
+                    width > 0 &&
+                    height > 0 &&
+                    !backdrop.isRecording
+            if (canSample && backdrop != null && blurEffect != null) {
+                blurLayer.renderEffect = blurEffect
+                blurLayer.colorFilter = GlassSaturation
+                blurLayer.record(size = IntSize(width, height)) {
+                    translate(left = backdrop.origin.x - position.x, top = backdrop.origin.y - position.y) {
+                        drawLayer(backdrop.layer)
+                    }
+                }
+            }
+            if (light) {
+                if (canSample) {
+                    drawLayer(blurLayer)
+                    drawRect(Color.White.copy(alpha = if (selectedLens) 0.72f else 0.64f))
+                } else {
+                    drawRect(Color.White.copy(alpha = if (selectedLens) 0.92f else 0.82f))
+                }
+                drawRect(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = if (selectedLens) 0.72f else 0.46f),
+                            Color.White.copy(alpha = 0.12f),
+                        ),
+                    ),
+                )
+                if (!selectedLens) {
+                    drawRect(Brush.verticalGradient(0.65f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.06f)))
+                }
+            } else {
+                if (canSample) {
+                    drawRect(Color.Black.copy(alpha = 0.24f))
+                    drawLayer(blurLayer)
+                    drawRect(Color.Black.copy(alpha = if (selectedLens) 0.16f else 0.28f))
+                } else {
+                    drawRect(Color.Black.copy(alpha = if (selectedLens) 0.34f else 0.52f))
+                }
+                if (selectedLens) drawRect(Color.White.copy(alpha = 0.30f))
+                drawRect(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = if (selectedLens) 0.26f else 0.18f),
+                            Color.White.copy(alpha = 0.04f),
+                        ),
+                    ),
+                )
+            }
+            drawContent()
+            val rimScale = Settings.shared.glassRimStrength.coerceIn(0f, 2f)
+            drawOutline(
+                outline = shape.createOutline(size, layoutDirection, this),
+                brush =
+                    rimBrush(
+                        light,
+                        (if (selectedLens) (if (light) 1.2f else 1.6f) else 0.9f) * rimScale,
+                    ),
+                style = Stroke(width = (if (selectedLens) 1.5.dp else 1.dp).toPx()),
+            )
+        }
+}
+
+/** Frosted look for small round buttons in the player top bar, matching the app's light or dark glass. */
+@Composable
+fun Modifier.playerTopGlass(shape: Shape): Modifier = playerTopGlassSurface(shape, selectedLens = false)
+
+/** Selected-item bubble for the player's Audio / Video pill, matching the app's light or dark glass. */
+@Composable
+fun Modifier.playerTopLens(shape: Shape): Modifier = playerTopGlassSurface(shape, selectedLens = true)

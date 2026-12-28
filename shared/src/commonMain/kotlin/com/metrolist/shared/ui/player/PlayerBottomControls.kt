@@ -292,7 +292,7 @@ internal fun PlayerBottomControls(
                                 },
                             contentDescription = stringResource(if (volume > 0.01f) Res.string.mute else Res.string.unmute),
                             modifier = Modifier.size(22.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = playerControlContentColor(),
                         )
                     }
                 }

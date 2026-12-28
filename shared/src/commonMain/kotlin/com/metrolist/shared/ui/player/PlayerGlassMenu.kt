@@ -60,7 +60,7 @@ internal fun PlayerTopMenuButton(
         onClick = onClick,
         modifier = Modifier.size(36.dp).playerTopGlass(CircleShape),
     ) {
-        Icon(MetrolistIcons.Default.MoreVert, contentDescription = stringResource(Res.string.ux_more_options), tint = Color.White, modifier = Modifier.size(20.dp))
+        Icon(MetrolistIcons.Default.MoreVert, contentDescription = stringResource(Res.string.ux_more_options), tint = contentColor, modifier = Modifier.size(20.dp))
     }
 }
 
