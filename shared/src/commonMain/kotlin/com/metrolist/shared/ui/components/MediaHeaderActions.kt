@@ -61,6 +61,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -78,6 +79,8 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.clear_search
 import com.metrolist.shared.generated.resources.search_songs
 import com.metrolist.shared.ui.LocalIsTv
+import com.metrolist.shared.ui.theme.SakuraBurstOverlay
+import com.metrolist.shared.ui.theme.SakuraTextBurstState
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.playback.retainPlaybackKeyFocus
 import com.metrolist.shared.ui.tv.tvFocusHighlight
@@ -260,98 +263,135 @@ fun CompactSearchBar(
     val focusManager = LocalFocusManager.current
     val latestValue by rememberUpdatedState(query)
     val latestOnValueChange by rememberUpdatedState(onQueryChange)
+    val typingState =
+        rememberTypingAnimation(
+            text = query,
+            selection = textFieldState.selection,
+        )
+    val baseTextStyle =
+        MaterialTheme.typography.bodyMedium.copy(
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+    val textBurst = remember { SakuraTextBurstState() }
     LaunchedEffect(query) {
         if (textFieldState.text.toString() != query) {
             textFieldState.setTextAndPlaceCursorAtEnd(query)
         }
     }
     LaunchedEffect(textFieldState) {
+        var previousLength = textFieldState.text.length
         snapshotFlow { textFieldState.text.toString() }.collect { text ->
+            // Programmatic syncs equal the query, so only real deletions burst.
+            if (text != latestValue && text.length < previousLength) {
+                textBurst.burstAt(textFieldState.selection.start)
+            }
+            previousLength = text.length
             if (text != latestValue) latestOnValueChange(text)
         }
     }
 
-    Surface(
-        modifier = modifier.height(46.dp),
-        shape = RoundedCornerShape(100.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.85f),
+    Box(
+        modifier = modifier.onGloballyPositioned { textBurst.host = it },
     ) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Surface(
+            modifier = Modifier.fillMaxWidth().height(46.dp),
+            shape = RoundedCornerShape(100.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.85f),
         ) {
-            Icon(
-                imageVector = MetrolistIcons.Default.Search,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(Modifier.width(10.dp))
-            Box(
-                modifier = Modifier.weight(1f),
-                contentAlignment = Alignment.CenterStart,
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (query.isEmpty()) {
-                    Text(
-                        text = placeholder,
-                        modifier = Modifier.clearAndSetSemantics {},
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                BasicTextField(
-                    state = textFieldState,
-                    lineLimits = TextFieldLineLimits.SingleLine,
-                    textStyle =
-                        MaterialTheme.typography.bodyMedium.copy(
-                            color = MaterialTheme.colorScheme.onSurface,
-                        ),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .semantics { contentDescription = placeholder }
-                            .retainPlaybackKeyFocus()
-                            .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    onKeyboardAction = {
-                        onSearch?.invoke()
-                        focusManager.clearFocus()
-                    },
+                Icon(
+                    imageVector = MetrolistIcons.Default.Search,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
                 )
-            }
-            if (query.isNotEmpty()) {
-                IconButton(
-                    onClick = { onQueryChange("") },
-                    modifier = Modifier.size(24.dp).pointerHoverIcon(PointerIcon.Hand),
-                    shapes = IconButtonDefaults.shapes(),
+                Spacer(Modifier.width(10.dp))
+                Box(
+                    modifier = Modifier.weight(1f),
+                    contentAlignment = Alignment.CenterStart,
                 ) {
-                    Icon(
-                        imageVector = MetrolistIcons.Default.Clear,
-                        contentDescription = stringResource(Res.string.clear_search),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(16.dp),
+                    BasicTextField(
+                        state = textFieldState,
+                        lineLimits = TextFieldLineLimits.SingleLine,
+                        textStyle = typingAnimatedTextStyle(baseTextStyle, typingState),
+                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                        scrollState = textBurst.scrollState,
+                        onTextLayout = { textBurst.textLayout = it },
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .semantics { contentDescription = placeholder }
+                                .retainPlaybackKeyFocus()
+                                .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        onKeyboardAction = {
+                            onSearch?.invoke()
+                            focusManager.clearFocus()
+                        },
+                        decorator = { innerTextField ->
+                            Box(contentAlignment = Alignment.CenterStart) {
+                                if (query.isEmpty()) {
+                                    Text(
+                                        text = placeholder,
+                                        modifier = Modifier.clearAndSetSemantics {},
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                AnimatedTypingText(
+                                    textStyle = baseTextStyle,
+                                    state = typingState,
+                                )
+                                Box(
+                                    Modifier.onGloballyPositioned { textBurst.text = it },
+                                    propagateMinConstraints = true,
+                                ) {
+                                    innerTextField()
+                                }
+                            }
+                        },
                     )
                 }
-            } else if (onClose != null) {
-                IconButton(
-                    onClick = onClose,
-                    modifier = Modifier.size(24.dp).pointerHoverIcon(PointerIcon.Hand),
-                    shapes = IconButtonDefaults.shapes(),
-                ) {
-                    Icon(
-                        imageVector = MetrolistIcons.Default.Close,
-                        contentDescription = stringResource(Res.string.clear_search),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(16.dp),
-                    )
+                if (query.isNotEmpty()) {
+                    IconButton(
+                        onClick = {
+                            textBurst.burstAt(textFieldState.text.length)
+                            onQueryChange("")
+                        },
+                        modifier = Modifier.size(24.dp).pointerHoverIcon(PointerIcon.Hand),
+                        shapes = IconButtonDefaults.shapes(),
+                    ) {
+                        Icon(
+                            imageVector = MetrolistIcons.Default.Clear,
+                            contentDescription = stringResource(Res.string.clear_search),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                } else if (onClose != null) {
+                    IconButton(
+                        onClick = onClose,
+                        modifier = Modifier.size(24.dp).pointerHoverIcon(PointerIcon.Hand),
+                        shapes = IconButtonDefaults.shapes(),
+                    ) {
+                        Icon(
+                            imageVector = MetrolistIcons.Default.Close,
+                            contentDescription = stringResource(Res.string.clear_search),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
                 }
             }
         }
+        SakuraBurstOverlay(textBurst.bursts, Modifier.matchParentSize())
     }
 }

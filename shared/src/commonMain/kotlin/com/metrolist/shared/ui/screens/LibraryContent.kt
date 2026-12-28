@@ -6,11 +6,14 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -20,17 +23,21 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -102,6 +109,7 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.display_density
 import com.metrolist.shared.generated.resources.filter_downloaded
 import com.metrolist.shared.generated.resources.filter_library
+import com.metrolist.shared.generated.resources.library
 import com.metrolist.shared.generated.resources.library_albums_liked_empty
 import com.metrolist.shared.generated.resources.library_load_failed
 import com.metrolist.shared.generated.resources.liked
@@ -869,30 +877,35 @@ private fun LibraryHeader(
         }
     val visibleFilter = selectedFilter.takeIf { it in filterOptions }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        LibraryTextFilterRow(
-            options = filterOptions,
-            selectedOption = visibleFilter,
-            onSelectionChange = onFilterChange,
-            label = { text.filterLabels.getValue(it) },
-            modifier = Modifier.padding(top = 1.dp),
-            trailingContent = {
-                if (selectedFilter == LibraryFilter.ALBUMS) {
-                    AlbumFilter.entries.forEach { filter ->
-                        LibraryTextFilterItem(
-                            text =
-                                stringResource(
-                                    when (filter) {
-                                        AlbumFilter.LIKED -> Res.string.liked
-                                        AlbumFilter.LIBRARY -> Res.string.filter_library
-                                    },
-                                ),
-                            selected = Settings.shared.albumFilter == filter,
-                            onClick = { Settings.shared.albumFilter = filter },
-                        )
+        if (selectedFilter == LibraryFilter.ALBUMS) {
+            val albumTabs = listOf<AlbumFilter?>(null) + AlbumFilter.entries
+            val labels =
+                albumTabs.map { filter ->
+                    when (filter) {
+                        null -> text.filterLabels.getValue(LibraryFilter.ALBUMS)
+                        AlbumFilter.LIKED -> stringResource(Res.string.liked)
+                        AlbumFilter.LIBRARY -> stringResource(Res.string.filter_library)
                     }
                 }
-            },
-        )
+            LibrarySegmentedRow(
+                labels = labels,
+                selectedIndex = albumTabs.indexOf(Settings.shared.albumFilter),
+                onSelect = { index ->
+                    val filter = albumTabs[index]
+                    if (filter == null) onFilterChange(null) else Settings.shared.albumFilter = filter
+                },
+                onBack = { onFilterChange(null) },
+                backLabel = stringResource(Res.string.library),
+            )
+        } else {
+            LibraryTextFilterRow(
+                options = filterOptions,
+                selectedOption = visibleFilter,
+                onSelectionChange = onFilterChange,
+                label = { text.filterLabels.getValue(it) },
+                modifier = Modifier.padding(top = 1.dp),
+            )
+        }
         Row(
             // LazyVerticalGrid supplies unbounded height, which can inflate expressive buttons under release optimizations.
             Modifier.fillMaxWidth().height(SplitButtonDefaults.MediumContainerHeight),
@@ -1118,6 +1131,87 @@ private fun LibrarySortType.isAvailableFor(filter: LibraryFilter?): Boolean =
             true
         }
     }
+
+@Composable
+private fun LibrarySegmentedRow(
+    labels: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    onBack: () -> Unit,
+    backLabel: String,
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .size(36.dp)
+                    .tvFocusHighlight(CircleShape, scale = 1f)
+                    .clip(CircleShape)
+                    .background(colors.surfaceContainerHigh)
+                    .clickable(role = Role.Button, onClick = onBack),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = MetrolistIcons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = backLabel,
+                modifier = Modifier.size(18.dp),
+                tint = colors.primary,
+            )
+        }
+        BoxWithConstraints(
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .height(36.dp)
+                    .background(colors.surfaceContainerHigh, CircleShape)
+                    .padding(3.dp),
+        ) {
+            val weights = labels.map { it.length.coerceAtLeast(6).toFloat() }
+            val unit = maxWidth / weights.sum()
+            val thumbStart by animateDpAsState(unit * weights.take(selectedIndex).sum(), label = "segmentStart")
+            val thumbWidth by animateDpAsState(unit * weights[selectedIndex], label = "segmentWidth")
+            Box(
+                Modifier
+                    .offset(x = thumbStart)
+                    .width(thumbWidth)
+                    .fillMaxHeight()
+                    .background(colors.primaryContainer, CircleShape),
+            )
+            Row(Modifier.fillMaxSize()) {
+                labels.forEachIndexed { index, label ->
+                    val selected = index == selectedIndex
+                    val textColor by animateColorAsState(
+                        if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                        label = "segmentText",
+                    )
+                    Box(
+                        modifier =
+                            Modifier
+                                .weight(weights[index])
+                                .fillMaxHeight()
+                                .tvFocusHighlight(CircleShape, scale = 1f)
+                                .clip(CircleShape)
+                                .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(index) }),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = label,
+                            color = textColor,
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 fun LibraryTextFilterRow(

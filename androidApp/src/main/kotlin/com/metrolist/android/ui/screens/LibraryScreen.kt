@@ -6,6 +6,18 @@
 
 package com.metrolist.android.ui.screens
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
@@ -168,8 +180,6 @@ import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.screens.LibraryAutoPlaylist
 import com.metrolist.shared.ui.screens.LibraryContent
 import com.metrolist.shared.ui.screens.LibraryFilter
-import com.metrolist.shared.ui.screens.LibraryTextFilterItem
-import com.metrolist.shared.ui.screens.LibraryTextFilterRow
 import com.metrolist.shared.ui.screens.libraryAutoPlaylists
 import com.metrolist.shared.ui.screens.libraryContentText
 import com.metrolist.shared.ui.screens.rememberLibrarySearchScrollState
@@ -509,28 +519,26 @@ fun LibraryScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     val text = libraryContentText()
-                    LibraryTextFilterRow(
-                        options = listOf(LibraryFilter.PODCASTS),
-                        selectedOption = selectedFilter,
-                        onSelectionChange = onFilterChange,
-                        label = { text.filterLabels.getValue(it) },
-                        modifier = Modifier.padding(top = 1.dp),
-                        trailingContent = {
-                            PodcastLibraryTab.entries.forEach { tab ->
-                                LibraryTextFilterItem(
-                                    text =
-                                        stringResource(
-                                            when (tab) {
-                                                PodcastLibraryTab.EPISODES -> Res.string.filter_episodes
-                                                PodcastLibraryTab.CHANNELS -> Res.string.filter_channels
-                                                PodcastLibraryTab.DOWNLOADED -> Res.string.filter_downloaded
-                                            },
-                                        ),
-                                    selected = selectedPodcastTab == tab,
-                                    onClick = { selectedPodcastTab = if (selectedPodcastTab == tab) null else tab },
-                                )
+                    val tabs = listOf<PodcastLibraryTab?>(null) + PodcastLibraryTab.entries
+                    val labels =
+                        tabs.map { tab ->
+                            when (tab) {
+                                null -> text.filterLabels.getValue(LibraryFilter.PODCASTS)
+                                PodcastLibraryTab.EPISODES -> stringResource(Res.string.filter_episodes)
+                                PodcastLibraryTab.CHANNELS -> stringResource(Res.string.filter_channels)
+                                PodcastLibraryTab.DOWNLOADED -> stringResource(Res.string.filter_downloaded)
                             }
+                        }
+                    LibrarySegmentedRow(
+                        labels = labels,
+                        selectedIndex = tabs.indexOf(selectedPodcastTab),
+                        // Ketuk sub-tab aktif lagi = kembali ke "Podcasts", sama seperti sebelumnya.
+                        onSelect = { index ->
+                            val tab = tabs[index]
+                            selectedPodcastTab = if (selectedPodcastTab == tab) null else tab
                         },
+                        onBack = { onFilterChange(null) },
+                        backLabel = "Library",
                     )
                     PodcastLibraryScreen(
                         selectedTab = selectedPodcastTab,
@@ -1002,6 +1010,88 @@ fun LibraryScreen(
                 ) { Text(stringResource(Res.string.cancel)) }
             },
         )
+    }
+}
+
+@Composable
+private fun LibrarySegmentedRow(
+    labels: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    onBack: () -> Unit,
+    backLabel: String,
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .size(36.dp)
+                    .tvFocusHighlight(CircleShape, scale = 1f)
+                    .clip(CircleShape)
+                    .background(colors.surfaceContainerHigh)
+                    .clickable(role = Role.Button, onClick = onBack),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = MetrolistIcons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = backLabel,
+                modifier = Modifier.size(18.dp),
+                tint = colors.primary,
+            )
+        }
+        BoxWithConstraints(
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .height(36.dp)
+                    .background(colors.surfaceContainerHigh, CircleShape)
+                    .padding(3.dp),
+        ) {
+            // Lebar segmen mengikuti panjang label supaya "Downloaded" tidak terpotong.
+            val weights = labels.map { it.length.coerceAtLeast(6).toFloat() }
+            val unit = maxWidth / weights.sum()
+            val thumbStart by animateDpAsState(unit * weights.take(selectedIndex).sum(), label = "segmentStart")
+            val thumbWidth by animateDpAsState(unit * weights[selectedIndex], label = "segmentWidth")
+            Box(
+                Modifier
+                    .offset(x = thumbStart)
+                    .width(thumbWidth)
+                    .fillMaxHeight()
+                    .background(colors.primaryContainer, CircleShape),
+            )
+            Row(Modifier.fillMaxSize()) {
+                labels.forEachIndexed { index, label ->
+                    val selected = index == selectedIndex
+                    val textColor by animateColorAsState(
+                        if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                        label = "segmentText",
+                    )
+                    Box(
+                        modifier =
+                            Modifier
+                                .weight(weights[index])
+                                .fillMaxHeight()
+                                .tvFocusHighlight(CircleShape, scale = 1f)
+                                .clip(CircleShape)
+                                .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(index) }),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = label,
+                            color = textColor,
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
