@@ -1169,7 +1169,11 @@ fun MobileApp(
                                                 RefreshIndicator(
                                                     state = pullToRefreshState,
                                                     isRefreshing = isRefreshing,
-                                                    modifier = Modifier.align(Alignment.TopCenter),
+                                                    modifier =
+                                                        Modifier
+                                                            .align(Alignment.TopCenter)
+                                                            .zIndex(2f)
+                                                            .padding(top = 4.dp),
                                                 )
                                             },
                                             modifier = Modifier.fillMaxSize(),
