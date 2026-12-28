@@ -3,6 +3,8 @@ package com.metrolist.shared.ui.player
 import org.jetbrains.compose.resources.stringResource
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.ambient_close
+import com.metrolist.shared.generated.resources.ambient_mode_settings
+import com.metrolist.shared.generated.resources.ambient_settings
 import com.metrolist.shared.generated.resources.ambient_show_clock
 import com.metrolist.shared.generated.resources.ambient_show_progress
 import com.metrolist.shared.ui.utils.PowerSaver
@@ -234,7 +236,11 @@ internal fun AmbientScreen(onDismiss: () -> Unit) {
                         Icon(MetrolistIcons.Rounded.SkipNext, contentDescription = null, tint = Color.White)
                     }
                     GlassButton(onClick = { showSettings = true }) {
-                        Icon(MetrolistIcons.Filled.Settings, contentDescription = "Atur ambient", tint = Color.White)
+                        Icon(
+                            MetrolistIcons.Filled.Settings,
+                            contentDescription = stringResource(Res.string.ambient_settings),
+                            tint = Color.White,
+                        )
                     }
                     GlassButton(onClick = onDismiss) {
                         Icon(MetrolistIcons.Filled.Close, contentDescription = stringResource(Res.string.ambient_close), tint = Color.White)
@@ -269,7 +275,7 @@ private fun AmbientSettingsDialog(onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = onDismiss) { Text("Selesai") } },
-        title = { Text("Atur mode ambient") },
+        title = { Text(stringResource(Res.string.ambient_mode_settings)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 SwitchRow(stringResource(Res.string.ambient_show_clock), settings.ambientShowClock) { settings.ambientShowClock = it }

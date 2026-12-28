@@ -6430,6 +6430,8 @@
     <string name="sakura_petals">Sakura petals</string>
     <string name="sakura_petals_description">Falling pixel sakura petals</string>
     <string name="ambient_close">Close</string>
+    <string name="ambient_mode_settings">Ambient mode settings</string>
+    <string name="ambient_settings">Ambient settings</string>
     <string name="ambient_show_clock">Show clock</string>
     <string name="ambient_show_progress">Show progress bar</string>
 </resources>

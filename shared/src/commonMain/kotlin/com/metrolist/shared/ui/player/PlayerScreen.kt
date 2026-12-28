@@ -1620,7 +1620,7 @@ fun PlayerScreen(
                     if (isPlayerContentVisible && !isFullscreen) {
                         Box(Modifier.fillMaxSize()) {
                             if (playerBackground == PlayerBackgroundStyle.BLURRED_ARTWORK && currentSong?.displayThumbnail != null) {
-                                PlayerBackgroundArtwork(currentSong.displayThumbnail!!, artworkCrossfade) { backgroundUrl ->
+                                PlayerBackgroundArtwork(currentSong?.displayThumbnail.orEmpty(), artworkCrossfade) { backgroundUrl ->
                                     PlayerBlurredArtworkBackground(
                                         thumbnailUrl = backgroundUrl,
                                         alpha = 1f,
@@ -1674,7 +1674,7 @@ fun PlayerScreen(
                                 if (showFullscreenThumbnailBackground && currentSong?.displayThumbnail != null && !showVideoSurface) {
                                     FullscreenBackgroundBounds(fullscreenTransitionBounds) { transitionBounds ->
                                         FullscreenThumbnailBackground(
-                                            thumbnailUrl = currentSong.displayThumbnail!!,
+                                            thumbnailUrl = currentSong?.displayThumbnail.orEmpty(),
                                             playerBackground = playerBackground,
                                             backgroundColor = backgroundColor,
                                             gradientColorStops = gradientColorStops,
@@ -1711,7 +1711,7 @@ fun PlayerScreen(
                                     playerBackground != PlayerBackgroundStyle.BLURRED_ARTWORK &&
                                     usesFullscreenThumbnail && showVideoSurface && currentSong?.displayThumbnail != null
                                 ) {
-                                    PlayerBackgroundArtwork(currentSong.displayThumbnail!!, artworkCrossfade) { backgroundUrl ->
+                                    PlayerBackgroundArtwork(currentSong?.displayThumbnail.orEmpty(), artworkCrossfade) { backgroundUrl ->
                                         BlurredArtworkBackground(
                                             url = backgroundUrl,
                                             modifier = Modifier.fillMaxSize(),

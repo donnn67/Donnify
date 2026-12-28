@@ -413,7 +413,7 @@ fun PlayerMenu(
                                             },
                                         ),
                                         PlayerMenuAction(
-                                            icon = MetrolistIcons.AutoMirrored.Filled.ArrowForward,
+                                            icon = MetrolistIcons.Outlined.Share,
                                             title = "Share",
                                             onClick = {
                                                 playerViewModel.shareSong()
