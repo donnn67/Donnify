@@ -425,80 +425,56 @@ private fun playerTopGlassIsLight(): Boolean {
 @Composable
 fun playerTopContentColor(): Color = if (playerTopGlassIsLight()) Color(0xFF1C1C1E) else Color.White
 
+/**
+ * Clear glass that tints whatever is already drawn under it, so the artwork shows through.
+ * It must not sample [LocalGlassBackdrop]: that records the screen behind the player, not the artwork.
+ */
 @Composable
 private fun Modifier.playerTopGlassSurface(
     shape: Shape,
     selectedLens: Boolean,
 ): Modifier {
     val light = playerTopGlassIsLight()
-    val backdrop = LocalGlassBackdrop.current
-    val blurLayer = rememberGraphicsLayer()
-    var position by remember { mutableStateOf(Offset.Zero) }
-    val radiusPx = with(LocalDensity.current) { (if (selectedLens) 12.dp else 10.dp).toPx() } * BlurClarity
-    val blurEffect = remember(radiusPx) { if (radiusPx > 0f) BlurEffect(radiusPx, radiusPx, TileMode.Clamp) else null }
-    val canBlur =
-        backdrop != null &&
-            renderEffectBlurSupported &&
-            Settings.shared.perfGlassBlur &&
-            !PowerSaver.reduceEffects &&
-            blurEffect != null
+    val tint =
+        when {
+            !light -> Color.Black.copy(alpha = if (selectedLens) 0.20f else 0.38f)
+            Settings.shared.sakuraThemeEnabled -> Color(0xFFFFE6EE).copy(alpha = if (selectedLens) 0.70f else 0.50f)
+            else -> Color.White.copy(alpha = if (selectedLens) 0.70f else 0.48f)
+        }
     return this
-        .onGloballyPositioned { position = it.positionInRoot() }
         .softShadow(shape, light)
         .clip(shape)
         .drawWithContent {
-            val width = size.width.toInt()
-            val height = size.height.toInt()
-            val canSample =
-                canBlur &&
-                    backdrop != null &&
-                    blurEffect != null &&
-                    width > 0 &&
-                    height > 0 &&
-                    !backdrop.isRecording
-            if (canSample && backdrop != null && blurEffect != null) {
-                blurLayer.renderEffect = blurEffect
-                blurLayer.colorFilter = GlassSaturation
-                blurLayer.record(size = IntSize(width, height)) {
-                    translate(left = backdrop.origin.x - position.x, top = backdrop.origin.y - position.y) {
-                        drawLayer(backdrop.layer)
-                    }
-                }
-            }
-            if (canSample) drawLayer(blurLayer)
-            // One thin, even tint keeps the artwork visible while holding icon contrast over black or white art.
-            // Without blur support the sharp artwork shows through, so the tint is a little stronger.
-            val boost = if (canSample) 0f else 0.08f
-            if (light) {
-                drawRect(Color.White.copy(alpha = (if (selectedLens) 0.66f else 0.46f) + boost))
-            } else {
-                drawRect(Color.Black.copy(alpha = (if (selectedLens) 0.50f else 0.44f) + boost))
-                if (selectedLens) drawRect(Color.White.copy(alpha = 0.16f))
-            }
-            // Sheen stays at the top edge, away from the icons.
-            drawRect(
-                Brush.verticalGradient(
-                    0f to Color.White.copy(alpha = if (light) 0.30f else 0.14f),
-                    0.4f to Color.Transparent,
-                ),
-            )
-            drawContent()
             val outline = shape.createOutline(size, layoutDirection, this)
-            val rimScale = Settings.shared.glassRimStrength.coerceIn(0f, 2f) * (if (selectedLens) 1.2f else 1f)
+            val rimScale = Settings.shared.glassRimStrength.coerceIn(0f, 2f)
 
             fun white(alpha: Float) = Color.White.copy(alpha = (alpha * rimScale).coerceIn(0f, 1f))
-            // Specular rim: light catches the top-left and bottom-right edges.
+            drawRect(tint)
+            if (selectedLens && !light) drawRect(Color.White.copy(alpha = 0.16f))
+            // Curved-glass volume: light enters at the top and bounces off the bottom lip.
+            drawRect(
+                Brush.verticalGradient(
+                    0f to Color.White.copy(alpha = if (light) 0.40f else 0.16f),
+                    0.35f to Color.Transparent,
+                    0.75f to Color.Transparent,
+                    1f to Color.White.copy(alpha = if (light) 0.28f else 0.10f),
+                ),
+            )
+            // Wide faint stroke reads as glass thickness, the thin one as the specular edge.
+            drawOutline(outline = outline, color = white(if (light) 0.18f else 0.07f), style = Stroke(width = 5.dp.toPx()))
+            drawContent()
             drawOutline(
                 outline = outline,
                 brush =
                     Brush.linearGradient(
-                        0f to white(if (light) 0.95f else 0.60f),
-                        0.45f to if (light) Color.Black.copy(alpha = 0.10f) else white(0.08f),
-                        1f to white(if (light) 0.70f else 0.32f),
+                        0f to white(if (light) 1f else 0.70f),
+                        0.4f to white(0.08f),
+                        0.65f to white(0.08f),
+                        1f to white(if (light) 0.80f else 0.40f),
                         start = Offset.Zero,
                         end = Offset(size.width, size.height),
                     ),
-                style = Stroke(width = (if (selectedLens) 1.5.dp else 1.dp).toPx()),
+                style = Stroke(width = 1.5.dp.toPx()),
             )
         }
 }

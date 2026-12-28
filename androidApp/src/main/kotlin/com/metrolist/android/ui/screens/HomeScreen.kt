@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.Row
 import com.metrolist.shared.ui.glass.iosMaterial
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -510,6 +511,8 @@ fun HomeScreen(
             homeContent()
         }
 
+        // Near solid while the bar is spread out so list text never collides with it; only the status bar when it is an island.
+        val barScrim by animateFloatAsState(if (topBarCollapsed) 0f else 1f, label = "homeTopScrim")
         // Soft fade, no visible bar, so content passing under the top bar stays readable.
         val scrolled by remember(listState) {
             derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0 }
@@ -527,8 +530,9 @@ fun HomeScreen(
                     .height(topPadding)
                     .background(
                         Brush.verticalGradient(
-                            0f to surface.copy(alpha = 0.92f),
-                            0.55f to surface.copy(alpha = 0.65f),
+                            0f to surface.copy(alpha = 0.96f),
+                            0.4f to surface.copy(alpha = 0.55f + 0.41f * barScrim),
+                            0.85f to surface.copy(alpha = 0.92f * barScrim),
                             1f to surface.copy(alpha = 0f),
                         ),
                     ),

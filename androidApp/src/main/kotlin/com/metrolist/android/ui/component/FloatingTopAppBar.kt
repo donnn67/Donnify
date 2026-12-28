@@ -9,7 +9,8 @@ package com.metrolist.android.ui.component
 import kotlin.math.roundToInt
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.foundation.layout.Column
 import androidx.compose.animation.core.animateFloatAsState
@@ -48,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.ui.glass.iosMaterial
 
 private val FloatingBarElementSize = 48.dp
+private const val ExpandedTitleScale = 1.25f
 
 private fun lerp(
     start: Int,
@@ -137,8 +139,8 @@ fun FloatingTopAppBar(
 }
 
 /**
- * Home top bar. Expanded it is plain (title left, actions right, no background). When [collapsed],
- * the same title and actions slide together into one centered island. Nothing is swapped out,
+ * Home top bar. Expanded, a large title sits on the left and the actions share one glass capsule.
+ * When [collapsed], that capsule travels to the center and grows to take in the title. Nothing is swapped out,
  * so focus, menus and tap targets survive the morph.
  */
 @Composable
@@ -163,11 +165,7 @@ fun DynamicHomeTopBar(
                 .windowInsetsPadding(TopAppBarDefaults.windowInsets.exclude(WindowInsets.captionBar))
                 .padding(vertical = 8.dp),
         content = {
-            Box(
-                Modifier
-                    .graphicsLayer { alpha = progress.value.coerceIn(0f, 1f) }
-                    .iosMaterial(CircleShape),
-            )
+            Box(Modifier.iosMaterial(CircleShape))
             Column(verticalArrangement = Arrangement.Center) {
                 CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
                     title()
@@ -186,32 +184,39 @@ fun DynamicHomeTopBar(
         val (pillBox, titleBox, actionsBox) = measurables
         val width = constraints.maxWidth
         val height = FloatingBarElementSize.roundToPx()
-        val startMargin = 16.dp.roundToPx()
-        val endMargin = 4.dp.roundToPx()
+        val startMargin = 20.dp.roundToPx()
+        val endMargin = 12.dp.roundToPx()
         val pillStart = 18.dp.roundToPx()
         val pillEnd = 4.dp.roundToPx()
+        val capsulePad = 4.dp.roundToPx()
         val gap = 8.dp.roundToPx()
         val loose = Constraints(maxWidth = width, maxHeight = height)
         val actionsPlaceable = actionsBox.measure(loose)
-        val titleMax = (width - actionsPlaceable.width - pillStart - gap - pillEnd).coerceAtLeast(0)
+        val titleRoom = width - actionsPlaceable.width - startMargin - endMargin - capsulePad - gap
+        val titleMax = (titleRoom / ExpandedTitleScale).toInt().coerceAtLeast(0)
         val titlePlaceable = titleBox.measure(loose.copy(maxWidth = titleMax))
 
         val p = progress.value
         val compactWidth = pillStart + titlePlaceable.width + gap + actionsPlaceable.width + pillEnd
         val compactX = (width - compactWidth) / 2
-        val pill =
-            pillBox.measure(
-                Constraints.fixed(lerp(width, compactWidth, p).coerceAtLeast(0), height),
-            )
+        // The one glass shape: hugs the actions when expanded, holds everything when collapsed.
+        val capsuleWidth = actionsPlaceable.width + capsulePad * 2
+        val capsuleX = width - endMargin - capsuleWidth
+        val pill = pillBox.measure(Constraints.fixed(lerp(capsuleWidth, compactWidth, p).coerceAtLeast(0), height))
 
         layout(width, height) {
-            if (p > 0.01f) pill.placeRelative(lerp(0, compactX, p), 0)
-            titlePlaceable.placeRelative(
+            pill.placeRelative(lerp(capsuleX, compactX, p), 0)
+            titlePlaceable.placeRelativeWithLayer(
                 lerp(startMargin, compactX + pillStart, p),
                 (height - titlePlaceable.height) / 2,
-            )
+            ) {
+                val scale = 1f + (ExpandedTitleScale - 1f) * (1f - progress.value)
+                scaleX = scale
+                scaleY = scale
+                transformOrigin = TransformOrigin(if (layoutDirection == LayoutDirection.Rtl) 1f else 0f, 0.5f)
+            }
             actionsPlaceable.placeRelative(
-                lerp(width - endMargin - actionsPlaceable.width, compactX + pillStart + titlePlaceable.width + gap, p),
+                lerp(capsuleX + capsulePad, compactX + pillStart + titlePlaceable.width + gap, p),
                 (height - actionsPlaceable.height) / 2,
             )
         }
