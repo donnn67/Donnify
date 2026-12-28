@@ -2,6 +2,7 @@ package com.metrolist.shared.ui.screens
 
 import androidx.compose.ui.unit.Dp
 import com.metrolist.shared.model.AlbumItem
+import com.metrolist.shared.model.ArtistItem
 import com.metrolist.shared.model.BrowseItem
 import com.metrolist.shared.model.HomeSection
 import com.metrolist.shared.model.PlaylistItem
