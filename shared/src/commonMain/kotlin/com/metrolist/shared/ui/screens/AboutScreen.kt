@@ -197,7 +197,7 @@ fun AboutScreen(
         modifier =
             modifier
                 .fillMaxSize()
-                .background(AboutBackground),
+                .background(Brush.verticalGradient(aboutPalette.background)),
     ) {
         Box(
             modifier =
@@ -259,7 +259,7 @@ fun AboutScreen(
                 )
 
                 CollaboratorsList(
-                    contributors = listOf(AboutContributors.claude, AboutContributors.gemini),
+                    contributors = listOf(AboutContributors.claude, AboutContributors.gemini, AboutContributors.deepseek),
                     text = text,
                     title = stringResource(Res.string.about_supported_by),
                     onContributorClick = { selectedContributor = it },
@@ -272,7 +272,7 @@ fun AboutScreen(
                     text = "Berbasis Metrolist oleh Mo Agamy dan kontributor",
                     style = MaterialTheme.typography.bodySmall,
                     textAlign = TextAlign.Center,
-                    color = AboutTextSecondary,
+                    color = aboutPalette.textSecondary,
                     modifier = Modifier.fillMaxWidth(),
                 )
 
@@ -280,7 +280,7 @@ fun AboutScreen(
                     text = text.licenseDescription,
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
-                    color = AboutTextSecondary,
+                    color = aboutPalette.textSecondary,
                     modifier =
                         Modifier
                             .fillMaxWidth()
@@ -294,7 +294,7 @@ fun AboutScreen(
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
-                    color = AboutTextSecondary,
+                    color = aboutPalette.textSecondary,
                 )
             }
         }
@@ -349,6 +349,8 @@ private fun AboutTopBar(
     val blurRadiusPx = with(LocalDensity.current) { 24.dp.toPx() }
     val blurEffect = remember(blurRadiusPx) { BlurEffect(blurRadiusPx, blurRadiusPx, TileMode.Clamp) }
     val canBlur = supportsNativeBlur()
+    val palette = aboutPalette
+    val barColor = palette.background.first()
 
     Box(
         modifier =
@@ -368,10 +370,12 @@ private fun AboutTopBar(
                                 drawLayer(contentLayer)
                             }
                         }
+                        // Opaque base first, so sharp content doesn't show through on light themes.
+                        drawRect(barColor)
                         drawLayer(blurLayer)
-                        drawRect(Color(0xFF050505).copy(alpha = 0.35f))
+                        drawRect(barColor.copy(alpha = 0.35f))
                     } else {
-                        drawRect(Color(0xFF141414))
+                        drawRect(barColor)
                     }
                     drawContent()
                 }
@@ -386,12 +390,12 @@ private fun AboutTopBar(
                 Icon(
                     imageVector = MetrolistIcons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = stringResource(Res.string.back),
-                    tint = Color.White,
+                    tint = palette.textPrimary,
                 )
             }
             Text(
                 text = title,
-                color = AboutTextPrimary,
+                color = aboutPalette.textPrimary,
                 fontSize = 18.sp,
                 lineHeight = 22.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -503,7 +507,7 @@ private fun AppHeaderCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = displayName,
-                    color = AboutTextPrimary,
+                    color = Color.White,
                     fontSize = 26.sp,
                     lineHeight = 30.sp,
                     fontWeight = FontWeight.Bold,
@@ -529,18 +533,19 @@ private fun ContributorAvatar(
     contributor: AboutContributor,
     size: Dp,
 ) {
+    val isDark = aboutPalette.isDark
     Box(
         modifier =
             Modifier
                 .size(size)
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.10f)),
+                .background(if (isDark) Color.White.copy(alpha = 0.10f) else Color(0xFF111111)),
         contentAlignment = Alignment.Center,
     ) {
         if (contributor.showInitials) {
             Text(
                 text = contributor.name.take(1).uppercase(),
-                color = AboutTextPrimary,
+                color = Color.White,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -575,7 +580,7 @@ private fun CollaboratorsList(
         title?.let {
             Text(
                 text = it,
-                color = AboutTextSecondary,
+                color = aboutPalette.textSecondary,
                 fontSize = 13.sp,
                 lineHeight = 16.sp,
                 fontWeight = FontWeight.Medium,
@@ -598,7 +603,7 @@ private fun CollaboratorsList(
                             .fillMaxWidth()
                             .padding(start = 68.dp)
                             .height(1.dp)
-                            .background(AboutDivider),
+                            .background(aboutPalette.divider),
                     )
                 }
                 val longClick =
@@ -621,7 +626,7 @@ private fun CollaboratorsList(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = contributor.name,
-                            color = AboutTextPrimary,
+                            color = aboutPalette.textPrimary,
                             fontSize = 16.sp,
                             lineHeight = 20.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -631,12 +636,8 @@ private fun CollaboratorsList(
                         Spacer(Modifier.height(2.dp))
                         Text(
                             text =
-                                if (contributor.role == AboutContributorRole.AI_ASSISTANT) {
-                                    text.aiAssistantRole
-                                } else {
-                                    text.roleLabel(contributor.role)
-                                },
-                            color = AboutTextSecondary,
+                                contributor.subtitle ?: text.roleLabel(contributor.role),
+                            color = aboutPalette.textSecondary,
                             fontSize = 13.sp,
                             lineHeight = 16.sp,
                             maxLines = 1,
@@ -646,7 +647,7 @@ private fun CollaboratorsList(
                     Icon(
                         imageVector = MetrolistIcons.Outlined.ChevronRight,
                         contentDescription = null,
-                        tint = Color.White.copy(alpha = 0.35f),
+                        tint = aboutPalette.textSecondary.copy(alpha = 0.55f),
                         modifier = Modifier.size(18.dp),
                     )
                 }

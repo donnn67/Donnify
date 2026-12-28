@@ -36,12 +36,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -93,17 +95,68 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource as sharedStringResource
 
-internal val AboutBackground = Color(0xFF050505)
-internal val AboutTextPrimary = Color(0xFFF5F5F5)
-internal val AboutTextSecondary = Color(0xFFA3A3A3)
-internal val AboutGlassFill = Color.White.copy(alpha = 0.07f)
-internal val AboutGlassBorder = Color.White.copy(alpha = 0.10f)
-internal val AboutDivider = Color.White.copy(alpha = 0.08f)
+internal data class AboutPalette(
+    val background: List<Color>,
+    val textPrimary: Color,
+    val textSecondary: Color,
+    val card: Color,
+    val cardBorder: Color,
+    val divider: Color,
+    val isDark: Boolean,
+)
 
-internal fun Modifier.aboutGlassPanel(shape: Shape = RoundedCornerShape(22.dp)): Modifier =
-    clip(shape)
-        .background(AboutGlassFill, shape)
-        .border(1.dp, AboutGlassBorder, shape)
+private val AboutDark =
+    AboutPalette(
+        background = listOf(Color(0xFF050505), Color(0xFF050505)),
+        textPrimary = Color(0xFFF5F5F5),
+        textSecondary = Color(0xFFA3A3A3),
+        card = Color.White.copy(alpha = 0.07f),
+        cardBorder = Color.White.copy(alpha = 0.10f),
+        divider = Color.White.copy(alpha = 0.08f),
+        isDark = true,
+    )
+
+private val AboutLight =
+    AboutPalette(
+        background = listOf(Color(0xFFF7F7F9), Color(0xFFF2F2F5)),
+        textPrimary = Color(0xFF111111),
+        textSecondary = Color(0xFF66666C),
+        card = Color.White,
+        cardBorder = Color.Black.copy(alpha = 0.06f),
+        divider = Color.Black.copy(alpha = 0.08f),
+        isDark = false,
+    )
+
+private val AboutSakura =
+    AboutLight.copy(
+        background = listOf(Color(0xFFFFDCE7), Color(0xFFFFF0F4), Color(0xFFFFF8FA)),
+        textSecondary = Color(0xFF7A5C66),
+        card = Color.White.copy(alpha = 0.72f),
+        cardBorder = Color.White.copy(alpha = 0.90f),
+        divider = Color(0xFF8E4957).copy(alpha = 0.12f),
+    )
+
+internal val aboutPalette: AboutPalette
+    @Composable
+    @ReadOnlyComposable
+    get() {
+        val scheme = MaterialTheme.colorScheme
+        val primary = scheme.primary
+        return when {
+            scheme.surface.luminance() < 0.5f -> AboutDark
+            // A pink primary (more red than blue, more blue than green) means Sakura.
+            primary.red > primary.blue && primary.blue > primary.green + 0.02f -> AboutSakura
+            else -> AboutLight
+        }
+    }
+
+@Composable
+internal fun Modifier.aboutGlassPanel(shape: Shape = RoundedCornerShape(22.dp)): Modifier {
+    val palette = aboutPalette
+    return clip(shape)
+        .background(palette.card, shape)
+        .border(1.dp, palette.cardBorder, shape)
+}
 
 @Composable
 fun rememberAboutScreenText(): AboutScreenText =
@@ -170,8 +223,8 @@ data class AboutContributor(
     val favoriteSongVideoId: String? = null,
     val avatarRes: DrawableResource? = null,
     val showInitials: Boolean = false,
-    val extraLinkUrl: String? = null,
-    val extraLinkLabel: String? = null,
+    val subtitle: String? = null,
+    val description: String? = null,
 ) {
     val avatarUrl: String =
         if (showInitials) "" else customAvatarUrl
@@ -204,8 +257,10 @@ object AboutContributors {
             role = AboutContributorRole.AI_ASSISTANT,
             avatarShape = AboutAvatarShape.SUNNY,
             avatarRes = Res.drawable.about_claude,
-            extraLinkUrl = CLAUDE_CHAT_URL.ifBlank { "https://claude.ai" },
-            extraLinkLabel = "Lihat percakapan dengan Claude",
+            subtitle = "Desain UI, Animasi & Polish",
+            description =
+                "Merancang tampilan antarmuka bergaya iOS, Liquid Glass, animasi transisi (seperti Genie Effect), " +
+                    "serta perapian komponen visual di Donnify.",
         )
 
     val gemini: AboutContributor =
@@ -214,7 +269,22 @@ object AboutContributors {
             role = AboutContributorRole.AI_ASSISTANT,
             avatarShape = AboutAvatarShape.GEM,
             avatarRes = Res.drawable.about_gemini,
-            extraLinkUrl = GEMINI_URL.ifBlank { "https://gemini.google.com" },
+            subtitle = "Arah Konsep, Review & Debug",
+            description =
+                "Membantu menentukan arah desain dan UX, mengevaluasi hasil tampilan, melacak penyebab " +
+                    "bug/force close, serta memandu perbaikan build CI.",
+        )
+
+    val deepseek: AboutContributor =
+        AboutContributor(
+            name = "DeepSeek",
+            role = AboutContributorRole.AI_ASSISTANT,
+            avatarShape = AboutAvatarShape.GEM,
+            showInitials = true,
+            subtitle = "Coding & Refactor via OpenCode",
+            description =
+                "Membantu eksekusi kode harian, refactor cepat, perbaikan string terjemahan (i18n), " +
+                    "dan penyesuaian logika lewat alur kerja OpenCode di Termux.",
         )
 
     val leads: List<AboutContributor> =
@@ -309,12 +379,6 @@ const val DONNIFY_DISCORD_USERNAME = "dontdonkenow"
 // Isi dengan Discord User ID kamu (angka) supaya tombol Discord langsung buka profil.
 // Kalau kosong, tombol Discord menyalin username ke clipboard.
 const val DONNIFY_DISCORD_USER_ID = "804693731403497492"
-
-// Isi dengan link share percakapan Claude (claude.ai/share/...). Kalau kosong, buka claude.ai.
-const val CLAUDE_CHAT_URL = ""
-
-// Isi dengan link tambahan untuk Gemini jika ada. Kalau kosong, buka gemini.google.com.
-const val GEMINI_URL = ""
 
 enum class AboutCommunityLinkKind {
     DISCORD,
@@ -412,6 +476,8 @@ internal fun CommunitySection(
     )
 }
 
+private val AboutInk = Color(0xFF111111)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AuthorInfoSheet(
@@ -461,16 +527,21 @@ fun AuthorInfoSheet(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    val avatarShape = contributorShape(contributor)
+                    val avatarShape = CircleShape
+                    val sheetIsDark = colorScheme.surfaceContainerLow.luminance() < 0.5f
                     if (contributor.showInitials) {
                         AboutInitials(contributor.name, Modifier.size(72.dp).clip(avatarShape), colorScheme)
                     } else if (contributor.avatarRes != null) {
                         Image(
                             painter = painterResource(contributor.avatarRes),
                             contentDescription = contributor.name,
-                            contentScale = ContentScale.Crop,
-                            colorFilter = ColorFilter.tint(Color.White),
-                            modifier = Modifier.size(72.dp).clip(avatarShape),
+                            contentScale = ContentScale.Fit,
+                            colorFilter = ColorFilter.tint(if (sheetIsDark) AboutInk else Color.White),
+                            modifier =
+                                Modifier
+                                    .size(72.dp)
+                                    .background(if (sheetIsDark) Color.White else AboutInk, avatarShape)
+                                    .padding(16.dp),
                         )
                     } else {
                         AsyncImage(
@@ -489,41 +560,19 @@ fun AuthorInfoSheet(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = roleLabel,
+                            text = contributor.subtitle ?: roleLabel,
                             style = MaterialTheme.typography.bodyMedium,
                             color = colorScheme.onSurfaceVariant,
                         )
                     }
                 }
 
-                contributor.extraLinkUrl?.let { url ->
-                    Surface(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .clickable { onOpenUrl(url) },
-                        shape = MaterialTheme.shapes.medium,
-                        color = colorScheme.tertiaryContainer,
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center,
-                        ) {
-                            Icon(
-                                imageVector = MetrolistIcons.Outlined.Language,
-                                contentDescription = null,
-                                tint = colorScheme.onTertiaryContainer,
-                                modifier = Modifier.size(20.dp),
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = contributor.extraLinkLabel ?: url,
-                                color = colorScheme.onTertiaryContainer,
-                                fontWeight = FontWeight.Medium,
-                            )
-                        }
-                    }
+                contributor.description?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colorScheme.onSurfaceVariant,
+                    )
                 }
 
                 contributor.websiteUrl?.let { url ->
@@ -674,13 +723,13 @@ private fun RowScope.CommunityAction(
         Icon(
             imageVector = icon,
             contentDescription = label,
-            tint = Color.White,
+            tint = aboutPalette.textPrimary,
             modifier = Modifier.size(24.dp),
         )
         Spacer(Modifier.height(6.dp))
         Text(
             text = label,
-            color = AboutTextPrimary,
+            color = aboutPalette.textPrimary,
             fontSize = 12.sp,
             lineHeight = 14.sp,
             fontWeight = FontWeight.Medium,
@@ -694,7 +743,7 @@ private fun CommunityDivider() {
         Modifier
             .width(1.dp)
             .height(36.dp)
-            .background(AboutDivider),
+            .background(aboutPalette.divider),
     )
 }
 
@@ -716,11 +765,11 @@ private val aboutBiases: List<AboutBias> =
 internal fun BiasSection() {
     Column(Modifier.fillMaxWidth()) {
         Text(
-            text = "Top 5 Bias Kink Dony",
+            text = "Top 5 Bias King Maha Raja Dony",
             style = MaterialTheme.typography.labelMedium,
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
-            color = AboutTextSecondary,
+            color = aboutPalette.textSecondary,
             modifier = Modifier.padding(bottom = 10.dp),
         )
         Column(
@@ -736,7 +785,7 @@ internal fun BiasSection() {
                             .fillMaxWidth()
                             .padding(start = 14.dp)
                             .height(1.dp)
-                            .background(AboutDivider),
+                            .background(aboutPalette.divider),
                     )
                 }
                 Row(
@@ -752,7 +801,7 @@ internal fun BiasSection() {
                         text = "#${index + 1}",
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
-                        color = AboutTextSecondary,
+                        color = aboutPalette.textSecondary,
                         modifier = Modifier.width(28.dp),
                     )
                     Image(
@@ -766,7 +815,7 @@ internal fun BiasSection() {
                         style = MaterialTheme.typography.bodyLarge,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = AboutTextPrimary,
+                        color = aboutPalette.textPrimary,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -781,15 +830,16 @@ internal fun AboutInitials(
     modifier: Modifier,
     colorScheme: ColorScheme,
 ) {
+    val isDark = colorScheme.surfaceContainerLow.luminance() < 0.5f
     androidx.compose.foundation.layout.Box(
-        modifier = modifier.background(colorScheme.primaryContainer),
+        modifier = modifier.background(if (isDark) Color.White else AboutInk),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = name.take(1).uppercase(),
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
-            color = colorScheme.onPrimaryContainer,
+            color = if (isDark) AboutInk else Color.White,
         )
     }
 }
