@@ -186,6 +186,7 @@ import com.metrolist.android.playback.resolveIncomingPlaybackSong
 import com.metrolist.android.playback.voiceSearchRequest
 import com.metrolist.android.streak.StreakReminderWorker
 import com.metrolist.android.ui.component.BottomSheetMenu
+import com.metrolist.android.ui.component.CompactTopBarButton
 import com.metrolist.android.ui.component.FloatingTopAppBar
 import com.metrolist.android.ui.component.LocalMenuState
 import com.metrolist.android.ui.component.MenuState
@@ -861,6 +862,7 @@ fun MetrolistApp(
             navigationState.topLevelRoute in topLevelScreens && currentRoute in topLevelScreens
 
         val useFloatingTopBar = Settings.shared.floatingTopBar && !hasDesktopCaption
+        val homeTopBarCollapsed = remember { mutableStateOf(false) }
         val topAppBarScrollBehavior = appBarScrollBehavior()
         val selectedRailFocusRequester = remember { FocusRequester() }
         val contentFocusRequester = remember { FocusRequester() }
@@ -876,6 +878,7 @@ fun MetrolistApp(
             if (currentRoute in topLevelScreens || currentRoute == Screen.Search) {
                 topAppBarScrollBehavior.state.resetHeightOffset()
             }
+            if (currentRoute != Screen.Home) homeTopBarCollapsed.value = false
         }
 
         // Tab reselection bypasses nested scroll, so it must also reveal the collapsed top bar.
@@ -1008,33 +1011,56 @@ fun MetrolistApp(
             LocalMouseScrollFactors provides rememberMouseScrollFactors(),
             LocalPlaylistAdder provides addToPlaylist,
         ) {
-            val appAccountButton: @Composable (Modifier) -> Unit = { buttonModifier ->
+            val appAccountButton: @Composable (Modifier, Boolean) -> Unit = { buttonModifier, compact ->
                 val accountName = authManager.accountName
                 val accountThumbnail = authManager.accountThumbnail
                 var showAccountMenu by remember { mutableStateOf(false) }
                 val updatePending = stringResource(Res.string.update_pending)
+                val accountAvatar: @Composable () -> Unit = {
+                    TopBarProfileAvatar(
+                        accountName = accountName,
+                        accountThumbnail = accountThumbnail,
+                        hasPendingUpdate = hasPendingUpdate,
+                    )
+                }
                 Box {
-                    IconButton(
-                        onClick = { showAccountMenu = true },
-                        modifier =
-                            (
-                                if (hasPendingUpdate) {
-                                    buttonModifier.semantics { stateDescription = updatePending }
-                                } else {
-                                    buttonModifier
-                                }
-                            ).tvFocusHighlight(
-                                CircleShape,
-                                scale = 1.08f,
-                                bringIntoView = false,
-                            ).navigationPopupSource(),
-                        shapes = IconButtonDefaults.shapes(),
-                    ) {
-                        TopBarProfileAvatar(
-                            accountName = accountName,
-                            accountThumbnail = accountThumbnail,
-                            hasPendingUpdate = hasPendingUpdate,
-                        )
+                    if (compact) {
+                        Box(
+                            modifier =
+                                (
+                                    if (hasPendingUpdate) {
+                                        buttonModifier.semantics { stateDescription = updatePending }
+                                    } else {
+                                        buttonModifier
+                                    }
+                                ).size(32.dp)
+                                    .clip(CircleShape)
+                                    .clickable(role = Role.Button) { showAccountMenu = true }
+                                    .tvFocusHighlight(CircleShape, scale = 1.08f, bringIntoView = false)
+                                    .navigationPopupSource(),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            accountAvatar()
+                        }
+                    } else {
+                        IconButton(
+                            onClick = { showAccountMenu = true },
+                            modifier =
+                                (
+                                    if (hasPendingUpdate) {
+                                        buttonModifier.semantics { stateDescription = updatePending }
+                                    } else {
+                                        buttonModifier
+                                    }
+                                ).tvFocusHighlight(
+                                    CircleShape,
+                                    scale = 1.08f,
+                                    bringIntoView = false,
+                                ).navigationPopupSource(),
+                            shapes = IconButtonDefaults.shapes(),
+                        ) {
+                            accountAvatar()
+                        }
                     }
                     if (showAccountMenu) {
                         AccountMenu(
@@ -1082,7 +1108,7 @@ fun MetrolistApp(
                     color = appBackground,
                 ) {
                     val captionSize = with(LocalDensity.current) { captionHeight.toDp() }
-                    appAccountButton(Modifier.size(captionSize).systemGestureExclusion())
+                    appAccountButton(Modifier.size(captionSize).systemGestureExclusion(), false)
                     BoxWithConstraints(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                         if (currentRoute != Screen.Search) {
                             if (maxWidth < 240.dp) {
@@ -1573,10 +1599,17 @@ fun MetrolistApp(
                                                     } else {
                                                         emptyList()
                                                     }
-                                                val topBarActions: @Composable RowScope.() -> Unit = {
-                                                    if (displayedTopBarRoute in setOf(Screen.Home, Screen.Library) &&
+                                                val showHistoryAction =
+                                                    displayedTopBarRoute in setOf(Screen.Home, Screen.Library) &&
                                                         Screen.History !in railScreens
-                                                    ) {
+                                                val showDownloadsAction =
+                                                    displayedTopBarRoute == Screen.Library &&
+                                                        downloadRequests.any { it.state.isRunnable }
+                                                val showDevtoolsAction = Settings.shared.devtoolsUnlocked
+                                                val showListenTogetherAction =
+                                                    Settings.shared.listenTogetherEnabled && Screen.ListenTogether !in railScreens
+                                                val topBarActions: @Composable RowScope.() -> Unit = {
+                                                    if (showHistoryAction) {
                                                         TopBarIconButton(
                                                             floating = useFloatingTopBar,
                                                             onClick = { navigator.navigate(Screen.History) },
@@ -1594,9 +1627,7 @@ fun MetrolistApp(
                                                             )
                                                         }
                                                     }
-                                                    if (displayedTopBarRoute == Screen.Library &&
-                                                        downloadRequests.any { it.state.isRunnable }
-                                                    ) {
+                                                    if (showDownloadsAction) {
                                                         TopBarIconButton(
                                                             floating = useFloatingTopBar,
                                                             onClick = { navigator.navigate(Screen.Downloads) },
@@ -1607,7 +1638,7 @@ fun MetrolistApp(
                                                             )
                                                         }
                                                     }
-                                                    if (Settings.shared.devtoolsUnlocked) {
+                                                    if (showDevtoolsAction) {
                                                         TopBarIconButton(
                                                             floating = useFloatingTopBar,
                                                             onClick = { navigator.navigate(Screen.Devtools) },
@@ -1625,7 +1656,7 @@ fun MetrolistApp(
                                                             )
                                                         }
                                                     }
-                                                    if (Settings.shared.listenTogetherEnabled && Screen.ListenTogether !in railScreens) {
+                                                    if (showListenTogetherAction) {
                                                         TopBarIconButton(
                                                             floating = useFloatingTopBar,
                                                             onClick = { navigator.navigate(Screen.ListenTogether) },
@@ -1644,14 +1675,57 @@ fun MetrolistApp(
                                                         }
                                                     }
                                                     if (!hasDesktopCaption) {
-                                                        appAccountButton(if (useFloatingTopBar) Modifier.floatingBarCircle() else Modifier)
+                                                        appAccountButton(if (useFloatingTopBar) Modifier.floatingBarCircle() else Modifier, false)
+                                                    }
+                                                }
+                                                val compactTopBarActions: @Composable RowScope.() -> Unit = {
+                                                    if (showHistoryAction) {
+                                                        CompactTopBarButton(onClick = { navigator.navigate(Screen.History) }) {
+                                                            Icon(
+                                                                MetrolistIcons.Outlined.MusicHistory,
+                                                                contentDescription = stringResource(Res.string.menu_history),
+                                                                modifier = Modifier.size(18.dp),
+                                                            )
+                                                        }
+                                                    }
+                                                    if (showDownloadsAction) {
+                                                        CompactTopBarButton(onClick = { navigator.navigate(Screen.Downloads) }) {
+                                                            Icon(
+                                                                MetrolistIcons.Outlined.Download,
+                                                                contentDescription = stringResource(Res.string.downloads),
+                                                                modifier = Modifier.size(18.dp),
+                                                            )
+                                                        }
+                                                    }
+                                                    if (showDevtoolsAction) {
+                                                        CompactTopBarButton(onClick = { navigator.navigate(Screen.Devtools) }) {
+                                                            Icon(
+                                                                MetrolistIcons.Outlined.Settings,
+                                                                contentDescription = stringResource(Res.string.devtools_title),
+                                                                modifier = Modifier.size(18.dp),
+                                                            )
+                                                        }
+                                                    }
+                                                    if (showListenTogetherAction) {
+                                                        CompactTopBarButton(onClick = { navigator.navigate(Screen.ListenTogether) }) {
+                                                            Icon(
+                                                                MetrolistIcons.Outlined.Group,
+                                                                contentDescription = stringResource(Res.string.listen_together),
+                                                                modifier = Modifier.size(18.dp),
+                                                            )
+                                                        }
+                                                    }
+                                                    if (!hasDesktopCaption) {
+                                                        appAccountButton(Modifier, true)
                                                     }
                                                 }
                                                 if (useFloatingTopBar) {
                                                     FloatingTopAppBar(
                                                         title = topBarTitle,
                                                         subtitle = topBarSubtitle,
+                                                        collapsed = displayedTopBarRoute == Screen.Home && homeTopBarCollapsed.value,
                                                         actions = topBarActions,
+                                                        compactActions = compactTopBarActions,
                                                     )
                                                 } else {
                                                     TopAppBar(
@@ -1738,6 +1812,7 @@ fun MetrolistApp(
                                                             homeScrollToTopEvents,
                                                             libraryScrollToTopEvents,
                                                             libraryViewModel,
+                                                            homeTopBarCollapsed,
                                                         ) {
                                                             getEntryProvider(
                                                                 navigator,
@@ -1753,6 +1828,7 @@ fun MetrolistApp(
                                                                 homeScrollToTopEvents,
                                                                 libraryScrollToTopEvents,
                                                                 libraryViewModel,
+                                                                homeTopBarCollapsed,
                                                                 onSearchResultsVisible = { searchResultsVisible = it },
                                                             )
                                                         }
@@ -2582,6 +2658,7 @@ fun getEntryProvider(
     homeScrollToTopEvents: SharedFlow<Long>,
     libraryScrollToTopEvents: SharedFlow<Long>,
     libraryViewModel: LibraryViewModel,
+    homeTopBarCollapsed: MutableState<Boolean>,
     onSearchResultsVisible: (Boolean) -> Unit = {},
 ): (NavKey) -> NavEntry<NavKey> =
     entryProvider<NavKey> {
@@ -2608,6 +2685,7 @@ fun getEntryProvider(
                     navigator.navigate(Screen.HomeSection(shelf.pageKey, shelf.title, shelf.toHomeSection()))
                 },
                 scrollToTopEvents = homeScrollToTopEvents,
+                onTopBarCollapsedChange = { homeTopBarCollapsed.value = it },
             )
         }
 

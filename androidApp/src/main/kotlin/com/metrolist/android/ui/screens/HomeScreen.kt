@@ -126,7 +126,10 @@ import com.metrolist.shared.ui.tv.RequestTvFocus
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.wrapped.WrappedHomeCard
 import com.metrolist.shared.youtube.playback.PlaybackNetworkStateStore
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.map
@@ -155,6 +158,7 @@ fun HomeScreen(
     onNavigateToLibrary: (LibraryFilterType?) -> Unit = {},
     floatingActionsBottomInset: State<Dp>,
     scrollToTopEvents: Flow<Long> = emptyFlow(),
+    onTopBarCollapsedChange: (Boolean) -> Unit = {},
     viewModel: HomeViewModel = koinViewModel<HomeViewModel>(),
 ) {
     val playerNotReadyText = stringResource(Res.string.player_not_ready)
@@ -212,6 +216,25 @@ fun HomeScreen(
     val showTopRefreshIndicator = isRefreshing || uiState.isRefreshing
     val isTv = LocalIsTv.current
     val showFloatingActions = remember { mutableStateOf(true) }
+    var topBarCollapsed by remember { mutableStateOf(false) }
+    val scrollActivityEvents = remember { MutableSharedFlow<Unit>(extraBufferCapacity = 1) }
+    val isAtTop by remember(listState) {
+        derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 }
+    }
+    val currentOnTopBarCollapsedChange by rememberUpdatedState(onTopBarCollapsedChange)
+    LaunchedEffect(topBarCollapsed) {
+        currentOnTopBarCollapsedChange(topBarCollapsed)
+    }
+    LaunchedEffect(isAtTop) {
+        if (isAtTop) topBarCollapsed = false
+    }
+    LaunchedEffect(scrollActivityEvents) {
+        scrollActivityEvents.collectLatest {
+            if (!topBarCollapsed) return@collectLatest
+            delay(400)
+            topBarCollapsed = false
+        }
+    }
     val fabNestedScrollConnection =
         remember {
             object : NestedScrollConnection {
@@ -221,8 +244,21 @@ fun HomeScreen(
                 ): Offset {
                     if (source == NestedScrollSource.UserInput) {
                         when {
-                            available.y < -1f -> if (showFloatingActions.value) showFloatingActions.value = false
-                            available.y > 1f -> if (!showFloatingActions.value) showFloatingActions.value = true
+                            available.y < -1f -> {
+                                if (showFloatingActions.value) showFloatingActions.value = false
+                                if (!isAtTop) {
+                                    topBarCollapsed = true
+                                    scrollActivityEvents.tryEmit(Unit)
+                                }
+                            }
+                            available.y > 1f -> {
+                                if (!showFloatingActions.value) showFloatingActions.value = true
+                                if (isAtTop) {
+                                    topBarCollapsed = false
+                                } else if (topBarCollapsed) {
+                                    scrollActivityEvents.tryEmit(Unit)
+                                }
+                            }
                         }
                     }
                     return Offset.Zero
@@ -464,24 +500,22 @@ fun HomeScreen(
             homeContent()
         }
 
-        if (sakura) {
-            // Frosted bar behind the host's top bar buttons, only after scrolling away from the banner.
-            val scrolled by remember(listState) {
-                derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 24 }
-            }
-            AnimatedVisibility(
-                visible = scrolled,
-                enter = fadeIn(),
-                exit = fadeOut(),
-                modifier = Modifier.align(Alignment.TopCenter),
-            ) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(topPadding)
-                        .iosMaterial(RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp), Color.White.copy(alpha = 0.88f)),
-                )
-            }
+        // Adaptive status bar scrim for every theme; iosMaterial follows Glass.kt's light/dark surface sync.
+        val scrolled by remember(listState) {
+            derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0 }
+        }
+        AnimatedVisibility(
+            visible = scrolled,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.TopCenter),
+        ) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(topPadding)
+                    .iosMaterial(RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp)),
+            )
         }
 
         if (sakura && Settings.shared.sakuraPetalsEnabled && rootActive) {

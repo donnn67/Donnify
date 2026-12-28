@@ -7,7 +7,18 @@
 
 package com.metrolist.android.ui.component
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -32,9 +43,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.ui.glass.iosMaterial
+import com.metrolist.shared.ui.tv.tvFocusHighlight
 
 private val FloatingBarElementSize = 48.dp
 
@@ -81,43 +95,109 @@ fun TopBarIconButton(
     }
 }
 
+/** Mini clickable target used inside the collapsed Dynamic Top Bar island. */
+@Composable
+fun CompactTopBarButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier =
+            modifier
+                .size(32.dp)
+                .clip(CircleShape)
+                .clickable(role = Role.Button, onClick = onClick)
+                .tvFocusHighlight(CircleShape, scale = 1.08f, bringIntoView = false),
+        contentAlignment = Alignment.Center,
+    ) {
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
+            content()
+        }
+    }
+}
+
 /**
  * Floating top bar: a rounded title pill followed by separate circular action buttons,
- * all floating above the content.
+ * all floating above the content. When [collapsed], it morphs into a centered compact
+ * island containing [compactActions].
  */
 @Composable
 fun FloatingTopAppBar(
     title: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     subtitle: @Composable () -> Unit = {},
+    collapsed: Boolean = false,
     actions: @Composable RowScope.() -> Unit,
+    compactActions: @Composable RowScope.() -> Unit = actions,
 ) {
-    Row(
+    val barHeight by animateDpAsState(
+        targetValue = if (collapsed) 40.dp else FloatingBarElementSize,
+        animationSpec = spring(dampingRatio = 0.78f, stiffness = 600f),
+        label = "dynamicTopBarHeight",
+    )
+    Box(
         modifier =
             modifier
                 .fillMaxWidth()
                 .windowInsetsPadding(TopAppBarDefaults.windowInsets.exclude(WindowInsets.captionBar))
-                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+                .padding(top = 8.dp, bottom = 8.dp)
+                .height(FloatingBarElementSize),
+        contentAlignment = Alignment.Center,
     ) {
-        Surface(
-            modifier = Modifier.weight(1f).height(FloatingBarElementSize).iosMaterial(CircleShape),
-            shape = CircleShape,
-            color = Color.Transparent,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 20.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                title()
-                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
-                    // The pill has a fixed height, so the subtitle takes only the space left after the title.
-                    Row(modifier = Modifier.weight(1f, fill = false).padding(start = 8.dp)) { subtitle() }
+        AnimatedContent(
+            targetState = collapsed,
+            transitionSpec = {
+                (fadeIn(tween(180)) + scaleIn(initialScale = 0.92f)) togetherWith
+                    (fadeOut(tween(140)) + scaleOut(targetScale = 0.94f))
+            },
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.Center,
+            label = "dynamicTopBarMorph",
+        ) { isCollapsed ->
+            if (!isCollapsed) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Surface(
+                        modifier = Modifier.weight(1f).height(FloatingBarElementSize).iosMaterial(CircleShape),
+                        shape = CircleShape,
+                        color = Color.Transparent,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 20.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            title()
+                            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
+                                // The pill has a fixed height, so the subtitle takes only the space left after the title.
+                                Row(modifier = Modifier.weight(1f, fill = false).padding(start = 8.dp)) { subtitle() }
+                            }
+                        }
+                    }
+                    actions()
+                }
+            } else {
+                Surface(
+                    modifier = Modifier.height(barHeight).iosMaterial(CircleShape),
+                    shape = CircleShape,
+                    color = Color.Transparent,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
+                            compactActions()
+                        }
+                    }
                 }
             }
         }
-        actions()
     }
 }
