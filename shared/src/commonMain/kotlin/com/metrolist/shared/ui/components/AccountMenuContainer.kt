@@ -1,5 +1,10 @@
 package com.metrolist.shared.ui.components
 
+import androidx.compose.foundation.border
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import com.metrolist.shared.settings.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -50,7 +55,18 @@ internal fun AccountMenuContainer(
         modifier
             .popupMotion()
             .shadow(6.dp, shape)
-            .background(color, shape)
+            .clip(shape)
+            // Near-opaque frosted look: a Dialog window cannot blur the screen behind it here.
+            .background(color.copy(alpha = 0.97f))
+            .then(
+                if (Settings.shared.sakuraThemeEnabled) {
+                    Modifier.background(
+                        Brush.verticalGradient(0f to Color(0xFFF6C8D6).copy(alpha = 0.45f), 0.55f to Color.Transparent),
+                    )
+                } else {
+                    Modifier
+                },
+            ).border(0.5.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f), shape)
             .semantics { isTraversalGroup = true }
             .pointerInput(Unit) { detectTapGestures {} },
     ) {

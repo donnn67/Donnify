@@ -24,7 +24,7 @@ import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.navigation.blockInput
 import com.metrolist.shared.ui.theme.currentAppearanceLocals
 
-private val AccountPopupMaxWidth = 480.dp
+private val AccountPopupMaxWidth = 380.dp
 
 @Composable
 fun AccountPopupDialog(
@@ -102,7 +102,7 @@ fun AccountPopupDialog(
                         AccountMenuContainer(
                             modifier =
                                 Modifier
-                                    .padding(16.dp)
+                                    .padding(24.dp)
                                     .widthIn(max = AccountPopupMaxWidth)
                                     .fillMaxWidth(),
                             shape = RoundedCornerShape(28.dp),
