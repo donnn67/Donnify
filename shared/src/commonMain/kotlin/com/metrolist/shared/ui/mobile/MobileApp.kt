@@ -785,7 +785,7 @@ fun MobileApp(
     appRevision
     Settings.shared.systemInDarkTheme = systemDark
     val darkTheme = Settings.shared.getCurrentThemeIsDark()
-    val pureBlack = Settings.shared.isPureBlackTheme()
+    val pureBlack = Settings.shared.isPureBlackTheme() && !Settings.shared.sakuraThemeEnabled
 
     fun openItem(item: YTItem) {
         when (item) {
