@@ -1,5 +1,10 @@
 package com.metrolist.shared.ui.player
 
+import org.jetbrains.compose.resources.stringResource
+import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.ambient_close
+import com.metrolist.shared.generated.resources.ambient_show_clock
+import com.metrolist.shared.generated.resources.ambient_show_progress
 import com.metrolist.shared.ui.utils.PowerSaver
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
