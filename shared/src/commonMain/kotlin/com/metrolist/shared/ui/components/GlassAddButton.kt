@@ -1,6 +1,8 @@
 package com.metrolist.shared.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,12 +17,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.metrolist.shared.ui.glass.glass
 
-/** Liquid Glass "+" button. [content] anchors a popup menu to the button. */
+/** Liquid Glass "+" button (safe inside glassSource). [content] anchors a popup menu to the button. */
 @Composable
 fun GlassAddButton(
     label: String,
@@ -29,11 +34,30 @@ fun GlassAddButton(
     expanded: Boolean = true,
     content: @Composable BoxScope.() -> Unit = {},
 ) {
-    val color = MaterialTheme.colorScheme.onSurface
+    val bg = MaterialTheme.colorScheme.background
+    val isDark = (bg.red + bg.green + bg.blue) / 3f < 0.5f
+
+    val fill = if (isDark) Color.Black.copy(alpha = 0.54f) else Color.White.copy(alpha = 0.72f)
+    val sheen = if (isDark) {
+        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.16f), Color.White.copy(alpha = 0.03f)))
+    } else {
+        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.65f), Color.White.copy(alpha = 0.12f)))
+    }
+    val rim = if (isDark) {
+        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.50f), Color.White.copy(alpha = 0.08f), Color.White.copy(alpha = 0.28f)))
+    } else {
+        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.95f), Color.Black.copy(alpha = 0.08f), Color.White.copy(alpha = 0.60f)))
+    }
+    val contentColor = if (isDark) Color.White else Color(0xFF1C1C1E)
+
     Box(modifier) {
         Row(
             Modifier
-                .glass(CircleShape)
+                .shadow(elevation = 8.dp, shape = CircleShape, clip = false)
+                .clip(CircleShape)
+                .background(fill, CircleShape)
+                .background(sheen, CircleShape)
+                .border(1.dp, rim, CircleShape)
                 .clickable(onClick = onClick)
                 .semantics { contentDescription = label }
                 .height(52.dp)
@@ -42,9 +66,15 @@ fun GlassAddButton(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("+", color = color, style = MaterialTheme.typography.headlineSmall)
+            Text("+", color = contentColor, style = MaterialTheme.typography.headlineSmall)
             AnimatedVisibility(visible = expanded) {
-                Text(label, color = color, style = MaterialTheme.typography.labelLarge, maxLines = 1, modifier = Modifier.padding(start = 8.dp))
+                Text(
+                    label,
+                    color = contentColor,
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    modifier = Modifier.padding(start = 8.dp),
+                )
             }
         }
         content()
