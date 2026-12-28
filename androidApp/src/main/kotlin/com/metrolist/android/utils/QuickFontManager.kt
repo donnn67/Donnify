@@ -147,6 +147,7 @@ object QuickFontManager {
         val font = find(id) ?: return FontFamily.Default
         if (!isDownloaded(context, id)) {
             familyCache.remove(id)
+            Unit
             return FontFamily.Default
         }
         val directory = fontDirectory(context, font)
@@ -168,6 +169,7 @@ object QuickFontManager {
             },
             onFailure = {
                 familyCache.remove(id)
+            Unit
                 FontFamily.Default
             },
         )
@@ -211,6 +213,7 @@ object QuickFontManager {
                 Typeface.createFromFile(temporaryBold)
                 activate(directory, staging, backup)
                 familyCache.remove(id)
+            Unit
             }.also {
                 staging.deleteRecursively()
                 if (directory.exists()) backup.deleteRecursively()
