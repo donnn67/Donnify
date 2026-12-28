@@ -876,7 +876,7 @@ fun PlayerScreen(
     // While the previous track stays on screen during an artwork load, song actions would target the next track.
     val displaysPlayingSong = currentSong?.id == uiState.currentSong?.id
     val toggleDisplayedLike = { if (displaysPlayingSong) viewModel.toggleLike() }
-    val sakuraLock = Settings.shared.sakuraThemeEnabled
+    val sakuraLock = false
     val sakuraBurst = remember { SakuraBurstState() }
     val sakuraLikeAnchor = remember { SakuraAnchor() }
     var sakuraRoot by remember { mutableStateOf<LayoutCoordinates?>(null) }
