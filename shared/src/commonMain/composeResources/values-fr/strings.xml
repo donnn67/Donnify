@@ -1748,7 +1748,7 @@
     <string name="export_as_format">Exporter au format .%1$s</string>
     <string name="exporting_collection">Exportation de %1$s</string>
     <string name="history_no_search_results">Aucun résultat</string>
-    <string name="start_typing_to_search_music">Saisissez du texte pour rechercher sur YouTube Music</string>
+    <string name="start_typing_to_search_music">Saisissez du texte pour rechercher sur Donnify</string>
     <string name="stored_sort_last_used">Dernière utilisation</string>
     <string name="use_suggestion">Utiliser la suggestion</string>
     <string name="use_search_text">Utiliser la recherche textuelle</string>

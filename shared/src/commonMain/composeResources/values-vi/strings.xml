@@ -418,7 +418,7 @@
     <string name="onboarding_backup_picker_error">Không thể mở trình chọn bản sao lưu: %1$s</string>
     <string name="onboarding_backup_restore_failed">Khôi phục thất bại: %1$s</string>
     <string name="new_badge">Mới</string>
-    <string name="start_typing_to_search_music">Bắt đầu nhập để tìm kiếm trên YouTube Music</string>
+    <string name="start_typing_to_search_music">Bắt đầu nhập để tìm kiếm trên Donnify</string>
     <string name="filter_episodes">Các tập</string>
     <string name="metroeq_q_value">Q: %1$s</string>
     <string name="metroeq_frequency_value">%1$s Hz</string>

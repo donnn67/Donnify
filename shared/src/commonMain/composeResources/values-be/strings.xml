@@ -403,7 +403,7 @@
     <string name="onboarding_backup_picker_error">Не ўдалося адкрыць выбар рэзервовай копіі: %1$s</string>
     <string name="onboarding_backup_restore_failed">Не ўдалося аднавіць: %1$s</string>
     <string name="new_badge">Новае</string>
-    <string name="start_typing_to_search_music">Пачніце ўводзіць тэкст для пошуку ў YouTube Music</string>
+    <string name="start_typing_to_search_music">Пачніце ўводзіць тэкст для пошуку ў Donnify</string>
     <string name="filter_episodes">Выпускі</string>
     <string name="metroeq_q_value">Q: %1$s</string>
     <string name="metroeq_frequency_value">%1$s Гц</string>

@@ -414,7 +414,7 @@
     <string name="onboarding_backup_picker_error">ബാക്കപ്പ് തിരഞ്ഞെടുക്കാനുള്ള വിൻഡോ തുറക്കാനായില്ല: %1$s</string>
     <string name="onboarding_backup_restore_failed">പുനഃസ്ഥാപിക്കൽ പരാജയപ്പെട്ടു: %1$s</string>
     <string name="new_badge">പുതിയത്</string>
-    <string name="start_typing_to_search_music">YouTube Music-ൽ തിരയാൻ ടൈപ്പ് ചെയ്യാൻ തുടങ്ങുക</string>
+    <string name="start_typing_to_search_music">Donnify-ൽ തിരയാൻ ടൈപ്പ് ചെയ്യാൻ തുടങ്ങുക</string>
     <string name="filter_episodes">എപ്പിസോഡുകൾ</string>
     <string name="metroeq_q_value">Q: %1$s</string>
     <string name="metroeq_frequency_value">%1$s ഹെർട്സ്</string>

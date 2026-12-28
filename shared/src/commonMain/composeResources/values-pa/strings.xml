@@ -392,7 +392,7 @@
     <string name="onboarding_backup_picker_error">ਬੈਕਅੱਪ ਚੁਣਨ ਵਾਲੀ ਵਿੰਡੋ ਨਹੀਂ ਖੁੱਲ੍ਹ ਸਕੀ: %1$s</string>
     <string name="onboarding_backup_restore_failed">ਬਹਾਲੀ ਅਸਫਲ ਰਹੀ: %1$s</string>
     <string name="new_badge">ਨਵਾਂ</string>
-    <string name="start_typing_to_search_music">YouTube Music ਉੱਤੇ ਖੋਜਣ ਲਈ ਟਾਈਪ ਕਰਨਾ ਸ਼ੁਰੂ ਕਰੋ</string>
+    <string name="start_typing_to_search_music">Donnify ਉੱਤੇ ਖੋਜਣ ਲਈ ਟਾਈਪ ਕਰਨਾ ਸ਼ੁਰੂ ਕਰੋ</string>
     <string name="filter_episodes">ਐਪੀਸੋਡ</string>
     <string name="metroeq_q_value">Q: %1$s</string>
     <string name="metroeq_frequency_value">%1$s ਹਰਟਜ਼</string>

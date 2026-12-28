@@ -841,7 +841,7 @@
     <string name="onboarding_backup_picker_error">Backup chunne ka vikalp khul nahi saka: %1$s</string>
     <string name="onboarding_backup_restore_failed">Backup vapas nahi laya ja saka: %1$s</string>
     <string name="new_badge">Naya</string>
-    <string name="start_typing_to_search_music">YouTube Music par khojne ke liye type karna shuru karein</string>
+    <string name="start_typing_to_search_music">Donnify par khojne ke liye type karna shuru karein</string>
     <string name="filter_episodes">Episodes</string>
     <string name="metroeq_q_value">Q: %1$s</string>
     <string name="metroeq_frequency_value">%1$s Hz</string>

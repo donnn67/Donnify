@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -95,8 +96,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import com.metrolist.shared.generated.resources.Res
-import com.metrolist.shared.generated.resources.clearing_search_history
-import com.metrolist.shared.generated.resources.clearing_search_history_progress
 import com.metrolist.shared.generated.resources.explicit
 import com.metrolist.shared.generated.resources.loading
 import com.metrolist.shared.generated.resources.more_options
@@ -246,6 +245,7 @@ fun SearchContent(
     onHistoryItemInsert: (String) -> Unit,
     onClearHistory: () -> Unit,
     onFilterSelected: (SearchFilter?) -> Unit,
+    onExploreCategoryClick: (String, SearchFilter?) -> Unit = { _, _ -> },
     onLoadMore: () -> Unit,
     onRetryLoadMore: () -> Unit,
     modifier: Modifier = Modifier,
@@ -304,11 +304,11 @@ fun SearchContent(
                             onRecentItemClick = onItemClick,
                             onVideoItemClick = onVideoItemClick,
                             onHistoryItemClick = onHistoryItemClick,
-                            onHistoryItemInsert = onHistoryItemInsert,
                             onRemoveHistoryItem = onRemoveHistoryItem,
                             onClearHistory = onClearHistory,
                             onRemoveRecentItem = onRemoveRecentItem,
                             onClearRecentItems = onClearRecentItems,
+                            onExploreCategoryClick = onExploreCategoryClick,
                             text = text,
                             bottomContentPadding = contentPadding.calculateBottomPadding(),
                             isWide = isWide,
@@ -371,11 +371,11 @@ private fun SearchEmptyState(
     onRecentItemClick: (YTItem) -> Unit,
     onVideoItemClick: (YTItem) -> Unit,
     onHistoryItemClick: (String) -> Unit,
-    onHistoryItemInsert: (String) -> Unit,
     onRemoveHistoryItem: (String) -> Unit,
     onClearHistory: () -> Unit,
     onRemoveRecentItem: (YTItem) -> Unit,
     onClearRecentItems: () -> Unit,
+    onExploreCategoryClick: (String, SearchFilter?) -> Unit,
     text: SearchContentText,
     bottomContentPadding: Dp = 0.dp,
     isWide: Boolean = false,
@@ -441,10 +441,29 @@ private fun SearchEmptyState(
     val listState = rememberLazyListState()
     DragScrollableColumn(
         state = listState,
-        modifier = modifier.fillMaxWidth().desktopArrowScroll(listState),
+        modifier = modifier.fillMaxWidth().desktopArrowScroll(listState).imePadding(),
         contentPadding = PaddingValues(top = 8.dp, bottom = 8.dp + bottomContentPadding),
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
+        item {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                SearchExploreSection(
+                    text = text,
+                    searchHistory = searchHistory,
+                    searchHistoryRemovalCount = searchHistoryRemovalCount,
+                    onHistoryItemClick = onHistoryItemClick,
+                    onHistoryItemRemove = { historyItemToRemove = it },
+                    onClearHistoryRequest = { confirmClearHistory = true },
+                    onCategoryClick = onExploreCategoryClick,
+                    modifier =
+                        Modifier
+                            .widthIn(max = ContentMaxWidth)
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
+                )
+            }
+        }
+
         if (recentSearchItems.isNotEmpty()) {
             item {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
@@ -492,90 +511,6 @@ private fun SearchEmptyState(
             }
         }
 
-        if (searchHistory.isNotEmpty() || searchHistoryRemovalCount != null) {
-            item {
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                    Column(Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth()) {
-                        RecentSectionTitle(
-                            title = text.recentSearches,
-                            onClearClick = { confirmClearHistory = true },
-                            text = text,
-                            progressLabel =
-                                searchHistoryRemovalCount?.let { count ->
-                                    if (count == 0) {
-                                        stringResource(Res.string.clearing_search_history)
-                                    } else {
-                                        stringResource(Res.string.clearing_search_history_progress, count)
-                                    }
-                                },
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        Column(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
-                        ) {
-                            searchHistory.forEach { historyItem ->
-                                Row(
-                                    modifier =
-                                        Modifier
-                                            .fillMaxWidth()
-                                            .heightIn(min = 60.dp)
-                                            .clip(RoundedCornerShape(ComponentShapes.SearchItemCornerRadius))
-                                            .combinedClickable(
-                                                onClick = { onHistoryItemClick(historyItem) },
-                                                onLongClickLabel = text.removeRecentSearchAction,
-                                                onLongClick = { historyItemToRemove = historyItem },
-                                            ).padding(horizontal = 16.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                                ) {
-                                    Icon(
-                                        MetrolistIcons.Outlined.History,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(24.dp),
-                                    )
-                                    Text(
-                                        text = historyItem,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f),
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                    )
-                                    IconButton(
-                                        onClick = { onHistoryItemInsert(historyItem) },
-                                        shapes = IconButtonDefaults.shapes(),
-                                    ) {
-                                        Icon(
-                                            imageVector = MetrolistIcons.AutoMirrored.Filled.ArrowBack,
-                                            contentDescription = text.useSearchText,
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(22.dp).rotate(45f),
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        } else if (recentSearchItems.isEmpty()) {
-            item {
-                Box(
-                    modifier = Modifier.fillParentMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = text.startTypingToSearch,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                    )
-                }
-            }
-        }
     }
 }
 

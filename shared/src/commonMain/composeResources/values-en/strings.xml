@@ -255,7 +255,7 @@
     <string name="onboarding_backup_picker_error">Could not open the backup picker: %1$s</string>
     <string name="onboarding_backup_restore_failed">Restore failed: %1$s</string>
     <string name="new_badge">New</string>
-    <string name="start_typing_to_search_music">Start typing to search YouTube Music</string>
+    <string name="start_typing_to_search_music">Find songs, artists, or videos</string>
     <string name="filter_episodes">Episodes</string>
     <string name="metroeq_q_value">Q: %1$s</string>
     <string name="metroeq_frequency_value">%1$s Hz</string>

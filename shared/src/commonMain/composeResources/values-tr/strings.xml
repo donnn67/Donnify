@@ -871,7 +871,7 @@
     <string name="song_saved_to_library_description">Kütüphanenize kaydedildi</string>
     <string name="song_updated">Şarkı güncellendi</string>
     <string name="source">Kaynak</string>
-    <string name="start_typing_to_search_music">YouTube Music'te aramak için yazmaya başlayın</string>
+    <string name="start_typing_to_search_music">Donnify'te aramak için yazmaya başlayın</string>
     <string name="statistics_activity">Etkinlik</string>
     <string name="statistics_duration_hours_minutes">%1$d sa %2$d dk</string>
     <string name="statistics_duration_minutes">%1$d dk</string>

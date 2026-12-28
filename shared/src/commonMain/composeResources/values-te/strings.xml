@@ -631,7 +631,7 @@
     <string name="onboarding_backup_picker_error">బ్యాకప్ ఎంపిక విండోను తెరవలేకపోయాము: %1$s</string>
     <string name="onboarding_backup_restore_failed">పునరుద్ధరణ విఫలమైంది: %1$s</string>
     <string name="new_badge">కొత్తది</string>
-    <string name="start_typing_to_search_music">YouTube Musicలో వెతకడానికి టైప్ చేయడం ప్రారంభించండి</string>
+    <string name="start_typing_to_search_music">Donnifyలో వెతకడానికి టైప్ చేయడం ప్రారంభించండి</string>
     <string name="filter_episodes">ఎపిసోడ్‌లు</string>
     <string name="metroeq_q_value">Q: %1$s</string>
     <string name="metroeq_frequency_value">%1$s హెర్ట్జ్</string>

@@ -11,19 +11,26 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import com.metrolist.shared.ui.theme.SakuraTextBurstState
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.theme.SakuraBurstOverlay
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -57,12 +64,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -72,13 +81,27 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.clearing_search_history
+import com.metrolist.shared.generated.resources.clearing_search_history_progress
 import com.metrolist.shared.generated.resources.remove_recent_search_action
+import com.metrolist.shared.generated.resources.search_category_charts
+import com.metrolist.shared.generated.resources.search_category_chill
+import com.metrolist.shared.generated.resources.search_category_focus
+import com.metrolist.shared.generated.resources.search_category_music
+import com.metrolist.shared.generated.resources.search_category_music_videos
+import com.metrolist.shared.generated.resources.search_category_podcasts
+import com.metrolist.shared.generated.resources.search_category_trending
+import com.metrolist.shared.generated.resources.search_category_workout
+import com.metrolist.shared.generated.resources.search_explore_categories
+import com.metrolist.shared.generated.resources.search_explore_title
+import com.metrolist.shared.generated.resources.search_quick_picks
 import com.metrolist.shared.model.AlbumItem
 import com.metrolist.shared.model.SearchFilter
 import com.metrolist.shared.model.SongItem
@@ -203,6 +226,12 @@ fun SearchScreen(
                     onHistoryItemInsert = onHistoryItemInsert,
                     onClearHistory = onClearHistory,
                     onFilterSelected = onFilterSelected,
+                    onExploreCategoryClick = { categoryQuery, categoryFilter ->
+                        dismissKeyboard()
+                        onQueryChange(categoryQuery)
+                        onSearch(categoryQuery)
+                        if (categoryFilter != null) onFilterSelected(categoryFilter)
+                    },
                     onLoadMore = onLoadMore,
                     onRetryLoadMore = onRetryLoadMore,
                     onRemoveHistoryItem = onRemoveHistoryItem,
@@ -571,5 +600,270 @@ fun SearchBar(
         }
 
         SakuraBurstOverlay(textBurst.bursts, Modifier.matchParentSize())
+    }
+}
+
+private data class ExploreCategory(
+    val title: String,
+    val query: String,
+    val filter: SearchFilter?,
+    val icon: ImageVector,
+    val accent: Color,
+)
+
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
+@Composable
+internal fun SearchExploreSection(
+    text: SearchContentText,
+    searchHistory: List<String>,
+    searchHistoryRemovalCount: Int?,
+    onHistoryItemClick: (String) -> Unit,
+    onHistoryItemRemove: (String) -> Unit,
+    onClearHistoryRequest: () -> Unit,
+    onCategoryClick: (String, SearchFilter?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val categories =
+        listOf(
+            ExploreCategory(
+                title = stringResource(Res.string.search_category_music),
+                query = "music",
+                filter = SearchFilter.SONG,
+                icon = MetrolistIcons.Default.MusicNote,
+                accent = scheme.primary,
+            ),
+            ExploreCategory(
+                title = stringResource(Res.string.search_category_music_videos),
+                query = "music videos",
+                filter = SearchFilter.VIDEO,
+                icon = MetrolistIcons.Default.Movie,
+                accent = scheme.tertiary,
+            ),
+            ExploreCategory(
+                title = stringResource(Res.string.search_category_podcasts),
+                query = "podcasts",
+                filter = SearchFilter.PODCAST,
+                icon = MetrolistIcons.Default.Podcasts,
+                accent = scheme.secondary,
+            ),
+            ExploreCategory(
+                title = stringResource(Res.string.search_category_charts),
+                query = "charts",
+                filter = SearchFilter.SONG,
+                icon = MetrolistIcons.Default.BarChart,
+                accent = scheme.primary,
+            ),
+            ExploreCategory(
+                title = stringResource(Res.string.search_category_chill),
+                query = "chill music",
+                filter = null,
+                icon = MetrolistIcons.Default.Bedtime,
+                accent = scheme.tertiary,
+            ),
+            ExploreCategory(
+                title = stringResource(Res.string.search_category_workout),
+                query = "workout music",
+                filter = null,
+                icon = MetrolistIcons.Default.Favorite,
+                accent = scheme.secondary,
+            ),
+            ExploreCategory(
+                title = stringResource(Res.string.search_category_focus),
+                query = "focus music",
+                filter = null,
+                icon = MetrolistIcons.Default.Headphones,
+                accent = scheme.primary,
+            ),
+            ExploreCategory(
+                title = stringResource(Res.string.search_category_trending),
+                query = "trending music",
+                filter = null,
+                icon = MetrolistIcons.AutoMirrored.Outlined.TrendingUp,
+                accent = scheme.tertiary,
+            ),
+        )
+    val historyProgress =
+        searchHistoryRemovalCount?.let { count ->
+            if (count == 0) {
+                stringResource(Res.string.clearing_search_history)
+            } else {
+                stringResource(Res.string.clearing_search_history_progress, count)
+            }
+        }
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        Text(
+            text = stringResource(Res.string.search_explore_title),
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+            color = scheme.onSurface,
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = text.startTypingToSearch,
+            style = MaterialTheme.typography.bodyMedium,
+            color = scheme.onSurfaceVariant,
+        )
+
+        if (searchHistory.isNotEmpty() || searchHistoryRemovalCount != null) {
+            Spacer(Modifier.height(22.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = stringResource(Res.string.search_quick_picks),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = scheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(
+                    onClick = onClearHistoryRequest,
+                    modifier = Modifier.tvFocusHighlight(CircleShape, scale = 1f),
+                    shapes = IconButtonDefaults.shapes(),
+                ) {
+                    Icon(
+                        imageVector = MetrolistIcons.Default.Close,
+                        contentDescription = text.clearHistory,
+                        tint = scheme.onSurfaceVariant,
+                    )
+                }
+            }
+            if (historyProgress != null) {
+                Text(
+                    text = historyProgress,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(4.dp))
+            }
+            Spacer(Modifier.height(8.dp))
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                searchHistory.forEach { historyItem ->
+                    Row(
+                        modifier =
+                            Modifier
+                                .clip(CircleShape)
+                                .background(scheme.surfaceContainerLow)
+                                .border(1.dp, scheme.outlineVariant.copy(alpha = 0.6f), CircleShape)
+                                .tvFocusHighlight(scale = 1f)
+                                .combinedClickable(
+                                    onClick = { onHistoryItemClick(historyItem) },
+                                    onLongClickLabel = text.removeRecentSearchAction,
+                                    onLongClick = { onHistoryItemRemove(historyItem) },
+                                ).padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            imageVector = MetrolistIcons.Outlined.History,
+                            contentDescription = null,
+                            tint = scheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = historyItem,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = scheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.widthIn(max = 220.dp),
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(26.dp))
+        Text(
+            text = stringResource(Res.string.search_explore_categories),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = scheme.onSurface,
+        )
+        Spacer(Modifier.height(12.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            categories.chunked(2).forEach { rowCategories ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    rowCategories.forEach { category ->
+                        ExploreCategoryCard(
+                            category = category,
+                            onClick = { onCategoryClick(category.query, category.filter) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    if (rowCategories.size == 1) {
+                        Spacer(Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExploreCategoryCard(
+    category: ExploreCategory,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 112.dp).tvFocusHighlight(scale = 1f),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Box(
+                    modifier =
+                        Modifier
+                            .size(36.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(category.accent.copy(alpha = 0.14f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = category.icon,
+                        contentDescription = null,
+                        tint = category.accent,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                Box(
+                    modifier =
+                        Modifier
+                            .width(28.dp)
+                            .height(3.dp)
+                            .background(category.accent.copy(alpha = 0.55f), CircleShape),
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+            Text(
+                text = category.title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }

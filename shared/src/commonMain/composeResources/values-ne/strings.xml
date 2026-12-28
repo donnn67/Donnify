@@ -1116,7 +1116,7 @@
     <string name="onboarding_backup_picker_error">ब्याकअप छनोट गर्ने विन्डो खोल्न सकिएन: %1$s</string>
     <string name="onboarding_backup_restore_failed">पुनर्स्थापना असफल भयो: %1$s</string>
     <string name="new_badge">नयाँ</string>
-    <string name="start_typing_to_search_music">YouTube Music मा खोज्न टाइप गर्न सुरु गर्नुहोस्</string>
+    <string name="start_typing_to_search_music">Donnify मा खोज्न टाइप गर्न सुरु गर्नुहोस्</string>
     <string name="filter_episodes">एपिसोडहरू</string>
     <string name="metroeq_q_value">Q: %1$s</string>
     <string name="metroeq_frequency_value">%1$s हर्ट्ज</string>

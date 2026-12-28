@@ -729,7 +729,7 @@
     <string name="song_saved_to_library_description">Disimpan di koleksi Anda</string>
     <string name="song_updated">Lagu telah diperbarui</string>
     <string name="source">Sumber</string>
-    <string name="start_typing_to_search_music">Mulai mengetik untuk mencari di YouTube Music</string>
+    <string name="start_typing_to_search_music">Cari lagu, artis, atau video</string>
     <string name="statistics_activity">Aktivitas</string>
     <string name="statistics_duration_hours_minutes">%1$dj %2$dmnt</string>
     <string name="statistics_duration_minutes">%1$dmnt</string>

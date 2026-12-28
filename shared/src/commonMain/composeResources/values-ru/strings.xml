@@ -893,7 +893,7 @@
     <string name="song_saved_to_library_description">Сохранено в вашу библиотеку</string>
     <string name="song_updated">Песня обновлена</string>
     <string name="source">Источник</string>
-    <string name="start_typing_to_search_music">Начните вводить текст для поиска в YouTube Music</string>
+    <string name="start_typing_to_search_music">Начните вводить текст для поиска в Donnify</string>
     <string name="statistics_activity">Активность</string>
     <string name="statistics_duration_hours_minutes">%1$dч %2$dм</string>
     <string name="statistics_duration_minutes">%1$dм</string>

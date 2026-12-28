@@ -249,7 +249,7 @@
     <string name="onboarding_backup_picker_error">උපස්ථය තේරීමේ කවුළුව විවෘත කළ නොහැකි විය: %1$s</string>
     <string name="onboarding_backup_restore_failed">ප්‍රතිසාධනය අසාර්ථක විය: %1$s</string>
     <string name="new_badge">නව</string>
-    <string name="start_typing_to_search_music">YouTube Music තුළ සෙවීමට ටයිප් කිරීම අරඹන්න</string>
+    <string name="start_typing_to_search_music">Donnify තුළ සෙවීමට ටයිප් කිරීම අරඹන්න</string>
     <string name="filter_episodes">කථාංග</string>
     <string name="metroeq_q_value">Q: %1$s</string>
     <string name="metroeq_frequency_value">%1$s හර්ට්ස්</string>

@@ -878,7 +878,7 @@
     <string name="song_saved_to_library_description">Guardado en tu biblioteca</string>
     <string name="song_updated">Canción actualizada</string>
     <string name="source">Fuente</string>
-    <string name="start_typing_to_search_music">Empieza a escribir para buscar en YouTube Music</string>
+    <string name="start_typing_to_search_music">Empieza a escribir para buscar en Donnify</string>
     <string name="statistics_activity">Actividad</string>
     <string name="statistics_duration_hours_minutes">%1$dh %2$dm</string>
     <string name="statistics_duration_minutes">%1$dm</string>

@@ -424,7 +424,7 @@
     <string name="onboarding_backup_picker_error">Nije moguće otvoriti birač rezervne kopije: %1$s</string>
     <string name="onboarding_backup_restore_failed">Vraćanje nije uspjelo: %1$s</string>
     <string name="new_badge">Novo</string>
-    <string name="start_typing_to_search_music">Počni pisati za pretragu na YouTube Musicu</string>
+    <string name="start_typing_to_search_music">Počni pisati za pretragu na Donnifyu</string>
     <string name="filter_episodes">Epizode</string>
     <string name="metroeq_q_value">Q: %1$s</string>
     <string name="metroeq_frequency_value">%1$s Hz</string>

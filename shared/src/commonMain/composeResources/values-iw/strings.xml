@@ -434,7 +434,7 @@
     <string name="onboarding_backup_picker_error">לא ניתן לפתוח את בורר הגיבוי: %1$s</string>
     <string name="onboarding_backup_restore_failed">השחזור נכשל: %1$s</string>
     <string name="new_badge">חדש</string>
-    <string name="start_typing_to_search_music">יש להתחיל להקליד כדי לחפש ב-YouTube Music</string>
+    <string name="start_typing_to_search_music">יש להתחיל להקליד כדי לחפש ב-Donnify</string>
     <string name="filter_episodes">פרקים</string>
     <string name="metroeq_q_value">Q: %1$s</string>
     <string name="metroeq_frequency_value">%1$s הרץ</string>

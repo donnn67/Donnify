@@ -255,7 +255,7 @@
     <string name="onboarding_backup_picker_error">Nepavyko atverti atsarginės kopijos parinkiklio: %1$s</string>
     <string name="onboarding_backup_restore_failed">Atkurti nepavyko: %1$s</string>
     <string name="new_badge">Nauja</string>
-    <string name="start_typing_to_search_music">Pradėkite rašyti, kad ieškotumėte „YouTube Music“</string>
+    <string name="start_typing_to_search_music">Pradėkite rašyti, kad ieškotumėte „Donnify“</string>
     <string name="filter_episodes">Epizodai</string>
     <string name="metroeq_q_value">Q: %1$s</string>
     <string name="metroeq_frequency_value">%1$s Hz</string>

@@ -418,7 +418,7 @@
     <string name="onboarding_backup_picker_error">백업 선택기를 열 수 없습니다: %1$s</string>
     <string name="onboarding_backup_restore_failed">복원 실패: %1$s</string>
     <string name="new_badge">신규</string>
-    <string name="start_typing_to_search_music">YouTube Music에서 검색하려면 입력하세요</string>
+    <string name="start_typing_to_search_music">Donnify에서 검색하려면 입력하세요</string>
     <string name="filter_episodes">에피소드</string>
     <string name="metroeq_q_value">Q: %1$s</string>
     <string name="metroeq_frequency_value">%1$s Hz</string>
