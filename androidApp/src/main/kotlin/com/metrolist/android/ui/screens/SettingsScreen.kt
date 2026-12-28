@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -179,9 +180,22 @@ fun SettingsScreen(
     val hasCustomFont = AppFontManager.hasImportedFont(context, customFontFile)
     var downloadingFontId by remember { mutableStateOf<String?>(null) }
     var installedFontIds by remember { mutableStateOf<Set<String>?>(null) }
+    var fontPreviewFamilies by remember { mutableStateOf<Map<String, FontFamily>>(emptyMap()) }
     val importCustomFontLabel = stringResource(Res.string.app_font_import_custom)
     LaunchedEffect(downloadingFontId) {
         installedFontIds = QuickFontManager.downloadedFontIds(context)
+    }
+    LaunchedEffect(installedFontIds) {
+        val ids = installedFontIds.orEmpty()
+        fontPreviewFamilies =
+            withContext(Dispatchers.IO) {
+                ids
+                    .mapNotNull { id ->
+                        QuickFontManager
+                            .previewFontFamily(context, id)
+                            ?.let { id to it }
+                    }.toMap()
+            }
     }
     var fontImportJob by remember { mutableStateOf<Job?>(null) }
     val fontPicker =
@@ -241,9 +255,11 @@ fun SettingsScreen(
             val fontName = stringResource(font.labelRes)
             val isDownloaded = font.id in installedFontIds.orEmpty()
             val isActive = activeFontId() == font.id && isDownloaded
+            val previewFontFamily = fontPreviewFamilies[font.id]
             SettingsHostAction(
                 id = "downloadFont:${font.id}",
                 title = fontName,
+                previewFontFamily = previewFontFamily,
                 description =
                     when {
                         downloadingFontId == font.id -> stringResource(Res.string.app_font_downloading, fontName)

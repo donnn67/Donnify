@@ -736,6 +736,7 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                             item.description,
                             confirmationMessage = item.confirmationMessage,
                             enabled = item.enabled,
+                            previewFontFamily = item.previewFontFamily,
                             onClick = item.onClick,
                         )
                     }

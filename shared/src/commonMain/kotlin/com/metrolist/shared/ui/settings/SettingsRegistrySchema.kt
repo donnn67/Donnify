@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -101,6 +102,7 @@ enum class SettingsHostChoice {
 data class SettingsHostAction(
     val id: String,
     val title: String,
+    val previewFontFamily: FontFamily? = null,
     val description: String? = null,
     val valueLabel: String? = null,
     val confirmationMessage: String? = null,
@@ -177,6 +179,7 @@ data class SettingsHomeSection(
 data class SettingsItemRegistration(
     val id: String,
     val title: String,
+    val previewFontFamily: FontFamily? = null,
     val description: String? = null,
     val control: SettingsControl,
     val enabled: Boolean = true,
@@ -443,12 +446,14 @@ class SettingsGroupRegistryBuilder internal constructor(
         choices: List<SettingsChoice> = emptyList(),
         confirmationMessage: String? = null,
         enabled: Boolean = true,
+        previewFontFamily: FontFamily? = null,
         onClick: () -> Unit,
     ) {
         items +=
             SettingsItemRegistration(
                 id = id,
                 title = title,
+                previewFontFamily = previewFontFamily,
                 description = description,
                 control = SettingsControl.ACTION,
                 enabled = enabled,

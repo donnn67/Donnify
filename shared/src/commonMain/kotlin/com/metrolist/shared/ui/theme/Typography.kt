@@ -9,13 +9,20 @@ import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.unit.sp
+import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.inter_bold
+import com.metrolist.shared.generated.resources.inter_medium
+import com.metrolist.shared.generated.resources.inter_regular
+import com.metrolist.shared.generated.resources.inter_semibold
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.resolveAppLanguageTag
 import com.metrolist.shared.state.GlobalYouTube
+import org.jetbrains.compose.resources.Font
 
 @Composable
 fun currentAppLocaleList(): LocaleList = resolveAppLocaleList(Settings.shared.appLanguage, systemLocaleList())
@@ -41,8 +48,17 @@ internal fun resolveAppLocaleList(
 expect fun localeAwareSystemFontFamily(languageTag: String): FontFamily
 
 @Composable
+fun InterFontFamily(): FontFamily =
+    FontFamily(
+        Font(Res.font.inter_regular, FontWeight.Normal, FontStyle.Normal),
+        Font(Res.font.inter_medium, FontWeight.Medium, FontStyle.Normal),
+        Font(Res.font.inter_semibold, FontWeight.SemiBold, FontStyle.Normal),
+        Font(Res.font.inter_bold, FontWeight.Bold, FontStyle.Normal),
+    )
+
+@Composable
 fun MetrolistTypography(localeList: LocaleList = currentAppLocaleList()): Typography {
-    val font = localeAwareSystemFontFamily(localeList[0].toLanguageTag())
+    val font = InterFontFamily()
 
     return Typography(
         fontFamily = font,

@@ -1417,9 +1417,15 @@ private fun SettingsItemRow(
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    val titleStyle = MaterialTheme.typography.bodyLarge
                     Text(
                         item.title,
-                        style = MaterialTheme.typography.bodyLarge,
+                        style =
+                            if (item.previewFontFamily != null) {
+                                titleStyle.copy(fontFamily = item.previewFontFamily)
+                            } else {
+                                titleStyle
+                            },
                         color =
                             if (item.enabled) {
                                 titleColor

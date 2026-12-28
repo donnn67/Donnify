@@ -26,10 +26,13 @@ fun getAppTypography(): Typography {
     val appFont = Settings.shared.appFont
     val customFontFile = Settings.shared.androidCustomFontFile
     val activeFontId = Settings.shared.androidActiveFontId
-    val font by produceState<FontFamily>(FontFamily.Default, appFont, customFontFile, activeFontId) {
+    val customFont by produceState<FontFamily?>(null, appFont, customFontFile, activeFontId) {
         value = withContext(Dispatchers.IO) { resolveFontFamily(context, appFont, customFontFile, activeFontId) }
     }
     val typography = MetrolistTypography()
+    val font = customFont ?: typography.fontFamily ?: FontFamily.Default
+
+    if (customFont == null) return typography
 
     return Typography(
         fontFamily = font,
@@ -56,33 +59,34 @@ private fun resolveFontFamily(
     appFont: FontOption,
     customFontFile: String,
     activeFontId: String,
-): FontFamily {
+): FontFamily? {
     when (activeFontId) {
         QuickFontManager.SYSTEM_ID -> {
-            return FontFamily.Default
+            return null
         }
 
         QuickFontManager.CUSTOM_ID -> {
-            return AppFontManager.loadFontFamily(context, customFontFile)
+            return AppFontManager.loadFontFamily(context, customFontFile).takeUnless { it == FontFamily.Default }
         }
 
         else -> {
             if (QuickFontManager.isSupportedId(activeFontId)) {
-                return QuickFontManager.loadFontFamily(context, activeFontId)
+                return QuickFontManager.loadFontFamily(context, activeFontId).takeUnless { it == FontFamily.Default }
             }
         }
     }
 
-    if (activeFontId.isNotEmpty()) return FontFamily.Default
+    if (activeFontId.isNotEmpty()) return null
 
     if (appFont == FontOption.GOOGLE_SANS) {
-        return QuickFontManager.loadFontFamily(context, QuickFontManager.GOOGLE_SANS_ID)
+        return QuickFontManager
+            .loadFontFamily(context, QuickFontManager.GOOGLE_SANS_ID)
+            .takeUnless { it == FontFamily.Default }
     }
 
     if (customFontFile.isNotBlank()) {
-        val customFont = AppFontManager.loadFontFamily(context, customFontFile)
-        if (customFont != FontFamily.Default) return customFont
+        return AppFontManager.loadFontFamily(context, customFontFile).takeUnless { it == FontFamily.Default }
     }
 
-    return FontFamily.Default
+    return null
 }

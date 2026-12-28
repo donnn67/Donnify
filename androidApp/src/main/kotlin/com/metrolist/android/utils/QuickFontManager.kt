@@ -30,6 +30,7 @@ import okhttp3.Response
 import org.jetbrains.compose.resources.StringResource
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 object QuickFontManager {
@@ -104,6 +105,13 @@ object QuickFontManager {
 
     private val fontsById = fonts.associateBy(QuickFont::id)
 
+    private data class CachedFontFamily(
+        val key: String,
+        val family: FontFamily,
+    )
+
+    private val familyCache = ConcurrentHashMap<String, CachedFontFamily>()
+
     private val httpClient =
         sharedOkHttpClient
             .newBuilder()
@@ -137,18 +145,39 @@ object QuickFontManager {
         id: String,
     ): FontFamily {
         val font = find(id) ?: return FontFamily.Default
-        if (!isDownloaded(context, id)) return FontFamily.Default
+        if (!isDownloaded(context, id)) {
+            familyCache.remove(id)
+            return FontFamily.Default
+        }
         val directory = fontDirectory(context, font)
         val regular = File(directory, font.regularFileName)
         val bold = File(directory, font.boldFileName)
+        val cacheKey =
+            "${regular.length()}:${regular.lastModified()}:${bold.length()}:${bold.lastModified()}"
+        familyCache[id]?.takeIf { it.key == cacheKey }?.let { return it.family }
 
         return runCatching {
             FontFamily(
                 Font(regular, FontWeight.Normal, FontStyle.Normal),
                 Font(bold, FontWeight.Bold, FontStyle.Normal),
             )
-        }.getOrDefault(FontFamily.Default)
+        }.fold(
+            onSuccess = { family ->
+                familyCache[id] = CachedFontFamily(cacheKey, family)
+                family
+            },
+            onFailure = {
+                familyCache.remove(id)
+                FontFamily.Default
+            },
+        )
     }
+
+    /** Cached family for settings previews; null means the caller should use the default theme font. */
+    fun previewFontFamily(
+        context: Context,
+        id: String,
+    ): FontFamily? = loadFontFamily(context, id).takeUnless { it == FontFamily.Default }
 
     suspend fun downloadedFontIds(context: Context): Set<String> =
         withContext(Dispatchers.IO) {
@@ -181,6 +210,7 @@ object QuickFontManager {
                 Typeface.createFromFile(temporaryRegular)
                 Typeface.createFromFile(temporaryBold)
                 activate(directory, staging, backup)
+                familyCache.remove(id)
             }.also {
                 staging.deleteRecursively()
                 if (directory.exists()) backup.deleteRecursively()
