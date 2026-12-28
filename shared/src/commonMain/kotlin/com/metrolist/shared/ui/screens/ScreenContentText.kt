@@ -35,6 +35,9 @@ import com.metrolist.shared.generated.resources.filter_videos
 import com.metrolist.shared.generated.resources.forgotten_favorites
 import com.metrolist.shared.generated.resources.grid_view
 import com.metrolist.shared.generated.resources.history_sort_listening_time
+import com.metrolist.shared.generated.resources.home_hype_for_you
+import com.metrolist.shared.generated.resources.home_jump_back_in
+import com.metrolist.shared.generated.resources.home_recommended_videos
 import com.metrolist.shared.generated.resources.home_unavailable
 import com.metrolist.shared.generated.resources.keep_listening
 import com.metrolist.shared.generated.resources.library_cached_songs
@@ -153,6 +156,9 @@ fun homeContentText() =
         loading = stringResource(Res.string.loading),
         tryAgain = stringResource(Res.string.retry),
         homeUnavailable = stringResource(Res.string.home_unavailable),
+        jumpBackIn = stringResource(Res.string.home_jump_back_in),
+        hypeForYou = stringResource(Res.string.home_hype_for_you),
+        recommendedVideos = stringResource(Res.string.home_recommended_videos),
     )
 
 @Composable

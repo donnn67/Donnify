@@ -13,6 +13,8 @@ import com.metrolist.shared.model.heardInShortsItemIds
 import com.metrolist.shared.model.isLibrarySection
 import com.metrolist.shared.model.isPodcast
 import com.metrolist.shared.model.isQuickPicksSection
+import com.metrolist.shared.model.isVideoShelf
+import com.metrolist.shared.model.isVideoSong
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.viewmodels.HomeViewModel.HomeUiState
 
@@ -113,7 +115,7 @@ object HomeShelfBuilder {
         val heardInShortsIds =
             (state.data.orEmpty() + state.sections + state.chipFeeds.flatMap { it.sections })
                 .heardInShortsItemIds()
-        return buildList {
+        val baseShelves = buildList {
             val seenItemKeys = mutableSetOf<String>()
             val seenShelfTitles = mutableSetOf<String>()
 
@@ -537,8 +539,151 @@ object HomeShelfBuilder {
                         )
                     }
             }
+        if (includeHidden) return baseShelves
+        return baseShelves.withDynamicHomeShelves(text)
     }
 }
+
+private enum class HomeShelfRhythm {
+    CAROUSEL,
+    LIST,
+    OTHER,
+}
+
+private fun List<HomeShelf>.withDynamicHomeShelves(text: HomeContentText): List<HomeShelf> {
+    if (isEmpty()) return this
+    val quickResumeItems =
+        asSequence()
+            .filter { it.style != HomeShelfStyle.MOOD_AND_GENRES && it.style != HomeShelfStyle.SPEED_DIAL }
+            .flatMap { it.items.asSequence() }
+            .filter { it is SongItem || it is AlbumItem || it is PlaylistItem }
+            .distinctBy(::canonicalHomeItemId)
+            .take(6)
+            .toList()
+    val quickResumeIds = quickResumeItems.mapTo(hashSetOf(), ::canonicalHomeItemId)
+    val quickResume =
+        quickResumeItems.takeIf { it.isNotEmpty() }?.let { items ->
+            HomeShelf(
+                key = "quick_resume",
+                title = text.jumpBackIn,
+                items = items,
+                style = HomeShelfStyle.QUICK_RESUME,
+            )
+        }
+    val spotlightItem =
+        asSequence()
+            .filter { it.style != HomeShelfStyle.MOOD_AND_GENRES && it.style != HomeShelfStyle.SPEED_DIAL }
+            .flatMap { it.items.asSequence() }
+            .firstOrNull {
+                it !is BrowseItem &&
+                    it !is ArtistItem &&
+                    canonicalHomeItemId(it) !in quickResumeIds
+            }
+            ?: asSequence()
+                .filter { it.style != HomeShelfStyle.MOOD_AND_GENRES && it.style != HomeShelfStyle.SPEED_DIAL }
+                .flatMap { it.items.asSequence() }
+                .firstOrNull()
+    val spotlight =
+        spotlightItem?.let { item ->
+            HomeShelf(
+                key = "spotlight",
+                title = text.hypeForYou,
+                items = listOf(item),
+                style = HomeShelfStyle.SPOTLIGHT,
+            )
+        }
+    val videoItems =
+        asSequence()
+            .filter { it.style != HomeShelfStyle.MOOD_AND_GENRES && it.style != HomeShelfStyle.SPEED_DIAL }
+            .flatMap { shelf ->
+                val shelfItems = shelf.items
+                if (shelfItems.isVideoShelf()) {
+                    shelfItems.asSequence()
+                } else {
+                    shelfItems.asSequence().filter { item ->
+                        item is SongItem &&
+                            !item.isPodcast &&
+                            (item.isVideoSong || item.thumbnail?.contains("i.ytimg.com/vi/") == true)
+                    }
+                }
+            }.filterIsInstance<SongItem>()
+            .filter { !it.isPodcast && (it.isVideoSong || it.thumbnail?.contains("i.ytimg.com/vi/") == true) }
+            .distinctBy(::canonicalHomeItemId)
+            .take(10)
+            .toList()
+    val recommendedVideos =
+        videoItems.takeIf { it.isNotEmpty() }?.let { items ->
+            HomeShelf(
+                key = "recommended_videos",
+                title = text.recommendedVideos,
+                items = items,
+                style = HomeShelfStyle.VIDEO_CAROUSEL,
+            )
+        }
+    return listOfNotNull(quickResume, spotlight, recommendedVideos) + alternatedRhythmShelves()
+}
+
+private fun List<HomeShelf>.alternatedRhythmShelves(): List<HomeShelf> {
+    var previous: HomeShelfRhythm? = null
+    return map { shelf ->
+        val category = shelf.visualRhythm()
+        val adjusted =
+            when {
+                category == HomeShelfRhythm.LIST && previous == HomeShelfRhythm.LIST -> {
+                    shelf.copy(style = HomeShelfStyle.CAROUSEL)
+                }
+
+                category == HomeShelfRhythm.CAROUSEL && previous == HomeShelfRhythm.CAROUSEL -> {
+                    shelf.copy(style = HomeShelfStyle.COMPACT_LIST)
+                }
+
+                else -> {
+                    shelf
+                }
+            }
+        val effective = adjusted.visualRhythm()
+        previous = effective.takeUnless { it == HomeShelfRhythm.OTHER }
+        adjusted
+    }
+}
+
+private fun HomeShelf.visualRhythm(): HomeShelfRhythm =
+    when {
+        style == HomeShelfStyle.SPEED_DIAL ||
+            style == HomeShelfStyle.MOOD_AND_GENRES ||
+            style == HomeShelfStyle.QUICK_RESUME ||
+            style == HomeShelfStyle.SPOTLIGHT ||
+            style == HomeShelfStyle.VIDEO_CAROUSEL -> {
+            HomeShelfRhythm.OTHER
+        }
+
+        !compactRows && items.isVideoShelf() -> {
+            HomeShelfRhythm.OTHER
+        }
+
+        style == HomeShelfStyle.SONG_LIST || style == HomeShelfStyle.COMPACT_LIST -> {
+            HomeShelfRhythm.LIST
+        }
+
+        style == HomeShelfStyle.CAROUSEL ||
+            style == HomeShelfStyle.ALBUM_CAROUSEL ||
+            style == HomeShelfStyle.SIMILAR_TO -> {
+            HomeShelfRhythm.CAROUSEL
+        }
+
+        style == HomeShelfStyle.SONG_GRID -> {
+            val rows = rows ?: 2
+            if (rows == 2 && !compactRows && items.any { it is AlbumItem || it is PlaylistItem || it is ArtistItem }) {
+                HomeShelfRhythm.CAROUSEL
+            } else {
+                HomeShelfRhythm.LIST
+            }
+        }
+
+        else -> {
+            HomeShelfRhythm.OTHER
+        }
+    }
 
 internal fun List<HomeShelf>.filterRenderable(pageWidth: Dp): List<HomeShelf> =
     filter { shelf ->

@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalFoundationApi::class)
 
 package com.metrolist.shared.ui.screens
 
@@ -8,16 +8,22 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListDefaults
@@ -33,11 +39,14 @@ import androidx.compose.foundation.pager.PageSize
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerSnapDistance
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.carousel.CarouselDefaults
@@ -63,12 +72,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -87,6 +98,8 @@ import com.metrolist.shared.constants.currentGridThumbnailHeight
 import com.metrolist.shared.constants.gridCaptionHeight
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.artist_play_all
+import com.metrolist.shared.generated.resources.home_picked_for_you
+import com.metrolist.shared.generated.resources.play
 import com.metrolist.shared.generated.resources.refreshing
 import com.metrolist.shared.model.AlbumItem
 import com.metrolist.shared.model.ArtistItem
@@ -113,7 +126,9 @@ import com.metrolist.shared.ui.components.VideoShelf
 import com.metrolist.shared.ui.components.YTGridItem
 import com.metrolist.shared.ui.components.YTListItem
 import com.metrolist.shared.ui.components.carouselArtworkShape
+import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.rememberItemPlayback
+import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
 import com.metrolist.shared.ui.navigation.ContentMaxWidth
 import com.metrolist.shared.ui.navigation.prefersHorizontalShelves
@@ -136,6 +151,10 @@ enum class HomeShelfStyle {
     SONG_LIST,
     ALBUM_CAROUSEL,
     SIMILAR_TO,
+    QUICK_RESUME,
+    SPOTLIGHT,
+    VIDEO_CAROUSEL,
+    COMPACT_LIST,
 }
 
 enum class HomeShelfHeaderAction {
@@ -192,6 +211,9 @@ data class HomeContentText(
     val loading: String,
     val tryAgain: String,
     val homeUnavailable: String,
+    val jumpBackIn: String,
+    val hypeForYou: String,
+    val recommendedVideos: String,
 )
 
 @Composable
@@ -596,7 +618,13 @@ internal fun DefaultHomeShelf(
     onPlaySongs: ((List<SongItem>) -> Unit)? = null,
     contentWidth: Dp? = null,
 ) {
-    val isVideoShelf = shelf.style != HomeShelfStyle.SPEED_DIAL && !shelf.compactRows && shelf.items.isVideoShelf()
+    val isVideoShelf =
+        shelf.style != HomeShelfStyle.SPEED_DIAL &&
+            shelf.style != HomeShelfStyle.QUICK_RESUME &&
+            shelf.style != HomeShelfStyle.SPOTLIGHT &&
+            shelf.style != HomeShelfStyle.VIDEO_CAROUSEL &&
+            !shelf.compactRows &&
+            shelf.items.isVideoShelf()
     Column(Modifier.fillMaxWidth()) {
         HomeShelfHeader(
             shelf,
@@ -695,6 +723,56 @@ internal fun DefaultHomeShelf(
                     isPlaying,
                     isItemEnabled,
                     isWide,
+                )
+            }
+
+            HomeShelfStyle.QUICK_RESUME -> {
+                HomeQuickResumeShelf(
+                    shelf,
+                    onItemClick,
+                    onItemLongClick,
+                    isItemEnabled,
+                    isWide,
+                )
+            }
+
+            HomeShelfStyle.SPOTLIGHT -> {
+                HomeSpotlightShelf(
+                    shelf,
+                    onItemClick,
+                    onItemLongClick,
+                    isItemEnabled,
+                    isWide,
+                )
+            }
+
+            HomeShelfStyle.VIDEO_CAROUSEL -> {
+                HomeVideoCarouselShelf(
+                    shelf,
+                    onVideoItemClick,
+                    onItemLongClick,
+                    currentSongId,
+                    isPlaying,
+                    isItemEnabled,
+                    onArtistClick,
+                    onAlbumClick,
+                    isWide,
+                )
+            }
+
+            HomeShelfStyle.COMPACT_LIST -> {
+                HomeListShelf(
+                    shelf,
+                    onItemClick,
+                    onItemLongClick,
+                    onArtistClick,
+                    onAlbumClick,
+                    onPlayAlbum,
+                    currentSongId,
+                    isPlaying,
+                    isItemEnabled,
+                    isWide,
+                    limit = 5,
                 )
             }
         }
@@ -1170,6 +1248,232 @@ private fun YTItem.homeKey(
     }
 
 @Composable
+private fun HomeQuickResumeShelf(
+    shelf: HomeShelf,
+    onItemClick: (YTItem) -> Unit,
+    onItemLongClick: ((YTItem) -> Unit)?,
+    isItemEnabled: (YTItem) -> Boolean,
+    isWide: Boolean,
+) {
+    val items = remember(shelf.items) { shelf.items.take(6) }
+    if (items.isEmpty()) return
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = if (isWide) 24.dp else 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items.chunked(2).forEach { rowItems ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                rowItems.forEach { item ->
+                    QuickResumeTile(
+                        item = item,
+                        onClick = { onItemClick(item) },
+                        onLongClick = onItemLongClick?.let { handler -> { handler(item) } },
+                        enabled = !item.isUnavailable && isItemEnabled(item),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                if (rowItems.size == 1) {
+                    Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuickResumeTile(
+    item: YTItem,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)?,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        modifier =
+            modifier
+                .heightIn(min = 56.dp)
+                .clip(shape)
+                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                .combinedClickable(
+                    enabled = enabled || onLongClick != null,
+                    onClick = { if (enabled) onClick() },
+                    onLongClick = onLongClick,
+                ).padding(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(MaterialTheme.colorScheme.secondaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (item.thumbnail != null) {
+                AsyncImage(
+                    url = item.thumbnail,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                )
+            } else {
+                Icon(
+                    imageVector = MetrolistIcons.Outlined.MusicNote,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+        }
+        Text(
+            text = item.title,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun HomeSpotlightShelf(
+    shelf: HomeShelf,
+    onItemClick: (YTItem) -> Unit,
+    onItemLongClick: ((YTItem) -> Unit)?,
+    isItemEnabled: (YTItem) -> Boolean,
+    isWide: Boolean,
+) {
+    val item = shelf.items.firstOrNull() ?: return
+    val enabled = !item.isUnavailable && isItemEnabled(item)
+    val shape = RoundedCornerShape(24.dp)
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = if (isWide) 24.dp else 16.dp),
+        shape = shape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .combinedClickable(
+                        enabled = enabled || onItemLongClick != null,
+                        onClick = { if (enabled) onItemClick(item) },
+                        onLongClick = onItemLongClick?.let { handler -> { handler(item) } },
+                    ).padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Box(
+                modifier =
+                    Modifier
+                        .size(if (isWide) 168.dp else 116.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(MaterialTheme.colorScheme.secondaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (item.thumbnail != null) {
+                    AsyncImage(
+                        url = item.thumbnail,
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop,
+                    )
+                } else {
+                    Icon(
+                        imageVector = MetrolistIcons.Outlined.MusicNote,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.size(40.dp),
+                    )
+                }
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = stringResource(Res.string.home_picked_for_you),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = item.title,
+                    style = if (isWide) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                val subtitle = remember(item) { homeSpotlightSubtitle(item) }
+                if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Spacer(Modifier.height(2.dp))
+                Surface(
+                    onClick = { if (enabled) onItemClick(item) },
+                    enabled = enabled,
+                    modifier = Modifier.size(40.dp),
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = MetrolistIcons.Default.PlayArrow,
+                            contentDescription = stringResource(Res.string.play),
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeVideoCarouselShelf(
+    shelf: HomeShelf,
+    onVideoItemClick: (YTItem) -> Unit,
+    onItemLongClick: ((YTItem) -> Unit)?,
+    currentSongId: State<String?>,
+    isPlaying: State<Boolean>,
+    isItemEnabled: (YTItem) -> Boolean,
+    onArtistClick: ((String) -> Unit)?,
+    onAlbumClick: ((String) -> Unit)?,
+    isWide: Boolean,
+) {
+    val state = rememberCarouselState { shelf.items.size }
+    DesktopHorizontalScrollControls(state) {
+        VideoShelf(
+            items = shelf.items,
+            showDurationBadge = true,
+            onItemClick = onVideoItemClick,
+            onItemLongClick = onItemLongClick,
+            isWide = isWide,
+            currentSongId = currentSongId,
+            isPlaying = isPlaying,
+            isItemEnabled = isItemEnabled,
+            onArtistClick = onArtistClick,
+            onAlbumClick = onAlbumClick,
+            state = state,
+        )
+    }
+}
+
+@Composable
 private fun HomeListShelf(
     shelf: HomeShelf,
     onItemClick: (YTItem) -> Unit,
@@ -1181,12 +1485,14 @@ private fun HomeListShelf(
     isPlaying: State<Boolean>,
     isItemEnabled: (YTItem) -> Boolean,
     isWide: Boolean = false,
+    limit: Int? = null,
 ) {
+    val items = if (limit != null) shelf.items.take(limit) else shelf.items
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = if (isWide) 24.dp else 16.dp),
         verticalArrangement = Arrangement.spacedBy(if (isWide) 8.dp else 4.dp),
     ) {
-        shelf.items.forEach { item ->
+        items.forEach { item ->
             HomeListItem(
                 item,
                 onItemClick,
@@ -1255,3 +1561,34 @@ internal fun homeCardSubtitle(item: YTItem): String? =
             null
         }
     }?.takeIf(String::isNotBlank)
+
+private fun homeSpotlightSubtitle(item: YTItem): String? =
+    when (item) {
+        is SongItem -> {
+            item.artists.joinToString(" • ") { it.name }.ifBlank { item.album?.name.orEmpty() }
+        }
+
+        is AlbumItem -> {
+            item.artists.joinToString(" • ") { it.name }.ifBlank { item.year.orEmpty() }
+        }
+
+        is PlaylistItem -> {
+            item.author ?: item.subtitle
+        }
+
+        is PodcastItem -> {
+            item.author
+        }
+
+        is EpisodeItem -> {
+            item.author?.name
+        }
+
+        is ArtistItem -> {
+            item.subscribers ?: item.monthlyListeners
+        }
+
+        is BrowseItem -> {
+            item.subtitle
+        }
+    }.takeIf(String::isNotBlank)

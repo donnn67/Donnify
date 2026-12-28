@@ -8,7 +8,13 @@ val HomeShelf.pageKey: String
             .joinToString("") { value -> value?.let { "${it.length}:$it" } ?: "-1:" }
 
 internal fun HomeShelf.headerNavigationAction(hasSectionPage: Boolean): HomeShelfHeaderAction =
-    if (hasSectionPage && items.isNotEmpty() && style != HomeShelfStyle.MOOD_AND_GENRES) {
+    if (hasSectionPage &&
+        items.isNotEmpty() &&
+        style != HomeShelfStyle.MOOD_AND_GENRES &&
+        style != HomeShelfStyle.QUICK_RESUME &&
+        style != HomeShelfStyle.SPOTLIGHT &&
+        style != HomeShelfStyle.VIDEO_CAROUSEL
+    ) {
         HomeShelfHeaderAction.LOCAL
     } else {
         headerAction

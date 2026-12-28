@@ -51,6 +51,14 @@
     <string name="forgotten_favorites">Forgotten favorites</string>
     <!-- Translators: Label for keep listening in the Home and browse screens. -->
     <string name="keep_listening">Keep listening</string>
+    <!-- Translators: Home section title for a compact grid of quickly resumable items. -->
+    <string name="home_jump_back_in">Jump back in</string>
+    <!-- Translators: Home spotlight section title for a featured pick. -->
+    <string name="home_hype_for_you">Hype for you</string>
+    <!-- Translators: Small label on the featured Home spotlight card. -->
+    <string name="home_picked_for_you">Picked for you</string>
+    <!-- Translators: Home section title for landscape music video recommendations. -->
+    <string name="home_recommended_videos">Recommended videos</string>
     <!-- Translators: Label for jump back in; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Label for made for you; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Label for your YouTube library; retained for translation compatibility but not currently referenced by app code. -->
