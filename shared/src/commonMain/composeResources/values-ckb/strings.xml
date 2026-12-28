@@ -618,7 +618,7 @@
     <string name="foreign_import_error_generic">یەدەگەکە هاوردە نەکرا</string>
     <string name="backup_sensitive_title">یەدەگی هەستیار</string>
     <string name="backup_sensitive_message">یەدەگەکان کلیلەکانی API، زانیاریی چوونەژوورەوەی هەژمار، کووکیی پشتڕاستکردنەوە، تۆکنی دانیشتن و زانیاریی هەستیاری تریان تێدایە. هەرکەس ئەم پەڕگەیەی هەبێت دەستی بە هەژمارەکانت دەگات. لە شوێنێکی پارێزراو هەڵیبگرە. هەرگیز هاوبەشی پێ مەکە.</string>
-    <string name="restore_in_progress">یەدەگەکەت دەگەڕێندرێتەوە…\nMetrolist خۆکارانە دەست پێ دەکاتەوە.</string>
+    <string name="restore_in_progress">یەدەگەکەت دەگەڕێندرێتەوە…\nDonnify خۆکارانە دەست پێ دەکاتەوە.</string>
     <string name="scrobble_tap_to_disconnect">بۆ پچڕاندنی پەیوەندی لێی بدە</string>
     <string name="scrobble_enable">تۆمارکردنی گوێگرتن</string>
     <string name="scrobble_now_playing">نوێکردنەوەی پەخشی ئێستا</string>
@@ -1694,7 +1694,7 @@
     <string name="sensitive_backup">یەدەگی هەستیار</string>
     <string name="restore_backup_confirm">یەدەگ بگەڕێنیتەوە؟</string>
     <string name="restore">بیگەڕێنەوە</string>
-    <string name="restoring_backup">یەدەگەکەت دەگەڕێندرێتەوە…\nMetrolist خۆکارانە دەست پێ دەکاتەوە.</string>
+    <string name="restoring_backup">یەدەگەکەت دەگەڕێندرێتەوە…\nDonnify خۆکارانە دەست پێ دەکاتەوە.</string>
     <string name="hidden_items_count">بڕگە شاراوەکان (%1$d)</string>
     <string name="hidden_library_items">بڕگە شاراوەکانی کتێبخانە</string>
     <string name="delete_playlist_confirm">لیستی پەخش بسڕیتەوە؟</string>

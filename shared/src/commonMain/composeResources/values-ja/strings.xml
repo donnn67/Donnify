@@ -801,7 +801,7 @@
     <string name="menu_download">ダウンロード</string>
     <string name="podcast">ポッドキャスト</string>
     <string name="lyrics_provider_better_lyrics_description">単語単位で同期するTTML。対応している場合は歌唱パート、バックコーラス、読み方も表示します</string>
-    <string name="restoring_backup">バックアップを復元しています…\nMetrolistは自動的に再起動します。</string>
+    <string name="restoring_backup">バックアップを復元しています…\nDonnifyは自動的に再起動します。</string>
     <string name="settings_library_grid_columns">ライブラリのグリッド列数</string>
     <string name="spotify_import_alert_title">Spotifyからのインポート</string>
     <string name="remove">削除</string>
@@ -1212,7 +1212,7 @@
     <plurals name="statistics_tracks">
         <item quantity="other">%1$d曲</item>
     </plurals>
-    <string name="restore_in_progress">バックアップを復元しています…\nMetrolistは自動的に再起動します。</string>
+    <string name="restore_in_progress">バックアップを復元しています…\nDonnifyは自動的に再起動します。</string>
     <string name="menu_select_all">すべて選択</string>
     <string name="listen_together_pending_suggestions">承認待ちの提案</string>
     <string name="import_duplicate_playlist_message">「%1$s」という名前のプレイリストがすでにあり、%2$d曲含まれています。このままインポートしますか？</string>

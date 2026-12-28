@@ -434,7 +434,7 @@
     <string name="backup_restore_busy">Sedang diproses…</string>
     <string name="backup_sensitive_title">Sandaran mengandungi data sensitif</string>
     <string name="backup_sensitive_message">Sandaran mengandungi kunci API, bukti kelayakan akaun, kuki pengesahan, token sesi dan maklumat sensitif anda yang lain. Sesiapa yang memiliki fail ini boleh mengakses akaun anda. Simpan fail ini dengan selamat. Jangan sekali-kali berkongsi fail ini.</string>
-    <string name="restore_in_progress">Memulihkan sandaran anda…\nMetrolist akan dimulakan semula secara automatik.</string>
+    <string name="restore_in_progress">Memulihkan sandaran anda…\nDonnify akan dimulakan semula secara automatik.</string>
     <string name="scrobble_tap_to_disconnect">Ketik untuk memutuskan sambungan</string>
     <string name="scrobble_enable">Aktifkan scrobbling</string>
     <string name="scrobble_now_playing">Kemas kini status Sedang dimainkan</string>
@@ -1372,7 +1372,7 @@
     <string name="follow_agent_positioning_hints">Ikut panduan kedudukan ejen</string>
     <string name="menu_download">Muat turun</string>
     <string name="play_next_desc">Tambah ke awal giliran anda</string>
-    <string name="restoring_backup">Memulihkan sandaran anda…\nMetrolist akan dimulakan semula secara automatik.</string>
+    <string name="restoring_backup">Memulihkan sandaran anda…\nDonnify akan dimulakan semula secara automatik.</string>
     <string name="settings_library_grid_columns">Lajur grid pustaka</string>
     <string name="spotify_import_alert_title">Import Spotify</string>
     <string name="ai_provider">Penyedia</string>

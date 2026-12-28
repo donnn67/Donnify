@@ -588,7 +588,7 @@
     <string name="add_anyway">پھر بھی شامل کریں</string>
     <string name="play_next_desc">اپنی قطار کے شروع میں شامل کریں</string>
     <string name="lyrics_provider_better_lyrics_description">ہر لفظ کے وقت کے ساتھ TTML، اور دستیاب ہونے پر گلوکاروں کے کردار، پس منظر کی آوازیں اور نقل حرفی</string>
-    <string name="restoring_backup">آپ کا بیک اپ بحال ہو رہا ہے…\nMetrolist خود بخود دوبارہ شروع ہو گا۔</string>
+    <string name="restoring_backup">آپ کا بیک اپ بحال ہو رہا ہے…\nDonnify خود بخود دوبارہ شروع ہو گا۔</string>
     <string name="settings_library_grid_columns">لائبریری گرڈ کے کالم</string>
     <string name="spotify_import_alert_title">Spotify سے درآمد</string>
     <string name="ai_provider">فراہم کنندہ</string>
@@ -1084,7 +1084,7 @@
     <string name="statistics_date_range">%1$s تا %2$s</string>
     <string name="import_default_imported_playlist_title">درآمد کردہ پلے لسٹ</string>
     <string name="language_arabic">عربی</string>
-    <string name="restore_in_progress">آپ کا بیک اپ بحال ہو رہا ہے…\nMetrolist خود بخود دوبارہ شروع ہو گا۔</string>
+    <string name="restore_in_progress">آپ کا بیک اپ بحال ہو رہا ہے…\nDonnify خود بخود دوبارہ شروع ہو گا۔</string>
     <string name="menu_select_all">سب منتخب کریں</string>
     <string name="enable_landscape_scaling">افقی موڈ میں پیمانہ</string>
     <string name="listen_together_pending_suggestions">زیر التوا تجاویز</string>

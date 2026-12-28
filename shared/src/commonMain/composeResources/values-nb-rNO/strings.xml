@@ -722,7 +722,7 @@
     <string name="podcast">Podkast</string>
     <string name="play_next_desc">Legg til øverst i køen din</string>
     <string name="lyrics_provider_better_lyrics_description">Ordsynkronisert TTML med vokalistroller, bakgrunnsvokal og translitterering når det er tilgjengelig</string>
-    <string name="restoring_backup">Gjenoppretter sikkerhetskopien …\nMetrolist starter automatisk på nytt.</string>
+    <string name="restoring_backup">Gjenoppretter sikkerhetskopien …\nDonnify starter automatisk på nytt.</string>
     <string name="settings_library_grid_columns">Kolonner i biblioteksrutenettet</string>
     <string name="spotify_import_alert_title">Spotify-import</string>
     <string name="ai_provider">Leverandør</string>
@@ -1184,7 +1184,7 @@
     <string name="statistics_date_range">%1$s – %2$s</string>
     <string name="import_default_imported_playlist_title">Importert spilleliste</string>
     <string name="language_arabic">Arabisk</string>
-    <string name="restore_in_progress">Gjenoppretter sikkerhetskopien …\nMetrolist starter automatisk på nytt.</string>
+    <string name="restore_in_progress">Gjenoppretter sikkerhetskopien …\nDonnify starter automatisk på nytt.</string>
     <string name="menu_select_all">Velg alle</string>
     <string name="enable_landscape_scaling">Skalering i liggende modus</string>
     <string name="listen_together_pending_suggestions">Forslag som venter</string>

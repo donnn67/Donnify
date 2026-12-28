@@ -706,7 +706,7 @@
     <string name="menu_download">ดาวน์โหลด</string>
     <string name="podcast">พอดแคสต์</string>
     <string name="lyrics_provider_better_lyrics_description">TTML ที่ซิงค์ทีละคำ พร้อมข้อมูลแยกผู้ร้อง เสียงประสาน และคำอ่านเมื่อมีให้ใช้งาน</string>
-    <string name="restoring_backup">กำลังกู้คืนข้อมูลสำรอง…\nMetrolist จะเริ่มใหม่โดยอัตโนมัติ</string>
+    <string name="restoring_backup">กำลังกู้คืนข้อมูลสำรอง…\nDonnify จะเริ่มใหม่โดยอัตโนมัติ</string>
     <string name="settings_library_grid_columns">จำนวนคอลัมน์ในตารางคลังเพลง</string>
     <string name="spotify_import_alert_title">การนำเข้าจาก Spotify</string>
     <string name="remove">นำออก</string>
@@ -1129,7 +1129,7 @@
     <plurals name="statistics_tracks">
         <item quantity="other">%1$d เพลง</item>
     </plurals>
-    <string name="restore_in_progress">กำลังกู้คืนข้อมูลสำรอง…\nMetrolist จะเริ่มใหม่โดยอัตโนมัติ</string>
+    <string name="restore_in_progress">กำลังกู้คืนข้อมูลสำรอง…\nDonnify จะเริ่มใหม่โดยอัตโนมัติ</string>
     <string name="menu_select_all">เลือกทั้งหมด</string>
     <string name="listen_together_pending_suggestions">เพลงแนะนำที่รออนุมัติ</string>
     <string name="import_duplicate_playlist_message">มีเพลย์ลิสต์ชื่อ “%1$s” อยู่แล้วและมี %2$d เพลง ยังต้องการนำเข้าไหม</string>

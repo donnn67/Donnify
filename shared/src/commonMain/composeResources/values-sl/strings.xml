@@ -781,7 +781,7 @@
     <string name="podcast">Podkast</string>
     <string name="play_next_desc">Dodaj na začetek čakalne vrste</string>
     <string name="lyrics_provider_better_lyrics_description">TTML s sinhronizacijo po besedah, vlogami pevcev, spremljevalnimi vokali in prečrkovanjem, kadar so na voljo</string>
-    <string name="restoring_backup">Obnavljanje varnostne kopije…\nMetrolist se bo samodejno znova zagnal.</string>
+    <string name="restoring_backup">Obnavljanje varnostne kopije…\nDonnify se bo samodejno znova zagnal.</string>
     <string name="settings_library_grid_columns">Stolpci mreže knjižnice</string>
     <string name="spotify_import_alert_title">Uvoz iz storitve Spotify</string>
     <string name="ai_provider">Ponudnik</string>
@@ -1230,7 +1230,7 @@
     <string name="statistics_date_range">%1$s – %2$s</string>
     <string name="import_default_imported_playlist_title">Uvožen seznam predvajanja</string>
     <string name="language_arabic">Arabščina</string>
-    <string name="restore_in_progress">Obnavljanje varnostne kopije…\nMetrolist se bo samodejno znova zagnal.</string>
+    <string name="restore_in_progress">Obnavljanje varnostne kopije…\nDonnify se bo samodejno znova zagnal.</string>
     <string name="menu_select_all">Izberi vse</string>
     <string name="enable_landscape_scaling">Merilo v ležečem načinu</string>
     <string name="listen_together_pending_suggestions">Predlogi, ki čakajo na odobritev</string>

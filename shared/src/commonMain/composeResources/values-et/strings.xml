@@ -806,7 +806,7 @@
     <string name="podcast">Taskuhääling</string>
     <string name="play_next_desc">Lisa esitusjärjekorra algusse</string>
     <string name="lyrics_provider_better_lyrics_description">Sõnahaaval sünkroonitud TTML koos lauljate rollide, taustavokaali ja transliteratsioonidega, kui need on saadaval</string>
-    <string name="restoring_backup">Varukoopia taastamine…\nMetrolist käivitub automaatselt uuesti.</string>
+    <string name="restoring_backup">Varukoopia taastamine…\nDonnify käivitub automaatselt uuesti.</string>
     <string name="settings_library_grid_columns">Muusikakogu ruudustiku veerud</string>
     <string name="spotify_import_alert_title">Import Spotifyst</string>
     <string name="ai_provider">Teenusepakkuja</string>
@@ -1239,7 +1239,7 @@
     <string name="statistics_date_range">%1$s – %2$s</string>
     <string name="import_default_imported_playlist_title">Imporditud esitusloend</string>
     <string name="language_arabic">Araabia</string>
-    <string name="restore_in_progress">Varukoopia taastamine…\nMetrolist käivitub automaatselt uuesti.</string>
+    <string name="restore_in_progress">Varukoopia taastamine…\nDonnify käivitub automaatselt uuesti.</string>
     <string name="menu_select_all">Vali kõik</string>
     <string name="enable_landscape_scaling">Rõhtpaigutuse mastaap</string>
     <string name="listen_together_pending_suggestions">Ootel soovitused</string>

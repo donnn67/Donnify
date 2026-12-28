@@ -678,7 +678,7 @@
     <string name="foreign_import_error_generic">Ehtiyat nüsxəni idxal etmək mümkün olmadı</string>
     <string name="backup_sensitive_title">Məxfi məlumatlar olan ehtiyat nüsxə</string>
     <string name="backup_sensitive_message">Ehtiyat nüsxələrdə API açarlarınız, hesaba giriş məlumatlarınız, autentifikasiya kukiləri, sessiya tokenləri və digər məxfi məlumatlar var. Bu faylı əldə edən hər kəs hesablarınıza daxil ola bilər. Onu təhlükəsiz yerdə saxlayın. Heç vaxt paylaşmayın.</string>
-    <string name="restore_in_progress">Ehtiyat nüsxəniz bərpa olunur…\nMetrolist avtomatik olaraq yenidən başlayacaq.</string>
+    <string name="restore_in_progress">Ehtiyat nüsxəniz bərpa olunur…\nDonnify avtomatik olaraq yenidən başlayacaq.</string>
     <string name="scrobble_tap_to_disconnect">Bağlantını kəsmək üçün toxunun</string>
     <string name="scrobble_enable">Dinləmələrin göndərilməsi</string>
     <string name="scrobble_now_playing">Oxudulan mahnı barədə yeniləmələr</string>
@@ -1858,7 +1858,7 @@
     <string name="sensitive_backup">Məxfi məlumatlar olan ehtiyat nüsxə</string>
     <string name="restore_backup_confirm">Ehtiyat nüsxə bərpa edilsin?</string>
     <string name="restore">Bərpa et</string>
-    <string name="restoring_backup">Ehtiyat nüsxəniz bərpa olunur…\nMetrolist avtomatik olaraq yenidən başlayacaq.</string>
+    <string name="restoring_backup">Ehtiyat nüsxəniz bərpa olunur…\nDonnify avtomatik olaraq yenidən başlayacaq.</string>
     <string name="hidden_items_count">Gizli elementlər (%1$d)</string>
     <string name="hidden_library_items">Kitabxanada gizlədilənlər</string>
     <string name="delete_playlist_confirm">Pleylist silinsin?</string>

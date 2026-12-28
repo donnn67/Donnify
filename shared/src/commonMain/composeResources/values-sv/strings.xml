@@ -464,7 +464,7 @@
     <string name="backup_restore_busy">Arbetar…</string>
     <string name="backup_sensitive_title">Känslig säkerhetskopia</string>
     <string name="backup_sensitive_message">Säkerhetskopior innehåller dina API-nycklar, kontouppgifter, autentiseringscookies, sessionstoken och annan känslig information. Den som kommer över denna fil kommer att kunna få åtkomst till dina konton. Förvara den säkert och DELA DEN ALDRIG MED NÅGON.</string>
-    <string name="restore_in_progress">Återställer din säkerhetskopia…\nMetrolist startar om automatiskt.</string>
+    <string name="restore_in_progress">Återställer din säkerhetskopia…\nDonnify startar om automatiskt.</string>
     <string name="scrobble_tap_to_disconnect">Tryck för att koppla från</string>
     <string name="scrobble_enable">Skrobbling</string>
     <string name="scrobble_now_playing">Uppdateringar av Spelas nu</string>
@@ -1748,7 +1748,7 @@
     <string name="statistics_save_image">Spara statistikbild</string>
     <string name="ai_translation_failed">AI-översättningen misslyckades</string>
     <string name="follow_agent_positioning_hints">Följ anvisningarna för sångarnas textplacering</string>
-    <string name="restoring_backup">Återställer säkerhetskopian…\nMetrolist startar om automatiskt.</string>
+    <string name="restoring_backup">Återställer säkerhetskopian…\nDonnify startar om automatiskt.</string>
     <string name="settings_library_grid_columns">Kolumner i bibliotekets rutnät</string>
     <string name="import_provider_spotify_desc">Anslut ditt konto eller klistra in en Spotify-länk</string>
     <string name="settings_view_application_logs">Visa apploggar</string>

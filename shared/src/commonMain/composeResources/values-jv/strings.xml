@@ -663,7 +663,7 @@
     <string name="foreign_import_error_generic">Serepan ora bisa diimpor</string>
     <string name="backup_sensitive_title">Serepan mawa data sensitif</string>
     <string name="backup_sensitive_message">Serepan ngemot kunci API, data aksès akun, cookie autentikasi, token sési, lan katrangan sensitif liyané. Sapa waé sing duwé berkas iki bisa ngaksès akunmu. Simpen ing panggonan sing aman. Aja dibagèkaké marang sapa waé.</string>
-    <string name="restore_in_progress">Lagi mulihaké serepanmu…\nMetrolist bakal diwiwiti manèh kanthi otomatis.</string>
+    <string name="restore_in_progress">Lagi mulihaké serepanmu…\nDonnify bakal diwiwiti manèh kanthi otomatis.</string>
     <string name="scrobble_tap_to_disconnect">Tutul kanggo medhot sambungan</string>
     <string name="scrobble_enable">Uripaké scrobbling</string>
     <string name="scrobble_now_playing">Panganyaran status Lagi diputer</string>
@@ -1817,7 +1817,7 @@
     <string name="sensitive_backup">Serepan mawa data sensitif</string>
     <string name="restore_backup_confirm">Pulihaké serepan?</string>
     <string name="restore">Pulihaké</string>
-    <string name="restoring_backup">Lagi mulihaké serepanmu…\nMetrolist bakal diwiwiti manèh kanthi otomatis.</string>
+    <string name="restoring_backup">Lagi mulihaké serepanmu…\nDonnify bakal diwiwiti manèh kanthi otomatis.</string>
     <string name="hidden_items_count">Item sing didhelikaké (%1$d)</string>
     <string name="hidden_library_items">Item koleksi sing didhelikaké</string>
     <string name="delete_playlist_confirm">Busak dhaptar lagu?</string>

@@ -466,7 +466,7 @@
     <string name="backup_restore_busy">Kaam chal raha hai…</string>
     <string name="backup_sensitive_title">Samwedansheel backup</string>
     <string name="backup_sensitive_message">Backup mein aapki API keys, account ki login jaankari, authentication cookies, session tokens aur doosri samvedansheel jaankari hoti hai. Jiske paas bhi yeh file hogi, woh aapke accounts khol sakta hai. Ise surakshit rakhein. Kabhi kisi se share na karein.</string>
-    <string name="restore_in_progress">Aapka backup restore ho raha hai…\nMetrolist apne aap phir se shuru hoga.</string>
+    <string name="restore_in_progress">Aapka backup restore ho raha hai…\nDonnify apne aap phir se shuru hoga.</string>
     <string name="scrobble_tap_to_disconnect">Disconnect karne ke liye tap karein</string>
     <string name="scrobble_enable">Scrobbling</string>
     <string name="scrobble_now_playing">Abhi chal rahe gaane ke updates</string>
@@ -1097,7 +1097,7 @@
     <string name="menu_download">Download karein</string>
     <string name="podcast">Podcast</string>
     <string name="play_next_desc">Apni kataar mein sabse upar jodein</string>
-    <string name="restoring_backup">Aapka backup restore ho raha hai…\nMetrolist apne aap phir se shuru hoga.</string>
+    <string name="restoring_backup">Aapka backup restore ho raha hai…\nDonnify apne aap phir se shuru hoga.</string>
     <string name="settings_library_grid_columns">Library grid mein columns</string>
     <string name="spotify_import_alert_title">Spotify se import</string>
     <string name="ai_provider">Provider</string>

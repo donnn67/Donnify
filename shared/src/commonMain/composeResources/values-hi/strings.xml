@@ -465,7 +465,7 @@
     <string name="backup_restore_busy">काम चल रहा है…</string>
     <string name="backup_sensitive_title">संवेदनशील बैकअप</string>
     <string name="backup_sensitive_message">बैकअप में आपकी API कुंजियाँ, अकाउंट के लॉगिन विवरण, प्रमाणीकरण कुकी, सेशन टोकन और दूसरी संवेदनशील जानकारी होती है। जिसके पास यह फ़ाइल है, वह आपके अकाउंट इस्तेमाल कर सकता है। इसे सुरक्षित रखें। इसे कभी शेयर न करें।</string>
-    <string name="restore_in_progress">आपका बैकअप पुनर्स्थापित किया जा रहा है…\nMetrolist स्वतः रीस्टार्ट हो जाएगा।</string>
+    <string name="restore_in_progress">आपका बैकअप पुनर्स्थापित किया जा रहा है…\nDonnify स्वतः रीस्टार्ट हो जाएगा।</string>
     <string name="scrobble_tap_to_disconnect">डिसकनेक्ट करने के लिए टैप करें</string>
     <string name="scrobble_enable">स्क्रॉबलिंग</string>
     <string name="scrobble_now_playing">अभी बज रहे गाने के अपडेट</string>
@@ -1383,7 +1383,7 @@
     <string name="stored_search_songs">सेव किए गए गाने खोजें</string>
     <string name="follow_agent_positioning_hints">जगह तय करने के लिए एजेंट के संकेतों का पालन करें</string>
     <string name="menu_download">डाउनलोड करें</string>
-    <string name="restoring_backup">आपका बैकअप बहाल हो रहा है…\nMetrolist अपने आप फिर शुरू होगा।</string>
+    <string name="restoring_backup">आपका बैकअप बहाल हो रहा है…\nDonnify अपने आप फिर शुरू होगा।</string>
     <string name="settings_library_grid_columns">लाइब्रेरी ग्रिड के कॉलम</string>
     <string name="spotify_import_alert_title">Spotify से इम्पोर्ट</string>
     <string name="ai_provider">प्रदाता</string>

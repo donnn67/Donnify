@@ -649,7 +649,7 @@
     <string name="add_anyway">ਫਿਰ ਵੀ ਜੋੜੋ</string>
     <string name="play_next_desc">ਆਪਣੀ ਕਤਾਰ ਦੇ ਸ਼ੁਰੂ ਵਿੱਚ ਜੋੜੋ</string>
     <string name="lyrics_provider_better_lyrics_description">ਸ਼ਬਦਾਂ ਨਾਲ ਸਿੰਕ ਕੀਤਾ TTML, ਉਪਲਬਧ ਹੋਣ 'ਤੇ ਗਾਇਕਾਂ ਦੀਆਂ ਭੂਮਿਕਾਵਾਂ, ਪਿਛਲੀਆਂ ਆਵਾਜ਼ਾਂ ਤੇ ਲਿਪੀਅੰਤਰਨ ਸਮੇਤ</string>
-    <string name="restoring_backup">ਤੁਹਾਡਾ ਬੈਕਅੱਪ ਬਹਾਲ ਹੋ ਰਿਹਾ ਹੈ…\nMetrolist ਆਪੇ ਮੁੜ ਚਾਲੂ ਹੋਵੇਗੀ।</string>
+    <string name="restoring_backup">ਤੁਹਾਡਾ ਬੈਕਅੱਪ ਬਹਾਲ ਹੋ ਰਿਹਾ ਹੈ…\nDonnify ਆਪੇ ਮੁੜ ਚਾਲੂ ਹੋਵੇਗੀ।</string>
     <string name="settings_library_grid_columns">ਲਾਇਬ੍ਰੇਰੀ ਗਰਿੱਡ ਦੇ ਕਾਲਮ</string>
     <string name="spotify_import_alert_title">Spotify ਇੰਪੋਰਟ</string>
     <string name="ai_provider">ਪ੍ਰਦਾਤਾ</string>
@@ -1136,7 +1136,7 @@
     <string name="statistics_date_range">%1$s – %2$s</string>
     <string name="import_default_imported_playlist_title">ਇੰਪੋਰਟ ਕੀਤੀ ਪਲੇਲਿਸਟ</string>
     <string name="language_arabic">ਅਰਬੀ</string>
-    <string name="restore_in_progress">ਤੁਹਾਡਾ ਬੈਕਅੱਪ ਬਹਾਲ ਹੋ ਰਿਹਾ ਹੈ…\nMetrolist ਆਪੇ ਮੁੜ ਚਾਲੂ ਹੋਵੇਗੀ।</string>
+    <string name="restore_in_progress">ਤੁਹਾਡਾ ਬੈਕਅੱਪ ਬਹਾਲ ਹੋ ਰਿਹਾ ਹੈ…\nDonnify ਆਪੇ ਮੁੜ ਚਾਲੂ ਹੋਵੇਗੀ।</string>
     <string name="menu_select_all">ਸਾਰੇ ਚੁਣੋ</string>
     <string name="enable_landscape_scaling">ਲੈਂਡਸਕੇਪ ਵਿੱਚ ਆਕਾਰ</string>
     <string name="listen_together_pending_suggestions">ਬਕਾਇਆ ਸੁਝਾਅ</string>

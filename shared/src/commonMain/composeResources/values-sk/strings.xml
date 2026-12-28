@@ -480,7 +480,7 @@
     <string name="app_font_applied">Používa sa %1$s</string>
     <string name="app_font_picker_desc">Vyberte súbor TTF alebo OTF. Aplikácia Donnify ho skopíruje do svojho súkromného úložiska.</string>
     <string name="android_auto_pinned_playlist_mode">Prehrávanie playlistov</string>
-    <string name="restore_in_progress">Obnovovanie zálohy…\nMetrolist sa automaticky reštartuje.</string>
+    <string name="restore_in_progress">Obnovovanie zálohy…\nDonnify sa automaticky reštartuje.</string>
     <string name="privacy_blocklists">Zoznamy blokovaných položiek</string>
     <string name="appearance_show_home_tab">Zobraziť kartu Domov</string>
     <string name="appearance_show_uploaded_playlist">Zobraziť playlist nahraných skladieb</string>
@@ -1318,7 +1318,7 @@
     <string name="ai_translation_failed">Preklad pomocou AI zlyhal</string>
     <string name="follow_agent_positioning_hints">Riadiť sa pokynmi na umiestnenie podľa speváka</string>
     <string name="play_next_desc">Pridať na začiatok poradia</string>
-    <string name="restoring_backup">Obnovujú sa údaje zo zálohy…\nMetrolist sa automaticky reštartuje.</string>
+    <string name="restoring_backup">Obnovujú sa údaje zo zálohy…\nDonnify sa automaticky reštartuje.</string>
     <string name="settings_library_grid_columns">Počet stĺpcov mriežky knižnice</string>
     <string name="spotify_import_alert_title">Import zo Spotify</string>
     <string name="ai_provider">Poskytovateľ</string>

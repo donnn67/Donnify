@@ -809,7 +809,7 @@
     <string name="podcast">پادکست</string>
     <string name="play_next_desc">افزودن به ابتدای صف شما</string>
     <string name="lyrics_provider_better_lyrics_description">متن TTML با زمان‌بندی واژه‌به‌واژه و در صورت وجود، نقش خوانندگان، هم‌خوانی و نویسه‌گردانی</string>
-    <string name="restoring_backup">در حال بازیابی نسخهٔ پشتیبان شما…\nMetrolist خودکار دوباره راه‌اندازی می‌شود.</string>
+    <string name="restoring_backup">در حال بازیابی نسخهٔ پشتیبان شما…\nDonnify خودکار دوباره راه‌اندازی می‌شود.</string>
     <string name="settings_library_grid_columns">ستون‌های نمای شبکه‌ای مجموعه</string>
     <string name="spotify_import_alert_title">وارد کردن از Spotify</string>
     <string name="ai_provider">ارائه‌دهنده</string>
@@ -1264,7 +1264,7 @@
     <string name="statistics_date_range">%1$s تا %2$s</string>
     <string name="import_default_imported_playlist_title">فهرست‌پخش واردشده</string>
     <string name="language_arabic">عربی</string>
-    <string name="restore_in_progress">در حال بازیابی نسخهٔ پشتیبان شما…\nMetrolist خودکار دوباره راه‌اندازی می‌شود.</string>
+    <string name="restore_in_progress">در حال بازیابی نسخهٔ پشتیبان شما…\nDonnify خودکار دوباره راه‌اندازی می‌شود.</string>
     <string name="menu_select_all">انتخاب همه</string>
     <string name="enable_landscape_scaling">مقیاس در حالت افقی</string>
     <string name="listen_together_pending_suggestions">پیشنهادهای در انتظار تأیید</string>

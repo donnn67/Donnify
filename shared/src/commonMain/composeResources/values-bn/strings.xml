@@ -695,7 +695,7 @@
     <string name="menu_download">ডাউনলোড</string>
     <string name="podcast">পডকাস্ট</string>
     <string name="lyrics_provider_better_lyrics_description">শব্দের সঙ্গে সিঙ্ক করা TTML। পাওয়া গেলে গায়কের ভূমিকা, নেপথ্য কণ্ঠ ও লিপ্যন্তরও থাকে</string>
-    <string name="restoring_backup">ব্যাকআপ পুনরুদ্ধার হচ্ছে…\nMetrolist নিজে থেকেই আবার চালু হবে।</string>
+    <string name="restoring_backup">ব্যাকআপ পুনরুদ্ধার হচ্ছে…\nDonnify নিজে থেকেই আবার চালু হবে।</string>
     <string name="settings_library_grid_columns">লাইব্রেরির গ্রিডে কলাম সংখ্যা</string>
     <string name="spotify_import_alert_title">Spotify থেকে আমদানি</string>
     <string name="remove">সরান</string>
@@ -1119,7 +1119,7 @@
     <string name="statistics_date_range">%1$s থেকে %2$s</string>
     <string name="import_default_imported_playlist_title">ইমপোর্ট করা প্লেলিস্ট</string>
     <string name="language_arabic">আরবি</string>
-    <string name="restore_in_progress">ব্যাকআপ পুনরুদ্ধার হচ্ছে…\nMetrolist নিজে থেকেই আবার চালু হবে।</string>
+    <string name="restore_in_progress">ব্যাকআপ পুনরুদ্ধার হচ্ছে…\nDonnify নিজে থেকেই আবার চালু হবে।</string>
     <string name="menu_select_all">সব বাছুন</string>
     <string name="listen_together_pending_suggestions">অনুমোদনের অপেক্ষায় থাকা প্রস্তাব</string>
     <string name="import_duplicate_playlist_message">“%1$s” নামে %2$dটি গানসহ একটি প্লেলিস্ট আগেই আছে। তবুও আমদানি করবেন?</string>

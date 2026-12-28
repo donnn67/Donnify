@@ -468,7 +468,7 @@
     <string name="backup_restore_busy">Työskennellään…</string>
     <string name="backup_sensitive_title">Arkaluonteinen varmuuskopio</string>
     <string name="backup_sensitive_message">Varmuuskopiot sisältävät API-avaimesi, kirjautumistietosi, todennusevästeet, istunnon tunnisteet ja muita arkaluonteisia tietoja. Kuka tahansa tämän tiedoston saanut voi käyttää tilejäsi. Säilytä se turvallisesti äläkä koskaan jaa sitä.</string>
-    <string name="restore_in_progress">Palautetaan varmuuskopiota…\nMetrolist käynnistyy automaattisesti uudelleen.</string>
+    <string name="restore_in_progress">Palautetaan varmuuskopiota…\nDonnify käynnistyy automaattisesti uudelleen.</string>
     <string name="scrobble_tap_to_disconnect">Klikkaa katkaistaksesi yhteyden</string>
     <string name="scrobble_enable">Scrobblaus</string>
     <string name="scrobble_now_playing">Nyt kuunnellaan -päivitykset</string>
@@ -1445,7 +1445,7 @@
     <string name="sensitive_backup">Arkaluonteinen varmuuskopio</string>
     <string name="restore_backup_confirm">Palauta varmuuskopio?</string>
     <string name="restore">Palauta</string>
-    <string name="restoring_backup">Palautetaan varmuuskopiota…\nMetrolist käynnistyy automaattisesti uudelleen.</string>
+    <string name="restoring_backup">Palautetaan varmuuskopiota…\nDonnify käynnistyy automaattisesti uudelleen.</string>
     <string name="hidden_items_count">Piilotetut kohteet (%1$d)</string>
     <string name="hidden_library_items">Kirjaston piilotetut kohteet</string>
     <string name="delete_playlist_confirm">Haluatko poistaa soittolistan?</string>

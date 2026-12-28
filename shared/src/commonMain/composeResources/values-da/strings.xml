@@ -593,7 +593,7 @@
     <string name="add_anyway">Tilføj alligevel</string>
     <string name="play_next_desc">Føj øverst i din kø</string>
     <string name="lyrics_provider_better_lyrics_description">Ordsynkroniseret TTML med sangroller, korstemmer og translitterationer, når de er tilgængelige</string>
-    <string name="restoring_backup">Gendanner din sikkerhedskopi…\nMetrolist genstarter automatisk.</string>
+    <string name="restoring_backup">Gendanner din sikkerhedskopi…\nDonnify genstarter automatisk.</string>
     <string name="settings_library_grid_columns">Kolonner i bibliotekets gitter</string>
     <string name="spotify_import_alert_title">Spotify-import</string>
     <string name="ai_provider">Udbyder</string>
@@ -1088,7 +1088,7 @@
     <string name="statistics_date_range">%1$s til %2$s</string>
     <string name="import_default_imported_playlist_title">Importeret afspilningsliste</string>
     <string name="language_arabic">Arabisk</string>
-    <string name="restore_in_progress">Gendanner din sikkerhedskopi…\nMetrolist genstarter automatisk.</string>
+    <string name="restore_in_progress">Gendanner din sikkerhedskopi…\nDonnify genstarter automatisk.</string>
     <string name="menu_select_all">Vælg alle</string>
     <string name="enable_landscape_scaling">Skalering i liggende format</string>
     <string name="listen_together_pending_suggestions">Forslag, der afventer godkendelse</string>

@@ -12,6 +12,7 @@ import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,12 +21,10 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
-import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -36,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -43,7 +43,11 @@ import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
@@ -217,17 +221,61 @@ class MainActivity : ComponentActivity() {
         }
         if (waitingForRestore) {
             setContent {
-                MaterialTheme {
-                    Surface(Modifier.fillMaxSize()) {
-                        Column(
-                            modifier = Modifier.fillMaxSize().padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
-                        ) {
-                            @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-                            CircularWavyProgressIndicator()
-                            Text(stringResource(R.string.restore_in_progress))
-                        }
+                val sakura = Settings.shared.sakuraThemeEnabled
+                val darkTheme = !sakura && Settings.shared.getCurrentThemeIsDark()
+                val pureBlack = darkTheme && Settings.shared.isPureBlackTheme(darkTheme)
+                val backgroundColor =
+                    when {
+                        sakura -> Color(0xFFFFF5F8)
+                        pureBlack -> Color.Black
+                        darkTheme -> Color(0xFF0A0A0A)
+                        else -> Color(0xFFF7F7FA)
+                    }
+                val contentColor =
+                    when {
+                        sakura -> Color(0xFF4B2B36)
+                        darkTheme -> Color(0xFFF2F2F2)
+                        else -> Color(0xFF1C1C1E)
+                    }
+                val accentColor =
+                    when {
+                        sakura -> Color(0xFFD96B90)
+                        darkTheme -> Color(0xFFE5E5EA)
+                        else -> Color(0xFF3A3A3C)
+                    }
+                SideEffect {
+                    WindowCompat.getInsetsController(window, window.decorView).apply {
+                        isAppearanceLightStatusBars = !darkTheme
+                        isAppearanceLightNavigationBars = !darkTheme
+                    }
+                }
+                Box(
+                    modifier = Modifier.fillMaxSize().background(backgroundColor),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 32.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(20.dp),
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(28.dp),
+                            color = accentColor,
+                            trackColor = Color.Transparent,
+                            strokeWidth = 2.dp,
+                        )
+                        Text(
+                            text = stringResource(R.string.restore_in_progress),
+                            color = contentColor,
+                            textAlign = TextAlign.Center,
+                            style =
+                                TextStyle(
+                                    fontSize = 15.sp,
+                                    lineHeight = 22.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    letterSpacing = 0.1.sp,
+                                ),
+                        )
                     }
                 }
             }

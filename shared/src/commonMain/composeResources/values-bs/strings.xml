@@ -674,7 +674,7 @@
     <string name="podcast">Podcast</string>
     <string name="play_next_desc">Dodaj na početak reda</string>
     <string name="lyrics_provider_better_lyrics_description">TTML sinhroniziran po riječima s ulogama pjevača, pratećim vokalima i transliteracijama kad su dostupni</string>
-    <string name="restoring_backup">Vraćanje rezervne kopije…\nMetrolist će se automatski ponovo pokrenuti.</string>
+    <string name="restoring_backup">Vraćanje rezervne kopije…\nDonnify će se automatski ponovo pokrenuti.</string>
     <string name="settings_library_grid_columns">Kolone mreže biblioteke</string>
     <string name="spotify_import_alert_title">Uvoz sa Spotifyja</string>
     <string name="ai_provider">Pružalac usluge</string>
@@ -1148,7 +1148,7 @@
     <string name="statistics_date_range">%1$s – %2$s</string>
     <string name="import_default_imported_playlist_title">Uvezena playlista</string>
     <string name="language_arabic">Arapski</string>
-    <string name="restore_in_progress">Vraćanje rezervne kopije…\nMetrolist će se automatski ponovo pokrenuti.</string>
+    <string name="restore_in_progress">Vraćanje rezervne kopije…\nDonnify će se automatski ponovo pokrenuti.</string>
     <string name="menu_select_all">Odaberi sve</string>
     <string name="enable_landscape_scaling">Skaliranje u horizontalnom prikazu</string>
     <string name="listen_together_pending_suggestions">Prijedlozi na čekanju</string>

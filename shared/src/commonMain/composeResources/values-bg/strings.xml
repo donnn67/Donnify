@@ -710,7 +710,7 @@
     <string name="menu_download">Изтегли</string>
     <string name="podcast">Подкаст</string>
     <string name="lyrics_provider_better_lyrics_description">TTML със синхронизация по думи, роли на певците, беквокали и транслитерации, когато са налични</string>
-    <string name="restoring_backup">Възстановяване на резервното копие…\nMetrolist ще се рестартира автоматично.</string>
+    <string name="restoring_backup">Възстановяване на резервното копие…\nDonnify ще се рестартира автоматично.</string>
     <string name="settings_library_grid_columns">Брой колони в мрежата на библиотеката</string>
     <string name="spotify_import_alert_title">Импортиране от Spotify</string>
     <string name="remove">Премахни</string>
@@ -1133,7 +1133,7 @@
     <string name="statistics_date_range">От %1$s до %2$s</string>
     <string name="import_default_imported_playlist_title">Импортиран плейлист</string>
     <string name="language_arabic">Арабски</string>
-    <string name="restore_in_progress">Възстановяване на резервното копие…\nMetrolist ще се рестартира автоматично.</string>
+    <string name="restore_in_progress">Възстановяване на резервното копие…\nDonnify ще се рестартира автоматично.</string>
     <string name="menu_select_all">Избери всички</string>
     <string name="listen_together_pending_suggestions">Чакащи предложения</string>
     <string name="import_duplicate_playlist_message">Вече има плейлист „%1$s“ с %2$d песни. Да се импортира ли въпреки това?</string>

@@ -665,7 +665,7 @@
     <string name="podcast">பாட்காஸ்ட்</string>
     <string name="play_next_desc">வரிசையின் தொடக்கத்தில் சேர்</string>
     <string name="lyrics_provider_better_lyrics_description">சொல் வாரியாக ஒத்திசைத்த TTML. கிடைத்தால் பாடகர் பங்குகள், பின்னணிக் குரல்கள் மற்றும் ஒலிபெயர்ப்புகளும் அடங்கும்</string>
-    <string name="restoring_backup">உங்கள் காப்புப்பிரதி மீட்டெடுக்கப்படுகிறது…\nMetrolist தானாக மீண்டும் தொடங்கும்.</string>
+    <string name="restoring_backup">உங்கள் காப்புப்பிரதி மீட்டெடுக்கப்படுகிறது…\nDonnify தானாக மீண்டும் தொடங்கும்.</string>
     <string name="settings_library_grid_columns">நூலகக் கட்டத்தின் நெடுவரிசைகள்</string>
     <string name="spotify_import_alert_title">Spotify இறக்குமதி</string>
     <string name="ai_provider">வழங்குநர்</string>
@@ -1146,7 +1146,7 @@
     <string name="statistics_date_range">%1$s முதல் %2$s வரை</string>
     <string name="import_default_imported_playlist_title">இறக்குமதி செய்த பாடல் பட்டியல்</string>
     <string name="language_arabic">அரபு</string>
-    <string name="restore_in_progress">உங்கள் காப்புப்பிரதி மீட்டெடுக்கப்படுகிறது…\nMetrolist தானாக மீண்டும் தொடங்கும்.</string>
+    <string name="restore_in_progress">உங்கள் காப்புப்பிரதி மீட்டெடுக்கப்படுகிறது…\nDonnify தானாக மீண்டும் தொடங்கும்.</string>
     <string name="menu_select_all">அனைத்தையும் தேர்ந்தெடு</string>
     <string name="enable_landscape_scaling">கிடைமட்ட அளவாக்கம்</string>
     <string name="listen_together_pending_suggestions">நிலுவையிலுள்ள பரிந்துரைகள்</string>

@@ -1327,7 +1327,7 @@
     <string name="follow_agent_positioning_hints">Prati smernice za položaj teksta izvođača</string>
     <string name="play_next_desc">Dodaj na početak reda</string>
     <string name="lyrics_provider_better_lyrics_description">TTML sinhronizovan po rečima, sa ulogama pevača, pratećim vokalima i transliteracijama kada su dostupni</string>
-    <string name="restoring_backup">Vraćanje rezervne kopije…\nMetrolist će se automatski ponovo pokrenuti.</string>
+    <string name="restoring_backup">Vraćanje rezervne kopije…\nDonnify će se automatski ponovo pokrenuti.</string>
     <string name="settings_library_grid_columns">Broj kolona u mreži biblioteke</string>
     <string name="spotify_import_alert_title">Uvoz sa servisa Spotify</string>
     <string name="settings_home_sections_description">Izaberi odeljke koji će se prikazati na početnoj stranici</string>
@@ -1632,7 +1632,7 @@
     <string name="canvas_cache">Keš platna</string>
     <string name="statistics_date_range">%1$s – %2$s</string>
     <string name="import_default_imported_playlist_title">Uvezena plejlista</string>
-    <string name="restore_in_progress">Vraćanje rezervne kopije…\nMetrolist će se automatski ponovo pokrenuti.</string>
+    <string name="restore_in_progress">Vraćanje rezervne kopije…\nDonnify će se automatski ponovo pokrenuti.</string>
     <string name="enable_landscape_scaling">Skaliranje u vodoravnom režimu</string>
     <string name="import_duplicate_playlist_message">Plejlista „%1$s“ već postoji (broj pesama: %2$d). Ipak uvesti?</string>
     <string name="devtools_render_backend_auto">Automatski</string>

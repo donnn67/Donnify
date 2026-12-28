@@ -532,7 +532,7 @@
     <string name="add_anyway">Tomēr pievienot</string>
     <string name="play_next_desc">Pievienot rindas sākumā</string>
     <string name="lyrics_provider_better_lyrics_description">Pa vārdiem sinhronizēts TTML ar dziedātāju lomām, fona vokālu un transliterāciju, ja šie dati pieejami</string>
-    <string name="restoring_backup">Atjauno datus no dublējuma…\nMetrolist automātiski restartēsies.</string>
+    <string name="restoring_backup">Atjauno datus no dublējuma…\nDonnify automātiski restartēsies.</string>
     <string name="settings_library_grid_columns">Bibliotēkas režģa kolonnas</string>
     <string name="spotify_import_alert_title">Importēšana no Spotify</string>
     <string name="ai_provider">Pakalpojuma sniedzējs</string>
@@ -1041,7 +1041,7 @@
     <string name="statistics_date_range">%1$s – %2$s</string>
     <string name="import_default_imported_playlist_title">Importēts atskaņošanas saraksts</string>
     <string name="language_arabic">Arābu</string>
-    <string name="restore_in_progress">Atjauno datus no dublējuma…\nMetrolist automātiski restartēsies.</string>
+    <string name="restore_in_progress">Atjauno datus no dublējuma…\nDonnify automātiski restartēsies.</string>
     <string name="menu_select_all">Atlasīt visu</string>
     <string name="enable_landscape_scaling">Mērogošana ainavas režīmā</string>
     <string name="listen_together_pending_suggestions">Ieteikumi, kas gaida apstiprinājumu</string>

@@ -955,7 +955,7 @@
     <string name="menu_download">下載</string>
     <string name="podcast">播客</string>
     <string name="lyrics_provider_better_lyrics_description">支援逐字同步的 TTML 格式，並於可用時提供演唱者標示、背景和聲及音譯</string>
-    <string name="restoring_backup">正在還原您的備份…\nMetrolist 將自動重新啟動。</string>
+    <string name="restoring_backup">正在還原您的備份…\nDonnify 將自動重新啟動。</string>
     <string name="settings_library_grid_columns">媒體庫格狀檢視欄數</string>
     <string name="spotify_import_alert_title">Spotify 匯入</string>
     <string name="remove">移除</string>
@@ -1339,7 +1339,7 @@
     <plurals name="statistics_tracks">
         <item quantity="other">%1$d 首</item>
     </plurals>
-    <string name="restore_in_progress">正在還原您的備份…\nMetrolist 將自動重新啟動。</string>
+    <string name="restore_in_progress">正在還原您的備份…\nDonnify 將自動重新啟動。</string>
     <string name="menu_select_all">全選</string>
     <string name="listen_together_pending_suggestions">待處理建議</string>
     <string name="import_duplicate_playlist_message">已存在名為「%1$s」的播放清單，其中包含 %2$d 首歌曲。仍要匯入嗎？</string>

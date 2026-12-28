@@ -769,7 +769,7 @@
     <string name="podcast">Подкаст</string>
     <string name="play_next_desc">Додати на початок черги</string>
     <string name="lyrics_provider_better_lyrics_description">TTML із синхронізацією за словами, розподілом партій між виконавцями, бек-вокалом і транслітерацією за наявності</string>
-    <string name="restoring_backup">Відновлення з резервної копії…\nMetrolist перезапуститься автоматично.</string>
+    <string name="restoring_backup">Відновлення з резервної копії…\nDonnify перезапуститься автоматично.</string>
     <string name="settings_library_grid_columns">Стовпці сітки бібліотеки</string>
     <string name="spotify_import_alert_title">Імпорт зі Spotify</string>
     <string name="remove">Вилучити</string>
@@ -1201,7 +1201,7 @@
     <string name="statistics_date_range">%1$s – %2$s</string>
     <string name="import_default_imported_playlist_title">Імпортований плейлист</string>
     <string name="language_arabic">Арабська</string>
-    <string name="restore_in_progress">Відновлення з резервної копії…\nMetrolist перезапуститься автоматично.</string>
+    <string name="restore_in_progress">Відновлення з резервної копії…\nDonnify перезапуститься автоматично.</string>
     <string name="menu_select_all">Вибрати все</string>
     <string name="enable_landscape_scaling">Масштаб у горизонтальній орієнтації</string>
     <string name="listen_together_pending_suggestions">Пропозиції на розгляді</string>

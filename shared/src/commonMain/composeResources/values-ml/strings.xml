@@ -666,7 +666,7 @@
     <string name="podcast">പോഡ്‌കാസ്റ്റ്</string>
     <string name="play_next_desc">ക്യൂവിന്റെ തുടക്കത്തിൽ ചേർക്കുക</string>
     <string name="lyrics_provider_better_lyrics_description">ഓരോ വാക്കിനും സമയം ക്രമീകരിച്ച TTML. ലഭ്യമെങ്കിൽ ആരാണ് പാടുന്നത് എന്ന വിവരവും പശ്ചാത്തല ആലാപനവും ലിപ്യന്തരണവും ഉൾപ്പെടും</string>
-    <string name="restoring_backup">ബാക്കപ്പ് പുനഃസ്ഥാപിക്കുന്നു…\nMetrolist സ്വയമേവ പുനരാരംഭിക്കും.</string>
+    <string name="restoring_backup">ബാക്കപ്പ് പുനഃസ്ഥാപിക്കുന്നു…\nDonnify സ്വയമേവ പുനരാരംഭിക്കും.</string>
     <string name="settings_library_grid_columns">ലൈബ്രറി ഗ്രിഡിലെ കോളങ്ങൾ</string>
     <string name="spotify_import_alert_title">Spotify ഇറക്കുമതി</string>
     <string name="ai_provider">ദാതാവ്</string>
@@ -1148,7 +1148,7 @@
     <string name="statistics_date_range">%1$s മുതൽ %2$s വരെ</string>
     <string name="import_default_imported_playlist_title">ഇറക്കുമതി ചെയ്ത പ്ലേലിസ്റ്റ്</string>
     <string name="language_arabic">അറബി</string>
-    <string name="restore_in_progress">ബാക്കപ്പ് പുനഃസ്ഥാപിക്കുന്നു…\nMetrolist സ്വയമേവ പുനരാരംഭിക്കും.</string>
+    <string name="restore_in_progress">ബാക്കപ്പ് പുനഃസ്ഥാപിക്കുന്നു…\nDonnify സ്വയമേവ പുനരാരംഭിക്കും.</string>
     <string name="menu_select_all">എല്ലാം തിരഞ്ഞെടുക്കുക</string>
     <string name="enable_landscape_scaling">ലാൻഡ്സ്കേപ്പ് സ്കെയിലിങ്</string>
     <string name="listen_together_pending_suggestions">തീരുമാനമാകാത്ത നിർദേശങ്ങൾ</string>

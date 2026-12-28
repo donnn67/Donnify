@@ -953,10 +953,17 @@ fun BackupRestoreScreen(onNavigateBack: () -> Unit) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
-                    LinearWavyProgressIndicator(Modifier.fillMaxWidth())
+                    LinearWavyProgressIndicator(
+                        modifier = Modifier.fillMaxWidth(),
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    )
                     Text(
                         stringResource(Res.string.restore_in_progress),
                         textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Medium,
                     )
                 }
             }
@@ -1888,7 +1895,13 @@ fun BackupRestoreScreen(onNavigateBack: () -> Unit) {
                     ) { selectedFrequency -> appSettings.autoBackupFrequency = selectedFrequency.name },
                 ),
         )
-        if (isBusy) LinearWavyProgressIndicator(Modifier.fillMaxWidth())
+        if (isBusy) {
+            LinearWavyProgressIndicator(
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            )
+        }
         SettingsSubScreenGroup(
             title = stringResource(Res.string.backup_restore_title),
             items =

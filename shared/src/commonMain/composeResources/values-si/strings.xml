@@ -531,7 +531,7 @@
     <string name="add_anyway">කෙසේ වුවත් එක් කරන්න</string>
     <string name="play_next_desc">ඔබේ පෝලිමේ මුලට එක් කරන්න</string>
     <string name="lyrics_provider_better_lyrics_description">වචනයෙන් වචනය සමමුහුර්ත කළ TTML. තිබේ නම් ගායක භූමිකා, පසුබිම් ගායනා සහ අක්ෂර පරිවර්තන ද ඇතුළත් වේ</string>
-    <string name="restoring_backup">ඔබේ උපස්ථය ප්‍රතිසාධනය කරමින්…\nMetrolist ස්වයංක්‍රීයව නැවත ආරම්භ වේ.</string>
+    <string name="restoring_backup">ඔබේ උපස්ථය ප්‍රතිසාධනය කරමින්…\nDonnify ස්වයංක්‍රීයව නැවත ආරම්භ වේ.</string>
     <string name="settings_library_grid_columns">පුස්තකාල ජාලකයේ තීරු</string>
     <string name="spotify_import_alert_title">Spotify වෙතින් ආයාත කිරීම</string>
     <string name="ai_provider">සැපයුම්කරු</string>
@@ -1040,7 +1040,7 @@
     <string name="statistics_date_range">%1$s සිට %2$s දක්වා</string>
     <string name="import_default_imported_playlist_title">ආයාත කළ ධාවන ලැයිස්තුව</string>
     <string name="language_arabic">අරාබි</string>
-    <string name="restore_in_progress">ඔබේ උපස්ථය ප්‍රතිසාධනය කරමින්…\nMetrolist ස්වයංක්‍රීයව නැවත ආරම්භ වේ.</string>
+    <string name="restore_in_progress">ඔබේ උපස්ථය ප්‍රතිසාධනය කරමින්…\nDonnify ස්වයංක්‍රීයව නැවත ආරම්භ වේ.</string>
     <string name="menu_select_all">සියල්ල තෝරන්න</string>
     <string name="enable_landscape_scaling">තිරස් පරිමාණය</string>
     <string name="listen_together_pending_suggestions">පොරොත්තු යෝජනා</string>

@@ -724,7 +724,7 @@
     <string name="podcast">פודקאסט</string>
     <string name="play_next_desc">הוסף לראש התור שלך</string>
     <string name="lyrics_provider_better_lyrics_description">TTML מסונכרן לפי מילה עם חלוקת תפקידים בין זמרים, קולות רקע ותעתיקים כשזמינים</string>
-    <string name="restoring_backup">משחזר את הגיבוי שלך…\nMetrolist תופעל מחדש באופן אוטומטי.</string>
+    <string name="restoring_backup">משחזר את הגיבוי שלך…\nDonnify תופעל מחדש באופן אוטומטי.</string>
     <string name="settings_library_grid_columns">עמודות ברשת הספרייה</string>
     <string name="spotify_import_alert_title">ייבוא מ־Spotify</string>
     <string name="remove">הסר</string>
@@ -1158,7 +1158,7 @@
     <string name="statistics_date_range">%1$s – %2$s</string>
     <string name="import_default_imported_playlist_title">פלייליסט מיובא</string>
     <string name="language_arabic">ערבית</string>
-    <string name="restore_in_progress">משחזר את הגיבוי שלך…\nMetrolist תופעל מחדש באופן אוטומטי.</string>
+    <string name="restore_in_progress">משחזר את הגיבוי שלך…\nDonnify תופעל מחדש באופן אוטומטי.</string>
     <string name="menu_select_all">בחר הכול</string>
     <string name="enable_landscape_scaling">קנה מידה במצב לרוחב</string>
     <string name="listen_together_pending_suggestions">הצעות שממתינות לאישור</string>

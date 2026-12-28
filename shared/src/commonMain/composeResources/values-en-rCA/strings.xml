@@ -586,7 +586,7 @@
     <string name="add_anyway">Add anyway</string>
     <string name="play_next_desc">Add to the top of your queue</string>
     <string name="lyrics_provider_better_lyrics_description">Word-synced TTML with singer roles, background vocals, and transliterations when available</string>
-    <string name="restoring_backup">Restoring your backup…\nMetrolist will restart automatically.</string>
+    <string name="restoring_backup">Restoring your backup…\nDonnify will restart automatically.</string>
     <string name="settings_library_grid_columns">Library grid columns</string>
     <string name="spotify_import_alert_title">Spotify import</string>
     <string name="ai_provider">Provider</string>
@@ -1081,7 +1081,7 @@
     <string name="statistics_date_range">%1$s – %2$s</string>
     <string name="import_default_imported_playlist_title">Imported playlist</string>
     <string name="language_arabic">Arabic</string>
-    <string name="restore_in_progress">Restoring your backup…\nMetrolist will restart automatically.</string>
+    <string name="restore_in_progress">Restoring your backup…\nDonnify will restart automatically.</string>
     <string name="menu_select_all">Select all</string>
     <string name="enable_landscape_scaling">Landscape scaling</string>
     <string name="listen_together_pending_suggestions">Pending suggestions</string>
