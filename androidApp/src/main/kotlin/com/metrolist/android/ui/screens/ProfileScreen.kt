@@ -141,6 +141,8 @@ import com.metrolist.shared.generated.resources.profile_duration_hours_minutes
 import com.metrolist.shared.generated.resources.profile_edit
 import com.metrolist.shared.generated.resources.profile_favorite_song
 import com.metrolist.shared.generated.resources.profile_favorite_song_empty
+import com.metrolist.shared.generated.resources.profile_avatar_frame
+import com.metrolist.shared.generated.resources.profile_avatar_frame_apply
 import com.metrolist.shared.generated.resources.profile_banner
 import com.metrolist.shared.generated.resources.profile_custom_mode
 import com.metrolist.shared.generated.resources.profile_name_placeholder
@@ -256,6 +258,7 @@ fun ProfileScreen(
 
     val bannerPath = Settings.shared.profileBannerPath
     val avatarPath = Settings.shared.profileAvatarPath
+    val avatarFrame = Settings.shared.profileAvatarFrame
     val syncYouTube = Settings.shared.profileSyncYouTube
     val accountName = Settings.shared.accountName
     val accountThumbnail = Settings.shared.accountThumbnail
@@ -298,6 +301,7 @@ fun ProfileScreen(
             ProfileHeader(
                 bannerPath = bannerPath,
                 avatarModel = avatarModel,
+                avatarFrame = avatarFrame,
                 bannerFocusY = Settings.shared.profileBannerFocusY,
                 onBannerFocusChange = { Settings.shared.profileBannerFocusY = it },
                 mood = Settings.shared.profileMood,
@@ -472,15 +476,17 @@ fun ProfileScreen(
 private fun ProfileHeader(
     bannerPath: String,
     avatarModel: Any?,
+    avatarFrame: String,
     bannerFocusY: Float,
     onBannerFocusChange: (Float) -> Unit,
     mood: String,
     onEdit: () -> Unit,
 ) {
     val avatarSize = 96.dp
+    val framePadding = avatarSize * (AVATAR_FRAME_SCALE - 1f) / 2f
     var focus by remember(bannerFocusY) { mutableFloatStateOf(bannerFocusY) }
     val hasBanner = bannerPath.isNotBlank() && File(bannerPath).exists()
-    Box(modifier = Modifier.fillMaxWidth().height(180.dp + avatarSize / 2)) {
+    Box(modifier = Modifier.fillMaxWidth().height(180.dp + avatarSize / 2 + framePadding)) {
         Box(
             modifier =
                 Modifier
@@ -526,7 +532,13 @@ private fun ProfileHeader(
                 modifier =
                     Modifier.fillMaxSize().background(
                         Brush.verticalGradient(
-                            listOf(Color.Transparent, MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)),
+                            colorStops =
+                                arrayOf(
+                                    0f to Color.Transparent,
+                                    0.45f to Color.Transparent,
+                                    0.8f to MaterialTheme.colorScheme.background.copy(alpha = 0.82f),
+                                    1f to MaterialTheme.colorScheme.background,
+                                ),
                         ),
                     ),
             )
@@ -552,35 +564,15 @@ private fun ProfileHeader(
                 modifier =
                     Modifier
                         .align(Alignment.BottomStart)
-                        .padding(start = 20.dp + avatarSize - 14.dp, bottom = avatarSize - 6.dp),
+                        .padding(start = 20.dp + avatarSize - 14.dp, bottom = avatarSize - 6.dp + framePadding),
             )
         }
-        Box(
-            modifier =
-                Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(start = 20.dp)
-                    .size(avatarSize)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (avatarModel != null) {
-                AsyncImage(
-                    model = avatarModel,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            } else {
-                Icon(
-                    MetrolistIcons.Filled.Person,
-                    contentDescription = null,
-                    modifier = Modifier.size(48.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
+        ProfileAvatar(
+            model = avatarModel,
+            frameId = avatarFrame,
+            size = avatarSize,
+            modifier = Modifier.align(Alignment.BottomStart).padding(start = 20.dp, bottom = framePadding),
+        )
     }
 }
 
@@ -639,12 +631,17 @@ private fun PeriodChips(
                     Modifier
                         .weight(1f)
                         .clip(CircleShape)
-                        .background(if (isSelected) Color.White.copy(alpha = 0.22f) else Color.Transparent)
+                        .background(if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
                         .clickable { onSelect(value) }
                         .padding(vertical = 10.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(text = label, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(
+                    text = label,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
             }
         }
     }
@@ -724,7 +721,7 @@ private fun StreakChip(
                             .width(34.dp)
                             .height(3.dp)
                             .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.18f)),
+                            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f)),
                 ) {
                     Box(
                         modifier =
@@ -905,7 +902,7 @@ private fun StreakSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = Color(0xFF1C1C1E),
+        containerColor = MaterialTheme.colorScheme.surface,
     ) {
         Column(
             modifier =
@@ -958,7 +955,7 @@ private fun StreakSheet(
                     progress = { fraction },
                     modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape),
                     color = next.top,
-                    trackColor = Color.White.copy(alpha = 0.12f),
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
                 )
                 Spacer(Modifier.height(6.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -1063,7 +1060,7 @@ private fun StreakRecoveryCard(
         LinearProgressIndicator(
             progress = { (recovery.listenedTodayMs.toFloat() / STREAK_RECOVERY_MIN_LISTEN_MS).coerceIn(0f, 1f) },
             modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape),
-            trackColor = Color.White.copy(alpha = 0.12f),
+            trackColor = MaterialTheme.colorScheme.surfaceVariant,
         )
         Spacer(Modifier.height(6.dp))
         Text(
@@ -1101,7 +1098,7 @@ private fun FlameTierCard(
         modifier =
             modifier
                 .iosMaterial(shape)
-                .then(if (isCurrent) Modifier.border(2.dp, Color.White, shape) else Modifier)
+                .then(if (isCurrent) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, shape) else Modifier)
                 .padding(vertical = 20.dp, horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -1321,8 +1318,17 @@ private fun WeekStrip(playedDays: Set<LocalDate>) {
                         Modifier
                             .size(32.dp)
                             .clip(CircleShape)
-                            .background(Color.White.copy(alpha = if (played) 0.16f else 0.07f))
-                            .then(if (day == today) Modifier.border(1.5.dp, Color.White.copy(alpha = 0.8f), CircleShape) else Modifier),
+                            .background(
+                                MaterialTheme.colorScheme.onSurface.copy(
+                                    alpha = if (played) 0.16f else 0.07f,
+                                ),
+                            ).then(
+                                if (day == today) {
+                                    Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary, CircleShape)
+                                } else {
+                                    Modifier
+                                },
+                            ),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (played) {
@@ -1356,6 +1362,8 @@ private fun EditProfileDialog(
     var bio by remember { mutableStateOf(Settings.shared.profileBio) }
     var mood by remember { mutableStateOf(Settings.shared.profileMood) }
     var playOnOpen by remember { mutableStateOf(Settings.shared.profilePlayFavoriteOnOpen) }
+    var avatarFrame by remember { mutableStateOf(Settings.shared.profileAvatarFrame) }
+    var showAvatarFramePicker by remember { mutableStateOf(false) }
     val previewAvatar: Any? =
         if (syncMode && hasYouTubeAccount) {
             accountThumbnail.takeIf { it.isNotBlank() }
@@ -1420,54 +1428,35 @@ private fun EditProfileDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Box(
-                    modifier = Modifier.size(108.dp),
+                    modifier = Modifier.size(132.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(
-                        modifier =
-                            Modifier
-                                .size(96.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                                .border(
-                                    1.dp,
-                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                                    CircleShape,
-                                ),
+                        modifier = Modifier.size(96.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        if (previewAvatar != null) {
-                            AsyncImage(
-                                model = previewAvatar,
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        } else {
-                            Icon(
-                                MetrolistIcons.Filled.Person,
-                                contentDescription = null,
-                                modifier = Modifier.size(48.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                    if (!syncMode) {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .align(Alignment.BottomEnd)
-                                    .size(30.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primary)
-                                    .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape)
-                                    .clickable(onClick = onPickAvatar),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            CameraBadgeGlyph(
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                lensColor = MaterialTheme.colorScheme.primary,
-                            )
+                        ProfileAvatar(
+                            model = previewAvatar,
+                            frameId = avatarFrame,
+                            size = 96.dp,
+                        )
+                        if (!syncMode) {
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .align(Alignment.BottomEnd)
+                                        .size(30.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.primary)
+                                        .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape)
+                                        .clickable(onClick = onPickAvatar),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                CameraBadgeGlyph(
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    lensColor = MaterialTheme.colorScheme.primary,
+                                )
+                            }
                         }
                     }
                 }
@@ -1538,6 +1527,12 @@ private fun EditProfileDialog(
                             modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
                         )
                     }
+                    SettingsRowDivider()
+                    SettingsActionRow(
+                        title = stringResource(Res.string.profile_avatar_frame),
+                        value = stringResource(avatarFrameLabelRes(avatarFrame)),
+                        onClick = { showAvatarFramePicker = true },
+                    )
                 }
             }
 
@@ -1582,6 +1577,138 @@ private fun EditProfileDialog(
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
+            }
+        }
+    }
+
+    if (showAvatarFramePicker) {
+        AvatarFramePickerSheet(
+            avatarModel = previewAvatar,
+            initialFrame = avatarFrame,
+            onApply = { selected ->
+                avatarFrame = selected
+                Settings.shared.profileAvatarFrame = selected
+                showAvatarFramePicker = false
+            },
+            onDismiss = { showAvatarFramePicker = false },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AvatarFramePickerSheet(
+    avatarModel: Any?,
+    initialFrame: String,
+    onApply: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var selected by remember(initialFrame) { mutableStateOf(initialFrame) }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surface,
+    ) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = stringResource(Res.string.profile_avatar_frame),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+            Spacer(Modifier.height(8.dp))
+            Box(modifier = Modifier.size(176.dp), contentAlignment = Alignment.Center) {
+                ProfileAvatar(
+                    model = avatarModel,
+                    frameId = selected,
+                    size = 124.dp,
+                )
+            }
+            Text(
+                text = stringResource(avatarFrameLabelRes(selected)),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Spacer(Modifier.height(16.dp))
+            avatarFrameOptions.chunked(3).forEach { rowOptions ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    rowOptions.forEach { option ->
+                        val isSelected = option.id == selected
+                        val shape = RoundedCornerShape(18.dp)
+                        Column(
+                            modifier =
+                                Modifier
+                                    .weight(1f)
+                                    .clip(shape)
+                                    .background(
+                                        if (isSelected) {
+                                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                                        } else {
+                                            MaterialTheme.colorScheme.surfaceContainer
+                                        },
+                                    ).border(
+                                        width = if (isSelected) 2.dp else 1.dp,
+                                        color =
+                                            if (isSelected) {
+                                                MaterialTheme.colorScheme.primary
+                                            } else {
+                                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                                            },
+                                        shape = shape,
+                                    ).clickable { selected = option.id }
+                                    .padding(vertical = 8.dp, horizontal = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Box(modifier = Modifier.height(86.dp), contentAlignment = Alignment.Center) {
+                                ProfileAvatar(
+                                    model = avatarModel,
+                                    frameId = option.id,
+                                    size = 58.dp,
+                                )
+                            }
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = stringResource(option.labelRes),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color =
+                                    if (isSelected) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    repeat(3 - rowOptions.size) {
+                        Spacer(Modifier.weight(1f))
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+            }
+            Spacer(Modifier.height(4.dp))
+            Button(
+                onClick = { onApply(selected) },
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+            ) {
+                Text(
+                    text = stringResource(Res.string.profile_avatar_frame_apply),
+                    fontWeight = FontWeight.Bold,
+                )
             }
         }
     }

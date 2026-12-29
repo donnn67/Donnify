@@ -747,6 +747,7 @@ class Settings(
     var profileBannerPath by preference("")
     var profileBannerFocusY by preference(0.5f)
     var profileAvatarPath by preference("")
+    var profileAvatarFrame by preference("none")
     var profileFavoriteSongId by preference("")
     var profileFavoriteSongTitle by preference("")
     var profileFavoriteSongArtists by preference("")

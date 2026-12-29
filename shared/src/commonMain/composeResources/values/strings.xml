@@ -6113,6 +6113,26 @@
     <string name="profile_photo">Profile photo</string>
     <!-- Translators: Row label for changing the profile banner. -->
     <string name="profile_banner">Banner</string>
+    <!-- Translators: Row label and picker title for the decorative profile avatar frame. -->
+    <string name="profile_avatar_frame">Avatar frame</string>
+    <!-- Translators: Option to disable the decorative profile avatar frame. -->
+    <string name="profile_avatar_frame_none">None</string>
+    <!-- Translators: Name of the Ink Butterfly avatar frame. -->
+    <string name="profile_avatar_frame_butterfly">Ink Butterfly</string>
+    <!-- Translators: Name of the Gothic Rose avatar frame. -->
+    <string name="profile_avatar_frame_gothic">Gothic Rose</string>
+    <!-- Translators: Name of the Sky Cloud avatar frame. -->
+    <string name="profile_avatar_frame_cloud">Sky Cloud</string>
+    <!-- Translators: Name of the Frost avatar frame. -->
+    <string name="profile_avatar_frame_frost">Frost</string>
+    <!-- Translators: Name of the Sakura Wreath avatar frame. -->
+    <string name="profile_avatar_frame_sakura">Sakura Wreath</string>
+    <!-- Translators: Name of the Liquid Glass avatar frame. -->
+    <string name="profile_avatar_frame_liquid">Liquid Glass</string>
+    <!-- Translators: Name of the Eclipse avatar frame. -->
+    <string name="profile_avatar_frame_eclipse">Eclipse</string>
+    <!-- Translators: Button that applies the selected profile avatar frame. -->
+    <string name="profile_avatar_frame_apply">Apply frame</string>
     <!-- Translators: Toggle label for playing the favorite song when the profile opens. -->
     <string name="profile_play_on_open">Play on open</string>
     <!-- Translators: Title of the profile statistics screen. -->

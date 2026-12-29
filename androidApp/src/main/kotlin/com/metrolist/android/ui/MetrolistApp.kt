@@ -50,6 +50,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -218,10 +219,12 @@ import com.metrolist.android.ui.screens.HistoryScreen
 import com.metrolist.android.ui.screens.HomeScreen
 import com.metrolist.android.ui.screens.HomeSectionScreen
 import com.metrolist.android.ui.screens.IntegrationsScreen
+import com.metrolist.android.ui.screens.AVATAR_FRAME_SCALE
 import com.metrolist.android.ui.screens.LibraryScreen
 import com.metrolist.android.ui.screens.LoginScreen
 import com.metrolist.android.ui.screens.PlaylistScreen
 import com.metrolist.android.ui.screens.PodcastScreen
+import com.metrolist.android.ui.screens.ProfileAvatarFrame
 import com.metrolist.android.ui.screens.ProfileScreen
 import com.metrolist.android.ui.screens.ProfileStatsScreen
 import com.metrolist.android.ui.screens.RecognitionHistoryScreen
@@ -2223,8 +2226,9 @@ private fun TopBarProfileAvatar(
     val dark = colors.surface.luminance() < 0.5f
     val hasAvatar = accountName.isNotEmpty() && accountThumbnail.isNotEmpty()
     val sakura = Settings.shared.sakuraThemeEnabled
+    val frameId = Settings.shared.profileAvatarFrame
     val ringColor = if (dark) colors.primary.copy(alpha = 0.62f) else colors.primary.copy(alpha = 0.42f)
-    Box(modifier = Modifier.size(38.dp)) {
+    Box(modifier = Modifier.size(42.dp)) {
         Box(
             modifier =
                 Modifier
@@ -2284,6 +2288,10 @@ private fun TopBarProfileAvatar(
                 )
             }
         }
+        ProfileAvatarFrame(
+            frameId = frameId,
+            modifier = Modifier.align(Alignment.Center).requiredSize(30.dp * AVATAR_FRAME_SCALE),
+        )
         if (sakura) {
             SakuraAvatarDecoration(Modifier.matchParentSize())
         }
