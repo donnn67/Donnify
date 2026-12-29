@@ -739,6 +739,7 @@ class Settings(
     var showBottomNavSearch by preference(ShowBottomNavSearchKey, true)
     var showBottomNavLibrary by preference(ShowBottomNavLibraryKey, true)
     var donnifyDefaultsApplied by preference(false)
+    var profileSyncYouTube by preference(true)
     var profileName by preference("")
     var profileMood by preference("")
     var profilePlayFavoriteOnOpen by preference(false)

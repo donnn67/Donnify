@@ -4,9 +4,11 @@ import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -37,7 +39,6 @@ import com.metrolist.shared.generated.resources.profile_period_month
 import com.metrolist.shared.generated.resources.profile_period_week
 import com.metrolist.shared.generated.resources.profile_top_songs
 import com.metrolist.shared.generated.resources.profile_top_artists
-import com.metrolist.shared.generated.resources.profile_play_favorite_on_open
 import com.metrolist.shared.generated.resources.profile_mood_placeholder
 import com.metrolist.shared.generated.resources.profile_mood
 import com.metrolist.shared.ui.glass.iosMaterial
@@ -57,7 +58,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -76,6 +79,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
@@ -87,7 +91,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -103,14 +106,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -133,8 +141,17 @@ import com.metrolist.shared.generated.resources.profile_duration_hours_minutes
 import com.metrolist.shared.generated.resources.profile_edit
 import com.metrolist.shared.generated.resources.profile_favorite_song
 import com.metrolist.shared.generated.resources.profile_favorite_song_empty
+import com.metrolist.shared.generated.resources.profile_banner
+import com.metrolist.shared.generated.resources.profile_custom_mode
 import com.metrolist.shared.generated.resources.profile_name_placeholder
+import com.metrolist.shared.generated.resources.profile_photo
 import com.metrolist.shared.generated.resources.profile_pick_favorite
+import com.metrolist.shared.generated.resources.profile_play_on_open
+import com.metrolist.shared.generated.resources.profile_section_appearance
+import com.metrolist.shared.generated.resources.profile_section_info
+import com.metrolist.shared.generated.resources.profile_section_music
+import com.metrolist.shared.generated.resources.profile_sync_mode
+import com.metrolist.shared.generated.resources.profile_synced_youtube_hint
 import com.metrolist.shared.generated.resources.profile_recently_played
 import com.metrolist.shared.generated.resources.profile_recently_played_empty
 import com.metrolist.shared.generated.resources.profile_stat_listening_time
@@ -239,7 +256,19 @@ fun ProfileScreen(
 
     val bannerPath = Settings.shared.profileBannerPath
     val avatarPath = Settings.shared.profileAvatarPath
-    val name = Settings.shared.profileName.ifBlank { stringResource(Res.string.profile_name_placeholder) }
+    val syncYouTube = Settings.shared.profileSyncYouTube
+    val accountName = Settings.shared.accountName
+    val accountThumbnail = Settings.shared.accountThumbnail
+    val useYouTubeProfile = syncYouTube && (accountName.isNotBlank() || accountThumbnail.isNotBlank())
+    val avatarModel: Any? =
+        if (useYouTubeProfile) {
+            accountThumbnail.takeIf { it.isNotBlank() }
+        } else {
+            avatarPath.takeIf { it.isNotBlank() && File(it).exists() }?.let(::File)
+        }
+    val name =
+        (if (useYouTubeProfile) accountName else Settings.shared.profileName)
+            .ifBlank { stringResource(Res.string.profile_name_placeholder) }
     val bio = Settings.shared.profileBio.ifBlank { stringResource(Res.string.profile_bio_placeholder) }
     val favoriteId = Settings.shared.profileFavoriteSongId
 
@@ -268,7 +297,7 @@ fun ProfileScreen(
         item {
             ProfileHeader(
                 bannerPath = bannerPath,
-                avatarPath = avatarPath,
+                avatarModel = avatarModel,
                 bannerFocusY = Settings.shared.profileBannerFocusY,
                 onBannerFocusChange = { Settings.shared.profileBannerFocusY = it },
                 mood = Settings.shared.profileMood,
@@ -442,7 +471,7 @@ fun ProfileScreen(
 @Composable
 private fun ProfileHeader(
     bannerPath: String,
-    avatarPath: String,
+    avatarModel: Any?,
     bannerFocusY: Float,
     onBannerFocusChange: (Float) -> Unit,
     mood: String,
@@ -536,9 +565,9 @@ private fun ProfileHeader(
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center,
         ) {
-            if (avatarPath.isNotBlank() && File(avatarPath).exists()) {
+            if (avatarModel != null) {
                 AsyncImage(
-                    model = File(avatarPath),
+                    model = avatarModel,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
@@ -1317,105 +1346,497 @@ private fun EditProfileDialog(
     onPickAvatar: () -> Unit,
     onPickFavorite: () -> Unit,
 ) {
+    var syncMode by remember { mutableStateOf(Settings.shared.profileSyncYouTube) }
+    val accountName = Settings.shared.accountName
+    val accountThumbnail = Settings.shared.accountThumbnail
+    val hasYouTubeAccount = accountName.isNotBlank() || accountThumbnail.isNotBlank()
+    val customAvatarPath = Settings.shared.profileAvatarPath
+    val bannerPath = Settings.shared.profileBannerPath
     var name by remember { mutableStateOf(Settings.shared.profileName) }
     var bio by remember { mutableStateOf(Settings.shared.profileBio) }
     var mood by remember { mutableStateOf(Settings.shared.profileMood) }
     var playOnOpen by remember { mutableStateOf(Settings.shared.profilePlayFavoriteOnOpen) }
+    val previewAvatar: Any? =
+        if (syncMode && hasYouTubeAccount) {
+            accountThumbnail.takeIf { it.isNotBlank() }
+        } else {
+            customAvatarPath.takeIf { it.isNotBlank() && File(it).exists() }?.let(::File)
+        }
+    val hasCustomMedia = customAvatarPath.isNotBlank() || bannerPath.isNotBlank()
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = Color(0xFF1C1C1E),
+        containerColor = MaterialTheme.colorScheme.surface,
     ) {
         Column(
             modifier =
                 Modifier
+                    .fillMaxWidth()
                     .imePadding()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
-                    .padding(bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            Text(
-                text = stringResource(Res.string.profile_edit),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-            )
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it.take(40) },
-                label = { Text(stringResource(Res.string.profile_display_name)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            OutlinedTextField(
-                value = bio,
-                onValueChange = { bio = it.take(160) },
-                label = { Text(stringResource(Res.string.profile_bio)) },
-                minLines = 2,
-                maxLines = 4,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            OutlinedTextField(
-                value = mood,
-                onValueChange = { mood = it.take(50) },
-                label = { Text(stringResource(Res.string.profile_mood)) },
-                placeholder = { Text(stringResource(Res.string.profile_mood_placeholder)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            OutlinedButton(onClick = onPickAvatar, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(Res.string.profile_change_photo))
-            }
-            OutlinedButton(onClick = onPickBanner, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(Res.string.profile_change_banner))
-            }
-            Text(
-                text = stringResource(Res.string.profile_banner_drag_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            OutlinedButton(onClick = onPickFavorite, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(Res.string.profile_pick_favorite))
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.align(Alignment.CenterStart),
+                ) {
+                    Text(
+                        text = stringResource(Res.string.cancel),
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
                 Text(
-                    text = stringResource(Res.string.profile_play_favorite_on_open),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f),
+                    text = stringResource(Res.string.profile_edit),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.align(Alignment.Center),
                 )
-                Switch(checked = playOnOpen, onCheckedChange = { playOnOpen = it })
-            }
-            if (Settings.shared.profileBannerPath.isNotBlank() || Settings.shared.profileAvatarPath.isNotBlank()) {
                 TextButton(
                     onClick = {
-                        deleteProfileFile(Settings.shared.profileBannerPath)
-                        deleteProfileFile(Settings.shared.profileAvatarPath)
-                        Settings.shared.profileBannerPath = ""
-                        Settings.shared.profileAvatarPath = ""
-                    },
-                ) {
-                    Text(stringResource(Res.string.remove))
-                }
-            }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(Res.string.cancel))
-                }
-                Button(
-                    onClick = {
-                        Settings.shared.profileName = name.trim()
+                        if (!syncMode) Settings.shared.profileName = name.trim()
+                        Settings.shared.profileSyncYouTube = syncMode
                         Settings.shared.profileBio = bio.trim()
                         Settings.shared.profileMood = mood.trim()
                         Settings.shared.profilePlayFavoriteOnOpen = playOnOpen
                         onDismiss()
                     },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.align(Alignment.CenterEnd),
                 ) {
-                    Text(stringResource(Res.string.save))
+                    Text(
+                        text = stringResource(Res.string.save),
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Box(
+                    modifier = Modifier.size(108.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(96.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                .border(
+                                    1.dp,
+                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                                    CircleShape,
+                                ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (previewAvatar != null) {
+                            AsyncImage(
+                                model = previewAvatar,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        } else {
+                            Icon(
+                                MetrolistIcons.Filled.Person,
+                                contentDescription = null,
+                                modifier = Modifier.size(48.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    if (!syncMode) {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .size(30.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primary)
+                                    .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape)
+                                    .clickable(onClick = onPickAvatar),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            CameraBadgeGlyph(
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                lensColor = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                }
+                SegmentedModeToggle(
+                    syncMode = syncMode,
+                    onModeChange = { syncMode = it },
+                )
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                SectionLabel(stringResource(Res.string.profile_section_info))
+                SettingsGroup {
+                    GroupedTextFieldRow(
+                        label = stringResource(Res.string.profile_display_name),
+                        value = if (syncMode) accountName else name,
+                        onValueChange = { if (!syncMode) name = it.take(40) },
+                        enabled = !syncMode,
+                        placeholder = stringResource(Res.string.profile_name_placeholder),
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                        supportingText =
+                            if (syncMode) {
+                                stringResource(Res.string.profile_synced_youtube_hint)
+                            } else {
+                                null
+                            },
+                    )
+                    SettingsRowDivider()
+                    GroupedTextFieldRow(
+                        label = stringResource(Res.string.profile_bio),
+                        value = bio,
+                        onValueChange = { bio = it.take(160) },
+                        placeholder = stringResource(Res.string.profile_bio_placeholder),
+                        singleLine = false,
+                        minLines = 2,
+                        maxLines = 4,
+                    )
+                    SettingsRowDivider()
+                    GroupedTextFieldRow(
+                        label = stringResource(Res.string.profile_mood),
+                        value = mood,
+                        onValueChange = { mood = it.take(50) },
+                        placeholder = stringResource(Res.string.profile_mood_placeholder),
+                    )
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                SectionLabel(stringResource(Res.string.profile_section_appearance))
+                SettingsGroup {
+                    SettingsActionRow(
+                        title = stringResource(Res.string.profile_photo),
+                        value = if (syncMode) null else stringResource(Res.string.profile_change_photo),
+                        enabled = !syncMode,
+                        showChevron = !syncMode,
+                        onClick = onPickAvatar,
+                    )
+                    SettingsRowDivider()
+                    Column {
+                        SettingsActionRow(
+                            title = stringResource(Res.string.profile_banner),
+                            value = stringResource(Res.string.profile_change_banner),
+                            onClick = onPickBanner,
+                        )
+                        Text(
+                            text = stringResource(Res.string.profile_banner_drag_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                        )
+                    }
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                SectionLabel(stringResource(Res.string.profile_section_music))
+                SettingsGroup {
+                    SettingsActionRow(
+                        title = stringResource(Res.string.profile_favorite_song),
+                        value =
+                            Settings.shared.profileFavoriteSongTitle.ifBlank {
+                                stringResource(Res.string.profile_favorite_song_empty)
+                            },
+                        onClick = onPickFavorite,
+                    )
+                    SettingsRowDivider()
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.profile_play_on_open),
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Switch(checked = playOnOpen, onCheckedChange = { playOnOpen = it })
+                    }
+                }
+            }
+
+            if (!syncMode && hasCustomMedia) {
+                TextButton(
+                    onClick = {
+                        deleteProfileFile(bannerPath)
+                        deleteProfileFile(customAvatarPath)
+                        Settings.shared.profileBannerPath = ""
+                        Settings.shared.profileAvatarPath = ""
+                    },
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                ) {
+                    Text(
+                        text = stringResource(Res.string.remove),
+                        color = MaterialTheme.colorScheme.error,
+                    )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SegmentedModeToggle(
+    syncMode: Boolean,
+    onModeChange: (Boolean) -> Unit,
+) {
+    BoxWithConstraints(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .padding(4.dp),
+    ) {
+        val halfWidth = maxWidth / 2
+        val indicatorOffset by animateDpAsState(
+            targetValue = if (syncMode) 0.dp else halfWidth,
+            animationSpec = tween(durationMillis = 220),
+            label = "profileModeIndicator",
+        )
+        Box(
+            modifier =
+                Modifier
+                    .offset(x = indicatorOffset)
+                    .width(halfWidth)
+                    .height(34.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surface)
+                    .border(
+                        0.5.dp,
+                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                        CircleShape,
+                    ),
+        )
+        Row(modifier = Modifier.fillMaxWidth()) {
+            SegmentedOption(
+                label = stringResource(Res.string.profile_sync_mode),
+                selected = syncMode,
+                onClick = { onModeChange(true) },
+                modifier = Modifier.weight(1f),
+            )
+            SegmentedOption(
+                label = stringResource(Res.string.profile_custom_mode),
+                selected = !syncMode,
+                onClick = { onModeChange(false) },
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SegmentedOption(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier =
+            modifier
+                .height(34.dp)
+                .clip(CircleShape)
+                .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color =
+                if (selected) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun SectionLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 4.dp),
+    )
+}
+
+@Composable
+private fun SettingsGroup(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainer),
+        content = content,
+    )
+}
+
+@Composable
+private fun SettingsRowDivider() {
+    Box(
+        modifier =
+            Modifier
+                .padding(start = 16.dp)
+                .fillMaxWidth()
+                .height(0.5.dp)
+                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+    )
+}
+
+@Composable
+private fun GroupedTextFieldRow(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    enabled: Boolean = true,
+    placeholder: String = "",
+    singleLine: Boolean = true,
+    minLines: Int = 1,
+    maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    supportingText: String? = null,
+) {
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(4.dp))
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            enabled = enabled,
+            singleLine = singleLine,
+            minLines = minLines,
+            maxLines = maxLines,
+            textStyle =
+                MaterialTheme.typography.bodyLarge.copy(
+                    color =
+                        if (enabled) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
+                        },
+                ),
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+            keyboardOptions = keyboardOptions,
+            modifier = Modifier.fillMaxWidth(),
+            decorationBox = { innerTextField ->
+                Box {
+                    if (value.isEmpty() && placeholder.isNotEmpty()) {
+                        Text(
+                            text = placeholder,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                        )
+                    }
+                    innerTextField()
+                }
+            },
+        )
+        if (supportingText != null) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = supportingText,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsActionRow(
+    title: String,
+    value: String? = null,
+    enabled: Boolean = true,
+    showChevron: Boolean = true,
+    onClick: () -> Unit,
+) {
+    val contentAlpha = if (enabled) 1f else 0.45f
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(enabled = enabled, onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = contentAlpha),
+        )
+        if (!value.isNullOrBlank()) {
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = contentAlpha),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.End,
+                modifier = Modifier.weight(1f),
+            )
+        } else {
+            Spacer(Modifier.weight(1f))
+        }
+        if (showChevron) {
+            Icon(
+                MetrolistIcons.Outlined.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = contentAlpha),
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun CameraBadgeGlyph(
+    color: Color,
+    lensColor: Color,
+) {
+    Canvas(modifier = Modifier.size(15.dp)) {
+        val w = size.width
+        val h = size.height
+        drawRoundRect(
+            color = color,
+            topLeft = Offset(w * 0.08f, h * 0.30f),
+            size = Size(w * 0.84f, h * 0.54f),
+            cornerRadius = CornerRadius(w * 0.12f, w * 0.12f),
+        )
+        drawRoundRect(
+            color = color,
+            topLeft = Offset(w * 0.32f, h * 0.16f),
+            size = Size(w * 0.36f, h * 0.20f),
+            cornerRadius = CornerRadius(w * 0.05f, w * 0.05f),
+        )
+        drawCircle(
+            color = lensColor,
+            radius = w * 0.14f,
+            center = Offset(w * 0.5f, h * 0.57f),
+        )
     }
 }
 

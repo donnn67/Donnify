@@ -6097,6 +6097,24 @@
     <string name="profile_plays_count">%1$d plays</string>
     <!-- Translators: Empty state for the top lists. -->
     <string name="profile_top_empty">Not enough listening yet</string>
+    <!-- Translators: Profile mode that uses the signed-in YouTube account name and photo. -->
+    <string name="profile_sync_mode">Sync YouTube</string>
+    <!-- Translators: Profile mode that lets the user edit name and photo manually. -->
+    <string name="profile_custom_mode">Custom</string>
+    <!-- Translators: Hint shown when the profile name and photo are taken from the YouTube account. -->
+    <string name="profile_synced_youtube_hint">Synced from your YouTube account</string>
+    <!-- Translators: Section header for basic profile information fields. -->
+    <string name="profile_section_info">Info</string>
+    <!-- Translators: Section header for profile appearance settings. -->
+    <string name="profile_section_appearance">Appearance</string>
+    <!-- Translators: Section header for profile music settings. -->
+    <string name="profile_section_music">Music</string>
+    <!-- Translators: Row label for changing the profile photo. -->
+    <string name="profile_photo">Profile photo</string>
+    <!-- Translators: Row label for changing the profile banner. -->
+    <string name="profile_banner">Banner</string>
+    <!-- Translators: Toggle label for playing the favorite song when the profile opens. -->
+    <string name="profile_play_on_open">Play on open</string>
     <!-- Translators: Title of the profile statistics screen. -->
     <string name="stats_title">Statistics</string>
     <!-- Translators: Statistics period tab for one day. -->
