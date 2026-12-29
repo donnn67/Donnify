@@ -312,11 +312,9 @@ fun SongListItem(
                 contentAlignment = Alignment.Center,
             ) {
                 if (isCurrent && !hasArtwork) {
-                    Icon(
-                        imageVector = if (isPlaying) MetrolistIcons.Rounded.PlayArrow else MetrolistIcons.Default.Pause,
-                        contentDescription = null,
-                        tint = contentColor,
-                        modifier = Modifier.size(20.dp),
+                    PlayingEqualizerBars(
+                        isPlaying = isPlaying,
+                        color = contentColor,
                     )
                 } else {
                     Text(
@@ -357,14 +355,33 @@ fun SongListItem(
         }
 
         Column(modifier = Modifier.weight(1f)) {
-            ListItemTitle(
-                text = effectiveSong.title,
-                isExplicit = isDesktop && effectiveSong.isExplicit,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
-                color = contentColor,
-                maxLines = if (!effectiveSong.isPodcast && Settings.shared.multilineSongTitles) 3 else 1,
-            )
+            if (isCurrent && hasArtwork) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    PlayingEqualizerBars(
+                        isPlaying = isPlaying,
+                        color = contentColor,
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    ListItemTitle(
+                        text = effectiveSong.title,
+                        isExplicit = isDesktop && effectiveSong.isExplicit,
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = contentColor,
+                        maxLines = if (!effectiveSong.isPodcast && Settings.shared.multilineSongTitles) 3 else 1,
+                    )
+                }
+            } else {
+                ListItemTitle(
+                    text = effectiveSong.title,
+                    isExplicit = isDesktop && effectiveSong.isExplicit,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
+                    color = contentColor,
+                    maxLines = if (!effectiveSong.isPodcast && Settings.shared.multilineSongTitles) 3 else 1,
+                )
+            }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ItemStatusBadges(effectiveSong, isDownloaded, showExplicit = !isDesktop)

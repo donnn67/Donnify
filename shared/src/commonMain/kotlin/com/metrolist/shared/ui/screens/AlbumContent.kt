@@ -95,6 +95,7 @@ import com.metrolist.shared.ui.navigation.widthBreakpoint
 import com.metrolist.shared.ui.utils.DragScrollableColumn
 import com.metrolist.shared.ui.utils.carouselScroll
 import com.metrolist.shared.ui.utils.forLazyRow
+import com.metrolist.shared.ui.utils.pressBounce
 import com.metrolist.shared.ui.utils.rememberGalleryFlingBehavior
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
 import com.metrolist.shared.utils.isDesktop
@@ -762,7 +763,7 @@ private fun EditorialPlayButton(
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier.height(48.dp),
+        modifier = modifier.pressBounce().height(48.dp),
         shape = RoundedCornerShape(14.dp),
         colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = content),
         contentPadding = PaddingValues(horizontal = 12.dp),
@@ -790,6 +791,7 @@ private fun EditorialCircleButton(
         onClick = onClick,
         modifier =
             Modifier
+                .pressBounce()
                 .size(44.dp)
                 .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f), CircleShape),
     ) {

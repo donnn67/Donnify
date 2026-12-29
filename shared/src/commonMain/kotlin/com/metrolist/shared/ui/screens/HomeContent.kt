@@ -136,6 +136,7 @@ import com.metrolist.shared.ui.navigation.widthBreakpoint
 import com.metrolist.shared.ui.utils.DragScrollableColumn
 import com.metrolist.shared.ui.utils.carouselScroll
 import com.metrolist.shared.ui.utils.desktopArrowScroll
+import com.metrolist.shared.ui.utils.pressBounce
 import com.metrolist.shared.ui.utils.rememberGalleryFlingBehavior
 import com.metrolist.shared.utils.formatDuration
 import com.metrolist.shared.utils.isDesktop
@@ -1295,6 +1296,7 @@ private fun QuickResumeTile(
     Row(
         modifier =
             modifier
+                .pressBounce()
                 .heightIn(min = 56.dp)
                 .clip(shape)
                 .background(MaterialTheme.colorScheme.surfaceContainerLow)
@@ -1354,7 +1356,11 @@ private fun HomeSpotlightShelf(
     val enabled = !item.isUnavailable && isItemEnabled(item)
     val shape = RoundedCornerShape(24.dp)
     Surface(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = if (isWide) 24.dp else 16.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = if (isWide) 24.dp else 16.dp)
+                .pressBounce(),
         shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
