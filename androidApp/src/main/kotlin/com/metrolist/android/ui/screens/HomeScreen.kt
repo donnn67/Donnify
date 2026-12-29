@@ -43,6 +43,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -482,10 +483,14 @@ fun HomeScreen(
                 .nestedScroll(fabNestedScrollConnection),
     ) {
         if (sakura) {
-            SakuraBanner(
-                topInset = topPadding,
-                modifier = Modifier.align(Alignment.TopCenter),
-            )
+            // Static background layer: stays fixed behind the scrolling list and fades out as it scrolls.
+            Box(Modifier.fillMaxSize()) {
+                SakuraBanner(
+                    topInset = topPadding,
+                    listState = listState,
+                    modifier = Modifier.align(Alignment.TopCenter),
+                )
+            }
         }
         if (enablePullToRefresh) {
             val pullToRefreshState = rememberPullToRefreshState()
@@ -577,7 +582,12 @@ fun HomeScreen(
 }
 
 @Composable
-private fun SakuraBanner(topInset: Dp, modifier: Modifier = Modifier) {
+private fun SakuraBanner(
+    topInset: Dp,
+    listState: LazyListState,
+    modifier: Modifier = Modifier,
+) {
+    val fadeDistancePx = with(LocalDensity.current) { 140.dp.toPx() }
     Image(
         painter = painterResource(R.drawable.sakura_banner),
         contentDescription = null,
@@ -586,8 +596,16 @@ private fun SakuraBanner(topInset: Dp, modifier: Modifier = Modifier) {
             modifier
                 .fillMaxWidth()
                 .height(topInset + 78.dp)
-                // Fade the image's own alpha, so it blends with the gradient and mood chips below.
-                .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                .graphicsLayer {
+                    val scrolledPast =
+                        if (listState.firstVisibleItemIndex > 0) {
+                            fadeDistancePx
+                        } else {
+                            listState.firstVisibleItemScrollOffset.toFloat().coerceAtLeast(0f)
+                        }
+                    alpha = (1f - scrolledPast / fadeDistancePx).coerceIn(0f, 1f)
+                    compositingStrategy = CompositingStrategy.Offscreen
+                }
                 .drawWithContent {
                     drawContent()
                     drawRect(

@@ -8,7 +8,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.metrolist.android.ui.screens.ProfileAvatar
 import com.metrolist.shared.auth.AuthManager
+import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.AccountPopupDialog
 import com.metrolist.shared.ui.tv.RequestTvFocus
 import com.metrolist.shared.ui.tv.tvFocusHighlight
@@ -29,15 +32,17 @@ fun AccountMenu(
     val initialFocusRequester = remember { FocusRequester() }
     var logoutAfterClose by remember { mutableStateOf(false) }
     RequestTvFocus(initialFocusRequester)
+    val isSignedIn = authManager.isLoggedIn
+    val accountImageUrl = authManager.accountThumbnail.takeIf { it.isNotBlank() }
 
     AccountPopupDialog(
-        isSignedIn = authManager.isLoggedIn,
+        isSignedIn = isSignedIn,
         accountName = authManager.accountName.takeIf { it.isNotBlank() },
         accountSubtitle =
             authManager.accountChannelHandle
                 .ifBlank { authManager.accountEmail }
                 .takeIf { it.isNotBlank() },
-        accountImageUrl = authManager.accountThumbnail.takeIf { it.isNotBlank() },
+        accountImageUrl = accountImageUrl,
         onDismiss = {
             onClose()
             if (logoutAfterClose) onLogout()
@@ -54,5 +59,13 @@ fun AccountMenu(
         },
         initialFocusRequester = initialFocusRequester,
         focusModifier = { shape -> Modifier.tvFocusHighlight(shape) },
+        headerAvatar = {
+            ProfileAvatar(
+                model = accountImageUrl.takeIf { isSignedIn },
+                frameId = Settings.shared.profileAvatarFrame,
+                size = 52.dp,
+                contentDescription = null,
+            )
+        },
     )
 }

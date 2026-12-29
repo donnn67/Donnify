@@ -118,6 +118,7 @@ fun AccountMenu(
     initialFocusRequester: FocusRequester? = null,
     focusModifier: @Composable (Shape) -> Modifier = { Modifier },
     afterMenuContent: (@Composable ColumnScope.((() -> Unit) -> Unit) -> Unit)? = null,
+    headerAvatar: (@Composable () -> Unit)? = null,
 ) {
     val dismissal = remember { AccountMenuDismissal() }
     val density = LocalDensity.current
@@ -195,6 +196,7 @@ fun AccountMenu(
                 initialFocusRequester = initialFocusRequester,
                 focusModifier = focusModifier,
                 afterMenuContent = afterMenuContent,
+                headerAvatar = headerAvatar,
             )
         }
     }
@@ -233,6 +235,7 @@ internal fun AccountMenuContent(
     initialFocusRequester: FocusRequester? = null,
     focusModifier: @Composable (Shape) -> Modifier = { Modifier },
     afterMenuContent: (@Composable ColumnScope.((() -> Unit) -> Unit) -> Unit)? = null,
+    headerAvatar: (@Composable () -> Unit)? = null,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     var showLogoutDialog by remember { mutableStateOf(false) }
@@ -255,6 +258,7 @@ internal fun AccountMenuContent(
             isLoggingOut = isLoggingOut,
             initialFocusRequester = initialFocusRequester,
             focusModifier = focusModifier,
+            headerAvatar = headerAvatar,
         )
 
         val items =
@@ -447,6 +451,7 @@ private fun AccountMenuHeader(
     initialFocusRequester: FocusRequester?,
     focusModifier: @Composable (Shape) -> Modifier,
     modifier: Modifier = Modifier,
+    headerAvatar: (@Composable () -> Unit)? = null,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val rowShape = RoundedCornerShape(16.dp)
@@ -472,19 +477,29 @@ private fun AccountMenuHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        val hasCustomAvatar = headerAvatar != null
         Box(
             modifier =
                 Modifier
-                    .size(52.dp)
+                    .size(if (hasCustomAvatar) 72.dp else 52.dp)
                     .then(initialFocusRequester?.let { Modifier.focusRequester(it) } ?: Modifier)
                     .then(focusModifier(CircleShape))
-                    .clip(CircleShape)
-                    .background(colorScheme.onSurface.copy(alpha = 0.08f))
+                    .then(
+                        if (hasCustomAvatar) {
+                            Modifier
+                        } else {
+                            Modifier
+                                .clip(CircleShape)
+                                .background(colorScheme.onSurface.copy(alpha = 0.08f))
+                        },
+                    )
                     .clickable(role = Role.Button, onClickLabel = avatarAction, onClick = onAvatarClick)
                     .semantics { contentDescription = avatarDescription },
             contentAlignment = Alignment.Center,
         ) {
-            if (isSignedIn && !accountImageUrl.isNullOrBlank()) {
+            if (headerAvatar != null) {
+                headerAvatar()
+            } else if (isSignedIn && !accountImageUrl.isNullOrBlank()) {
                 AsyncImage(url = accountImageUrl, modifier = Modifier.fillMaxSize(), shape = CircleShape)
             } else {
                 Icon(

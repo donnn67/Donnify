@@ -193,6 +193,8 @@ private fun DrawScope.drawPetal(
     }
 }
 
+private const val IdlePetalSpeedFactor = 0.65f
+
 /** Purely decorative: a Canvas with no pointer input, so touches pass through. */
 @Composable
 fun SakuraPetalsOverlay(isPlaying: Boolean, modifier: Modifier = Modifier) {
@@ -211,12 +213,13 @@ fun SakuraPetalsOverlay(isPlaying: Boolean, modifier: Modifier = Modifier) {
 
     LaunchedEffect(Unit) {
         var last = 0L
-        var rate = if (playing) 1f else 0.06f
+        var rate = if (playing) 1f else IdlePetalSpeedFactor
         while (true) {
             withFrameNanos { now ->
                 val delta = if (last == 0L) 0f else ((now - last) / 1_000_000_000f).coerceAtMost(0.05f)
                 last = now
-                rate += ((if (playing) 1f else 0.06f) - rate) * (delta * 2f)
+                val targetRate = if (playing) 1f else IdlePetalSpeedFactor
+                rate += (targetRate - rate) * (delta * 2f)
                 time.floatValue += delta * rate
             }
         }
