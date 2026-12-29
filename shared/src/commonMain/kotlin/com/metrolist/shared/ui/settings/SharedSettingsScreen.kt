@@ -11,6 +11,12 @@
 
 package com.metrolist.shared.ui.settings
 
+import com.metrolist.shared.settings.ThemePreset
+import com.metrolist.shared.ui.theme.SnowOverlay
+import com.metrolist.shared.ui.theme.WinterBackgroundBrush
+import com.metrolist.shared.generated.resources.snow_overlay_clean
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
 import com.metrolist.shared.ui.glass.iosStyle
 import com.metrolist.shared.ui.theme.MetrolistTypography
 import androidx.compose.ui.draw.drawBehind
@@ -174,7 +180,7 @@ fun SharedSettingsScreen(
 }
 
 /**
- * Settings keep the active app color scheme (Dark, Pure Black, Light, Sakura) and only swap
+ * Settings keep the active app color scheme (Dark, Pure Black, Light, Sakura, Snow) and only swap
  * in the grouped-inset typography and row styling.
  */
 @Composable
@@ -194,7 +200,7 @@ fun AdaptiveSettingsTheme(content: @Composable () -> Unit) {
 
 @Composable
 private fun settingsPageColor(): Color =
-    if (Settings.shared.sakuraThemeEnabled) Color.Transparent else MaterialTheme.colorScheme.surface
+    if (Settings.shared.themePreset != ThemePreset.NONE) Color.Transparent else MaterialTheme.colorScheme.surface
 
 @Composable
 private fun Modifier.settingsPageBackground(): Modifier =
@@ -205,6 +211,18 @@ private fun Modifier.settingsPageBackground(): Modifier =
             val width = minOf(size.width * 0.8f, 360.dp.toPx())
             val ratio = branch.intrinsicSize.height / branch.intrinsicSize.width
             with(branch) { draw(Size(width, width * ratio), alpha = 0.35f) }
+        }
+    } else if (Settings.shared.isSnowTheme) {
+        val crystalsImage = painterResource(Res.drawable.snow_overlay_clean)
+        background(WinterBackgroundBrush).drawBehind {
+            val source = crystalsImage.intrinsicSize
+            val scale = maxOf(size.width / source.width, size.height / source.height)
+            val scaled = Size(source.width * scale, source.height * scale)
+            clipRect {
+                translate(left = (size.width - scaled.width) / 2f) {
+                    with(crystalsImage) { draw(scaled, alpha = 0.14f) }
+                }
+            }
         }
     } else {
         background(MaterialTheme.colorScheme.surface)
@@ -445,6 +463,8 @@ internal fun SharedSettingsRegistryScreen(
             // The shared module has no player state here, so Settings petals always drift.
             SakuraPetalsOverlay(isPlaying = true, modifier = Modifier.matchParentSize())
         }
+        // Checks its own preset and toggle.
+        SnowOverlay(isPlaying = true, modifier = Modifier.matchParentSize())
     }
 }
 

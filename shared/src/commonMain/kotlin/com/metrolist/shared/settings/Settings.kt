@@ -414,6 +414,31 @@ class Settings(
     var themeNeutral by preference(false)
     var sakuraThemeEnabled by preference(false)
     var sakuraPetalsEnabled by preference(true)
+    var snowThemeEnabled by preference(false)
+    var snowEffectEnabled by preference(true)
+
+    /** Sakura wins if both flags are ever set (restored backup, old code path). */
+    val isSnowTheme: Boolean get() = snowThemeEnabled && !sakuraThemeEnabled
+
+    var themePreset: ThemePreset
+        get() =
+            when {
+                sakuraThemeEnabled -> ThemePreset.SAKURA
+                snowThemeEnabled -> ThemePreset.SNOW
+                else -> ThemePreset.NONE
+            }
+        set(value) {
+            sakuraThemeEnabled = value == ThemePreset.SAKURA
+            snowThemeEnabled = value == ThemePreset.SNOW
+        }
+
+    val seasonalEffectEnabled: Boolean
+        get() =
+            when (themePreset) {
+                ThemePreset.SAKURA -> sakuraPetalsEnabled
+                ThemePreset.SNOW -> snowEffectEnabled
+                ThemePreset.NONE -> false
+            }
     var themeGlowLevel by preference(0)
     var autoPureBlack by preference(AutoPureBlackKey, false)
     var selectedThemeColor by preference(0L)
@@ -1556,14 +1581,17 @@ class Settings(
     }
 
     fun getCurrentThemeIsDark(): Boolean =
-        when (themeMode) {
-            ThemeMode.LIGHT -> false
-            ThemeMode.DARK, ThemeMode.PURE_BLACK -> true
-            ThemeMode.AUTO -> systemInDarkTheme
-        }
+        isSnowTheme ||
+            when (themeMode) {
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK, ThemeMode.PURE_BLACK -> true
+                ThemeMode.AUTO -> systemInDarkTheme
+            }
 
     fun isPureBlackTheme(darkTheme: Boolean = getCurrentThemeIsDark()): Boolean =
-        darkTheme && (themeMode == ThemeMode.PURE_BLACK || (themeMode == ThemeMode.AUTO && autoPureBlack))
+        !isSnowTheme &&
+            darkTheme &&
+            (themeMode == ThemeMode.PURE_BLACK || (themeMode == ThemeMode.AUTO && autoPureBlack))
 
     companion object {
         private val backupCredentialKeys =
@@ -1654,6 +1682,8 @@ data class PortableSetting(
     val type: SettingType,
     val value: String,
 )
+
+enum class ThemePreset { NONE, SAKURA, SNOW }
 
 @Serializable
 enum class SettingType { STRING, BOOLEAN, INT, LONG, FLOAT }

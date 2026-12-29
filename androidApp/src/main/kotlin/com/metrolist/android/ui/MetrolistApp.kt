@@ -2,6 +2,11 @@
 
 package com.metrolist.android.ui
 
+import com.metrolist.shared.ui.theme.FrostOverlay
+import com.metrolist.shared.ui.theme.SnowPileBaseline
+import com.metrolist.shared.ui.theme.SnowPileOverlay
+import com.metrolist.shared.ui.theme.SnowPileZone
+import com.metrolist.shared.ui.theme.WinterNightTheme
 import com.metrolist.android.ui.component.DynamicHomeTopBar
 import android.app.SearchManager
 import android.content.Context
@@ -499,6 +504,7 @@ fun MetrolistApp(
         pureBlack = pureBlack,
         neutralTheme = Settings.shared.themeNeutral,
     ) {
+        WinterNightTheme {
         val appBackground = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface
         val horizontalSystemBars = WindowInsets.navigationBars.union(WindowInsets.displayCutout)
         val playerBackgroundOpaque = MaterialTheme.colorScheme.surfaceContainer.alpha == 1f
@@ -2066,6 +2072,22 @@ fun MetrolistApp(
                         }
                     }
 
+                    // Winter Night decorations: drawn above the scaffold, none of them take touches.
+                    if (shouldShowNavigationBar && hasBottomNavigation && !isPlayerExpandedOrExpanding && !immersiveContent.value) {
+                        SnowPileOverlay(
+                            isPlaying = isPlaying,
+                            modifier =
+                                Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .padding(
+                                        bottom = (navigationBottomInset - (SnowPileZone - SnowPileBaseline)).coerceAtLeast(0.dp),
+                                    ).padding(horizontal = if (useFloatingNavBar) 28.dp else 0.dp)
+                                    .fillMaxWidth()
+                                    .height(SnowPileZone),
+                        )
+                    }
+                    FrostOverlay(hasActiveMedia = hasMedia, isPlaying = isPlaying, modifier = Modifier.matchParentSize())
+
                     PlaylistSnackbarHost(
                         hostState = snackbarHostState,
                         modifier =
@@ -2139,6 +2161,7 @@ fun MetrolistApp(
                     BottomSheetMenu(state = menuState)
                 }
             }
+        }
         }
     }
 }

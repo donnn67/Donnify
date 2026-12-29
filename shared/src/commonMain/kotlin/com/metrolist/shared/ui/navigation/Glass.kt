@@ -1,5 +1,8 @@
 package com.metrolist.shared.ui.glass
 
+import com.metrolist.shared.ui.theme.WinterAccent
+import com.metrolist.shared.ui.theme.WinterHairline
+import com.metrolist.shared.ui.theme.WinterSurface
 import com.metrolist.shared.ui.components.LocalPlayerAppColorScheme
 import com.metrolist.shared.ui.theme.SakuraBlushMilk
 import com.metrolist.shared.ui.theme.SakuraRoseFrost
@@ -142,10 +145,16 @@ fun Modifier.glass(
     tint: Color = Color.White.copy(alpha = Settings.shared.glassTintStrength),
 ): Modifier {
     val sakura = Settings.shared.sakuraThemeEnabled
+    val snow = Settings.shared.isSnowTheme
     val light = MaterialTheme.colorScheme.surface.luminance() > 0.5f
     val underlay = MaterialTheme.colorScheme.surface
     val lightFill = if (sakura) SakuraBlushMilk else Color.White
-    val glassTint = if (sakura) SakuraBlushMilk.copy(alpha = tint.alpha) else tint
+    val glassTint =
+        when {
+            sakura -> SakuraBlushMilk.copy(alpha = tint.alpha)
+            snow -> WinterAccent.copy(alpha = tint.alpha * 0.4f)
+            else -> tint
+        }
     val backdrop = LocalGlassBackdrop.current
     val blurLayer = rememberGraphicsLayer()
     var position by remember { mutableStateOf(Offset.Zero) }
@@ -153,7 +162,10 @@ fun Modifier.glass(
     val blurEffect = remember(radiusPx) { if (radiusPx > 0f) BlurEffect(radiusPx, radiusPx, TileMode.Clamp) else null }
     val canBlur = backdrop != null && renderEffectBlurSupported && Settings.shared.perfGlassBlur && !PowerSaver.reduceEffects && blurEffect != null
     if (!Settings.shared.liquidGlass) {
-        return this.clip(shape).background(if (sakura) SakuraBlushMilk else MaterialTheme.colorScheme.surfaceContainer)
+        return this
+            .clip(shape)
+            .background(if (sakura) SakuraBlushMilk else MaterialTheme.colorScheme.surfaceContainer)
+            .then(if (snow) Modifier.border(0.75.dp, WinterHairline, shape) else Modifier)
     }
     return this
         .onGloballyPositioned { position = it.positionInRoot() }
@@ -172,11 +184,19 @@ fun Modifier.glass(
                 }
                 drawRect(underlay)
                 drawLayer(blurLayer)
-                drawRect(if (light) lightFill.copy(alpha = 0.68f) else Color.Black.copy(alpha = 0.22f))
+                drawRect(
+                    when {
+                        snow -> WinterSurface.copy(alpha = 0.72f)
+                        light -> lightFill.copy(alpha = 0.68f)
+                        else -> Color.Black.copy(alpha = 0.22f)
+                    },
+                )
             } else {
                 drawRect(
                     if (light) {
                         if (sakura) Color(0xE6FFF9FB) else Color(0xE6F2F2F7)
+                    } else if (snow) {
+                        WinterSurface.copy(alpha = 0.92f)
                     } else {
                         Color(0xE61C1C1E)
                     },
@@ -195,11 +215,15 @@ fun Modifier.glass(
             if (light) drawRect(Brush.verticalGradient(0.6f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.04f)))
             drawContent()
             // Rim scaled by the user's rim strength setting.
-            drawOutline(
-                outline = shape.createOutline(size, layoutDirection, this),
-                brush = rimBrush(light, Settings.shared.glassRimStrength.coerceIn(0f, 2f)),
-                style = Stroke(width = 1.5.dp.toPx()),
-            )
+            if (snow) {
+                drawOutline(shape.createOutline(size, layoutDirection, this), WinterHairline, style = Stroke(width = 1.5.dp.toPx()))
+            } else {
+                drawOutline(
+                    outline = shape.createOutline(size, layoutDirection, this),
+                    brush = rimBrush(light, Settings.shared.glassRimStrength.coerceIn(0f, 2f)),
+                    style = Stroke(width = 1.5.dp.toPx()),
+                )
+            }
         }
 }
 

@@ -2,6 +2,8 @@
 
 package com.metrolist.shared.ui.screens
 
+import com.metrolist.shared.ui.theme.WinterHairline
+import com.metrolist.shared.ui.theme.snowCap
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.expandVertically
@@ -1308,6 +1310,7 @@ private fun QuickResumeTile(
                 .clip(shape)
                 .background(MaterialTheme.colorScheme.surfaceContainerLow)
                 .then(if (sakura) Modifier.border(0.75.dp, SakuraStrawberryMilk, shape) else Modifier)
+                .then(if (Settings.shared.isSnowTheme) Modifier.border(0.75.dp, WinterHairline, shape) else Modifier)
                 .combinedClickable(
                     enabled = enabled || onLongClick != null,
                     onClick = { if (enabled) onClick() },
@@ -1368,7 +1371,9 @@ private fun HomeSpotlightShelf(
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = if (isWide) 24.dp else 16.dp)
-                .pressBounce(),
+                .pressBounce()
+                .then(if (Settings.shared.isSnowTheme) Modifier.border(0.75.dp, WinterHairline, shape) else Modifier)
+                .snowCap(Settings.shared.isSnowTheme, 24.dp),
         shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {

@@ -263,15 +263,34 @@ class SakuraBurstState {
 
 @Composable
 fun SakuraBurstOverlay(state: SakuraBurstState, modifier: Modifier = Modifier) {
+    val snow = Settings.shared.isSnowTheme
+    val crystals = remember { crystalPaths() }
     state.bursts.forEach { burst ->
         key(burst.id) {
             val progress = remember { Animatable(0f) }
             LaunchedEffect(Unit) {
-                progress.animateTo(1f, tween(650, easing = LinearEasing))
+                progress.animateTo(1f, tween(if (snow) 480 else 650, easing = LinearEasing))
                 state.bursts.remove(burst)
             }
             Canvas(modifier) {
                 val p = progress.value
+                if (snow) {
+                    // Ice shimmer: two quick rings of glints, no gravity.
+                    repeat(burst.count) { i ->
+                        val angle = 2f * PI.toFloat() * i / burst.count + if (i % 2 == 0) 0f else 0.3f
+                        val distance = (if (i % 2 == 0) 34 else 22).dp.toPx() * p * (2f - p)
+                        crystal(
+                            paths = crystals,
+                            variant = if (i % 3 == 0) 0 else 2,
+                            center = burst.origin + Offset(cos(angle) * distance, sin(angle) * distance),
+                            radius = (if (i % 2 == 0) 5 else 3).dp.toPx() * (1f - p * 0.5f),
+                            rotation = p * 90f,
+                            color = if (i % 2 == 0) SnowWhite else WinterAccent,
+                            alpha = 0.95f * (1f - p),
+                        )
+                    }
+                    return@Canvas
+                }
                 repeat(burst.count) { i ->
                     val angle = 2f * PI.toFloat() * i / burst.count
                     val distance = 42.dp.toPx() * p * (2f - p)
@@ -310,7 +329,7 @@ class SakuraTextBurstState {
 
     /** [index] is the cursor position where the removed character started. */
     fun burstAt(index: Int) {
-        if (!Settings.shared.sakuraThemeEnabled || !Settings.shared.sakuraPetalsEnabled) return
+        if (!Settings.shared.seasonalEffectEnabled) return
         val layout = textLayout?.invoke() ?: return
         val from = text?.takeIf { it.isAttached } ?: return
         val to = host?.takeIf { it.isAttached } ?: return

@@ -887,7 +887,7 @@ fun PlayerScreen(
         // Burst only when the same song goes from not liked to liked.
         val justLiked = isLiked && lastLike == (currentSong?.id to false)
         lastLike = currentSong?.id to isLiked
-        if (justLiked && Settings.shared.sakuraThemeEnabled && Settings.shared.sakuraPetalsEnabled) {
+        if (justLiked && Settings.shared.seasonalEffectEnabled) {
             val root = sakuraRoot?.takeIf { it.isAttached }
             val button = sakuraLikeAnchor.coordinates?.takeIf { it.isAttached }
             if (root != null && button != null) {

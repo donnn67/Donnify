@@ -7,6 +7,11 @@
 
 package com.metrolist.android.ui.screens
 
+import com.metrolist.shared.ui.theme.SnowOverlay
+import com.metrolist.shared.ui.theme.WinterBackgroundBrush
+import com.metrolist.shared.ui.theme.WinterTop
+import com.metrolist.shared.generated.resources.snow_banner
+import org.jetbrains.compose.resources.painterResource as sharedPainterResource
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.foundation.Image
@@ -177,6 +182,7 @@ fun HomeScreen(
     SideEffect { startupPresentation?.homeCacheReady = !uiState.isRestoringCache }
     val playerConnection = LocalPlayerConnection.current
     val sakura = Settings.shared.sakuraThemeEnabled
+    val snow = Settings.shared.isSnowTheme
     val currentSong = playerConnection?.currentSong?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(null) }
     val isPlaying = playerConnection?.isPlaying?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(false) }
     val database: MusicDatabase = koinInject()
@@ -480,6 +486,7 @@ fun HomeScreen(
             Modifier
                 .fillMaxSize()
                 .then(if (sakura) Modifier.background(SakuraBackgroundBrush) else Modifier)
+                .then(if (snow) Modifier.background(WinterBackgroundBrush) else Modifier)
                 .nestedScroll(fabNestedScrollConnection),
     ) {
         if (sakura) {
@@ -491,6 +498,10 @@ fun HomeScreen(
                     modifier = Modifier.align(Alignment.TopCenter),
                 )
             }
+        }
+        if (snow) {
+            // Fixed behind the list; it never reads the scroll state.
+            SnowBanner(topInset = topPadding, modifier = Modifier.align(Alignment.TopCenter))
         }
         if (enablePullToRefresh) {
             val pullToRefreshState = rememberPullToRefreshState()
@@ -549,6 +560,10 @@ fun HomeScreen(
 
         if (sakura && Settings.shared.sakuraPetalsEnabled && rootActive) {
             SakuraPetalsOverlay(isPlaying = isPlaying.value, modifier = Modifier.matchParentSize())
+        }
+
+        if (snow && rootActive) {
+            SnowOverlay(isPlaying = isPlaying.value, modifier = Modifier.matchParentSize())
         }
 
         if (!isTv) {
@@ -615,6 +630,40 @@ private fun SakuraBanner(
                                 0.38f to Color.Black,
                                 0.68f to Color.Black.copy(alpha = 0.72f),
                                 0.88f to Color.Black.copy(alpha = 0.22f),
+                                1f to Color.Transparent,
+                            ),
+                        blendMode = BlendMode.DstIn,
+                    )
+                },
+    )
+}
+
+@Composable
+private fun SnowBanner(
+    topInset: Dp,
+    modifier: Modifier = Modifier,
+) {
+    Image(
+        painter = sharedPainterResource(Res.drawable.snow_banner),
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        alignment = Alignment.TopCenter,
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .height(topInset + 200.dp)
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    // Darken the bright snow at the bottom, then fade into the navy background.
+                    drawRect(Brush.verticalGradient(0f to WinterTop.copy(alpha = 0.25f), 1f to WinterTop.copy(alpha = 0.7f)))
+                    drawRect(
+                        brush =
+                            Brush.verticalGradient(
+                                0f to Color.Black,
+                                0.35f to Color.Black,
+                                0.65f to Color.Black.copy(alpha = 0.6f),
+                                0.85f to Color.Black.copy(alpha = 0.18f),
                                 1f to Color.Transparent,
                             ),
                         blendMode = BlendMode.DstIn,

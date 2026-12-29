@@ -7,6 +7,8 @@
 
 package com.metrolist.android.ui.components
 
+import com.metrolist.shared.ui.theme.WinterAccent
+import com.metrolist.shared.ui.theme.snowCap
 import com.metrolist.shared.ui.glass.glass
 import android.os.SystemClock
 import android.widget.Toast
@@ -718,6 +720,7 @@ internal fun MiniPlayerCard(
                     scaleY = animatedScale.value
                 }.clip(RoundedCornerShape(cornerRadius))
                 .glass(RoundedCornerShape(cornerRadius))
+                .snowCap(Settings.shared.isSnowTheme && !useDesktopLayout, cornerRadius)
                 .then(if (!isTv && focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
                 .focusProperties { canFocus = !isTv }
                 .testTag("mini_player_card")
@@ -763,7 +766,9 @@ internal fun MiniPlayerCard(
                 BorderStroke(
                     1.dp,
                     Brush.verticalGradient(
-                        if (sakura) {
+                        if (Settings.shared.isSnowTheme) {
+                            listOf(WinterAccent.copy(alpha = 0.22f), WinterAccent.copy(alpha = 0.10f))
+                        } else if (sakura) {
                             listOf(SakuraRoseFrost.copy(alpha = 0.65f), SakuraBlushMilk.copy(alpha = 0.22f))
                         } else {
                             listOf(Color.White.copy(alpha = 0.35f), Color.White.copy(alpha = 0.06f))

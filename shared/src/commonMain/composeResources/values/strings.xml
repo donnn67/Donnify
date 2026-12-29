@@ -6486,6 +6486,11 @@
     <string name="sakura_theme_description">Soft blush pink light theme. Overrides dark mode and artwork colors.</string>
     <string name="sakura_petals">Sakura petals</string>
     <string name="sakura_petals_description">Falling pixel sakura petals</string>
+    <string name="theme_preset">Theme preset</string>
+    <string name="theme_preset_none">None</string>
+    <string name="theme_preset_sakura">Sakura</string>
+    <string name="theme_preset_snow">Snow</string>
+    <string name="theme_preset_falling_snow">Falling snow</string>
     <string name="ambient_close">Close</string>
     <string name="ambient_mode_settings">Ambient mode settings</string>
     <string name="ambient_settings">Ambient settings</string>

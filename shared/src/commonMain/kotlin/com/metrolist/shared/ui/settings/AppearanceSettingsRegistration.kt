@@ -32,6 +32,7 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.SliderStyle
 import com.metrolist.shared.settings.ThemeMode
 import com.metrolist.shared.settings.ThemePaletteStyle
+import com.metrolist.shared.settings.ThemePreset
 import com.metrolist.shared.settings.YouTubeCanvasMode
 import com.metrolist.shared.settings.desktopDefaultOpenTab
 import com.metrolist.shared.settings.desktopDefaultOpenTabs
@@ -98,7 +99,7 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
             ) {
                 ThemePreviewCard()
             }
-            if (!settings.sakuraThemeEnabled) {
+            if (settings.themePreset == ThemePreset.NONE) {
                 choice(
                     id = "themeMode",
                     title = stringResource(Res.string.theme_mode),
@@ -117,76 +118,68 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
             }
         }
         group("themeColors", stringResource(Res.string.theme_group_colors)) {
-            if (host.platform == SettingsPlatform.DESKTOP) {
-                switch(
-                    id = "matugen",
-                    title = stringResource(Res.string.matugen_colors),
-                    description = stringResource(Res.string.matugen_colors_description),
-                    checked = settings.matugenTheme,
-                ) { settings.matugenTheme = it }
+            custom(
+                id = "themePreset",
+                title = stringResource(Res.string.theme_preset),
+            ) { onSettingValueChanged ->
+                ThemePresetSetting(onChanged = onSettingValueChanged)
             }
-            if (!settings.themeNeutral) {
-                switch(
-                    id = "materialYou",
-                    title = stringResource(Res.string.material_you),
-                    description = stringResource(Res.string.material_you_description),
-                    checked = settings.materialYouEnabled,
-                    enabled = !matugenActive,
-                ) { settings.materialYouEnabled = it }
-                if (!settings.materialYouEnabled && !matugenActive) {
-                    custom(
-                        id = "themeColor",
-                        title = stringResource(Res.string.settings_theme_color),
-                        description = stringResource(Res.string.settings_theme_color_description),
-                    ) {
-                        ThemeSeedColorSetting(
+            if (settings.themePreset == ThemePreset.NONE) {
+                if (host.platform == SettingsPlatform.DESKTOP) {
+                    switch(
+                        id = "matugen",
+                        title = stringResource(Res.string.matugen_colors),
+                        description = stringResource(Res.string.matugen_colors_description),
+                        checked = settings.matugenTheme,
+                    ) { settings.matugenTheme = it }
+                }
+                if (!settings.themeNeutral) {
+                    switch(
+                        id = "materialYou",
+                        title = stringResource(Res.string.material_you),
+                        description = stringResource(Res.string.material_you_description),
+                        checked = settings.materialYouEnabled,
+                        enabled = !matugenActive,
+                    ) { settings.materialYouEnabled = it }
+                    if (!settings.materialYouEnabled && !matugenActive) {
+                        custom(
+                            id = "themeColor",
                             title = stringResource(Res.string.settings_theme_color),
                             description = stringResource(Res.string.settings_theme_color_description),
-                            selectedValue = settings.selectedThemeColor,
-                            onColorSelected = { color ->
-                                settings.themeNeutral = false
-                                settings.selectedThemeColor = color
-                                host.onSeedColorSelected(color)
-                            },
-                            neutralSelected = settings.themeNeutral,
-                            onNeutralSelected = { settings.themeNeutral = true },
-                        )
+                        ) {
+                            ThemeSeedColorSetting(
+                                title = stringResource(Res.string.settings_theme_color),
+                                description = stringResource(Res.string.settings_theme_color_description),
+                                selectedValue = settings.selectedThemeColor,
+                                onColorSelected = { color ->
+                                    settings.themeNeutral = false
+                                    settings.selectedThemeColor = color
+                                    host.onSeedColorSelected(color)
+                                },
+                                neutralSelected = settings.themeNeutral,
+                                onNeutralSelected = { settings.themeNeutral = true },
+                            )
+                        }
                     }
-                }
-                if (settings.materialYouEnabled) {
-                    switch(
-                        id = "dynamicTheme",
-                        title = stringResource(Res.string.song_artwork_colors),
-                        description = stringResource(Res.string.song_artwork_colors_description),
-                        checked = settings.dynamicTheme,
+                    if (settings.materialYouEnabled) {
+                        switch(
+                            id = "dynamicTheme",
+                            title = stringResource(Res.string.song_artwork_colors),
+                            description = stringResource(Res.string.song_artwork_colors_description),
+                            checked = settings.dynamicTheme,
+                            enabled = !matugenActive,
+                        ) { settings.dynamicTheme = it }
+                    }
+                    choice(
+                        id = "paletteStyle",
+                        title = stringResource(Res.string.theme_palette_style),
+                        valueLabel = selectedPalette,
+                        choices = paletteChoices,
+                        selectedChoiceId = settings.themePaletteStyle.name,
+                        description = stringResource(Res.string.settings_palette_style_summary),
                         enabled = !matugenActive,
-                    ) { settings.dynamicTheme = it }
+                    ) { settings.themePaletteStyle = ThemePaletteStyle.valueOf(it) }
                 }
-                choice(
-                    id = "paletteStyle",
-                    title = stringResource(Res.string.theme_palette_style),
-                    valueLabel = selectedPalette,
-                    choices = paletteChoices,
-                    selectedChoiceId = settings.themePaletteStyle.name,
-                    description = stringResource(Res.string.settings_palette_style_summary),
-                    enabled = !matugenActive,
-                ) { settings.themePaletteStyle = ThemePaletteStyle.valueOf(it) }
-            }
-            switch(
-                id = "sakuraTheme",
-                title = "Sakura",
-                description = stringResource(Res.string.sakura_theme_description),
-                checked = settings.sakuraThemeEnabled,
-            ) { settings.sakuraThemeEnabled = it }
-            if (settings.sakuraThemeEnabled) {
-                switch(
-                    id = "sakuraPetals",
-                    title = stringResource(Res.string.sakura_petals),
-                    description = stringResource(Res.string.sakura_petals_description),
-                    checked = settings.sakuraPetalsEnabled,
-                ) { settings.sakuraPetalsEnabled = it }
-            }
-            if (!settings.sakuraThemeEnabled) {
                 val glowChoices =
                     listOf(
                         SettingsChoice("0", stringResource(Res.string.theme_glow_off)),
@@ -245,8 +238,9 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
             ) {
                 settings.themeMode = ThemeMode.AUTO
                 settings.themeNeutral = false
-                settings.sakuraThemeEnabled = false
+                settings.themePreset = ThemePreset.NONE
                 settings.sakuraPetalsEnabled = true
+                settings.snowEffectEnabled = true
                 settings.materialYouEnabled = true
                 settings.dynamicTheme = true
                 settings.selectedThemeColor = 0L
