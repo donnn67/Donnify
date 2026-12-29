@@ -1,6 +1,8 @@
 package com.metrolist.shared.ui.glass
 
 import com.metrolist.shared.ui.components.LocalPlayerAppColorScheme
+import com.metrolist.shared.ui.theme.SakuraBlushMilk
+import com.metrolist.shared.ui.theme.SakuraRoseFrost
 import com.metrolist.shared.ui.utils.PowerSaver
 import com.metrolist.shared.settings.Settings
 import androidx.compose.material3.MaterialTheme
@@ -139,8 +141,11 @@ fun Modifier.glass(
     blurRadius: Dp = Settings.shared.glassBlurRadius.dp,
     tint: Color = Color.White.copy(alpha = Settings.shared.glassTintStrength),
 ): Modifier {
+    val sakura = Settings.shared.sakuraThemeEnabled
     val light = MaterialTheme.colorScheme.surface.luminance() > 0.5f
     val underlay = MaterialTheme.colorScheme.surface
+    val lightFill = if (sakura) SakuraBlushMilk else Color.White
+    val glassTint = if (sakura) SakuraBlushMilk.copy(alpha = tint.alpha) else tint
     val backdrop = LocalGlassBackdrop.current
     val blurLayer = rememberGraphicsLayer()
     var position by remember { mutableStateOf(Offset.Zero) }
@@ -148,7 +153,7 @@ fun Modifier.glass(
     val blurEffect = remember(radiusPx) { if (radiusPx > 0f) BlurEffect(radiusPx, radiusPx, TileMode.Clamp) else null }
     val canBlur = backdrop != null && renderEffectBlurSupported && Settings.shared.perfGlassBlur && !PowerSaver.reduceEffects && blurEffect != null
     if (!Settings.shared.liquidGlass) {
-        return this.clip(shape).background(MaterialTheme.colorScheme.surfaceContainer)
+        return this.clip(shape).background(if (sakura) SakuraBlushMilk else MaterialTheme.colorScheme.surfaceContainer)
     }
     return this
         .onGloballyPositioned { position = it.positionInRoot() }
@@ -167,16 +172,22 @@ fun Modifier.glass(
                 }
                 drawRect(underlay)
                 drawLayer(blurLayer)
-                drawRect(if (light) Color.White.copy(alpha = 0.68f) else Color.Black.copy(alpha = 0.22f))
+                drawRect(if (light) lightFill.copy(alpha = 0.68f) else Color.Black.copy(alpha = 0.22f))
             } else {
-                drawRect(if (light) Color(0xE6F2F2F7) else Color(0xE61C1C1E))
+                drawRect(
+                    if (light) {
+                        if (sakura) Color(0xE6FFF9FB) else Color(0xE6F2F2F7)
+                    } else {
+                        Color(0xE61C1C1E)
+                    },
+                )
             }
             val topBoost = if (light) 1.2f else 0.9f
             drawRect(
                 Brush.verticalGradient(
                     listOf(
-                        tint.copy(alpha = (tint.alpha * topBoost).coerceIn(0f, 1f)),
-                        tint.copy(alpha = tint.alpha * 0.25f),
+                        glassTint.copy(alpha = (glassTint.alpha * topBoost).coerceIn(0f, 1f)),
+                        glassTint.copy(alpha = glassTint.alpha * 0.25f),
                     ),
                 ),
             )
@@ -259,6 +270,7 @@ fun Modifier.glassLens(
     shape: Shape,
     blurRadius: Dp = Settings.shared.glassBlurRadius.dp,
 ): Modifier {
+    val sakura = Settings.shared.sakuraThemeEnabled
     val light = MaterialTheme.colorScheme.surface.luminance() > 0.5f
     val backdrop = LocalGlassBackdrop.current
     val lensLayer = rememberGraphicsLayer()
@@ -273,7 +285,7 @@ fun Modifier.glassLens(
             !PowerSaver.reduceEffects &&
             blurEffect != null
     if (!Settings.shared.liquidGlass) {
-        return this.clip(shape).background(MaterialTheme.colorScheme.secondaryContainer)
+        return this.clip(shape).background(if (sakura) SakuraRoseFrost else MaterialTheme.colorScheme.secondaryContainer)
     }
     return this
         .onGloballyPositioned { position = it.positionInRoot() }
@@ -290,19 +302,35 @@ fun Modifier.glassLens(
                     }
                 }
                 drawLayer(lensLayer)
-                // Slight dimming keeps white labels readable over bright artwork.
-                drawRect(if (light) Color.White.copy(alpha = 0.22f) else Color.Black.copy(alpha = 0.10f))
+                if (sakura) {
+                    drawRect(SakuraRoseFrost.copy(alpha = 0.58f))
+                } else {
+                    // Slight dimming keeps white labels readable over bright artwork.
+                    drawRect(if (light) Color.White.copy(alpha = 0.22f) else Color.Black.copy(alpha = 0.10f))
+                }
             } else {
-                drawRect(if (light) Color.Black.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.20f))
+                if (sakura) {
+                    drawRect(SakuraRoseFrost.copy(alpha = 0.72f))
+                } else {
+                    drawRect(if (light) Color.Black.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.20f))
+                }
             }
             // Light pools at the top edge and thins out at the bottom, which gives the drop its volume.
             drawRect(
                 Brush.verticalGradient(
-                    listOf(
-                        Color.White.copy(alpha = 0.24f),
-                        Color.Transparent,
-                        Color.White.copy(alpha = 0.08f),
-                    ),
+                    if (sakura) {
+                        listOf(
+                            Color.White.copy(alpha = 0.38f),
+                            SakuraRoseFrost.copy(alpha = 0.14f),
+                            SakuraBlushMilk.copy(alpha = 0.32f),
+                        )
+                    } else {
+                        listOf(
+                            Color.White.copy(alpha = 0.24f),
+                            Color.Transparent,
+                            Color.White.copy(alpha = 0.08f),
+                        )
+                    },
                 ),
             )
             // Theme-aware rim so the lens keeps its edge on light and dark bars.

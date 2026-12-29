@@ -9,7 +9,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -66,6 +68,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
@@ -101,6 +104,7 @@ import com.metrolist.shared.generated.resources.artist_play_all
 import com.metrolist.shared.generated.resources.home_picked_for_you
 import com.metrolist.shared.generated.resources.play
 import com.metrolist.shared.generated.resources.refreshing
+import com.metrolist.shared.generated.resources.sakura_blossom
 import com.metrolist.shared.model.AlbumItem
 import com.metrolist.shared.model.ArtistItem
 import com.metrolist.shared.model.BrowseItem
@@ -133,6 +137,7 @@ import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
 import com.metrolist.shared.ui.navigation.ContentMaxWidth
 import com.metrolist.shared.ui.navigation.prefersHorizontalShelves
 import com.metrolist.shared.ui.navigation.widthBreakpoint
+import com.metrolist.shared.ui.theme.SakuraStrawberryMilk
 import com.metrolist.shared.ui.utils.DragScrollableColumn
 import com.metrolist.shared.ui.utils.carouselScroll
 import com.metrolist.shared.ui.utils.desktopArrowScroll
@@ -142,6 +147,7 @@ import com.metrolist.shared.utils.formatDuration
 import com.metrolist.shared.utils.isDesktop
 import com.metrolist.shared.viewmodels.HomePaginationTrigger
 import com.metrolist.shared.viewmodels.HomeViewModel.HomeUiState
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 enum class HomeShelfStyle {
@@ -1293,6 +1299,7 @@ private fun QuickResumeTile(
     modifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(14.dp)
+    val sakura = Settings.shared.sakuraThemeEnabled
     Row(
         modifier =
             modifier
@@ -1300,6 +1307,7 @@ private fun QuickResumeTile(
                 .heightIn(min = 56.dp)
                 .clip(shape)
                 .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                .then(if (sakura) Modifier.border(0.75.dp, SakuraStrawberryMilk, shape) else Modifier)
                 .combinedClickable(
                     enabled = enabled || onLongClick != null,
                     onClick = { if (enabled) onClick() },
@@ -1401,14 +1409,28 @@ private fun HomeSpotlightShelf(
                 }
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = stringResource(Res.string.home_picked_for_you),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    if (Settings.shared.sakuraThemeEnabled) {
+                        Image(
+                            painter = painterResource(Res.drawable.sakura_blossom),
+                            contentDescription = null,
+                            modifier = Modifier.size(17.dp).alpha(0.82f),
+                            contentScale = ContentScale.Fit,
+                        )
+                    }
+                    Text(
+                        text = stringResource(Res.string.home_picked_for_you),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
                 Text(
                     text = item.title,
                     style = if (isWide) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,

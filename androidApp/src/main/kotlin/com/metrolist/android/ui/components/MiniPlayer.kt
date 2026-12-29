@@ -164,6 +164,8 @@ import com.metrolist.shared.ui.haptics.MetrolistHaptics
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.player.shouldShowMusicVideoSurface
+import com.metrolist.shared.ui.theme.SakuraBlushMilk
+import com.metrolist.shared.ui.theme.SakuraRoseFrost
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.nativeBlurCompat
 import com.metrolist.shared.ui.utils.supportsNativeBlur
@@ -662,7 +664,15 @@ internal fun MiniPlayerCard(
                 }
         }
     }
-    val backgroundColor = if (useSolidBlackMiniPlayer) Color.Black else MaterialTheme.colorScheme.surfaceContainer
+    val sakura = Settings.shared.sakuraThemeEnabled
+    val backgroundColor =
+        if (useSolidBlackMiniPlayer) {
+            Color.Black
+        } else if (sakura) {
+            SakuraBlushMilk
+        } else {
+            MaterialTheme.colorScheme.surfaceContainer
+        }
     val contentColor =
         if (useSolidBlackMiniPlayer || useGradientMiniPlayer || useBlurMiniPlayer) Color.White else MaterialTheme.colorScheme.onSurface
     val secondaryContentColor = contentColor.copy(alpha = 0.7f)
@@ -750,7 +760,16 @@ internal fun MiniPlayerCard(
         color = Color.Transparent,
         border =
             if (isModern) {
-                BorderStroke(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.35f), Color.White.copy(alpha = 0.06f))))
+                BorderStroke(
+                    1.dp,
+                    Brush.verticalGradient(
+                        if (sakura) {
+                            listOf(SakuraRoseFrost.copy(alpha = 0.65f), SakuraBlushMilk.copy(alpha = 0.22f))
+                        } else {
+                            listOf(Color.White.copy(alpha = 0.35f), Color.White.copy(alpha = 0.06f))
+                        },
+                    ),
+                )
             } else {
                 null
             },

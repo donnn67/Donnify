@@ -25,12 +25,24 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.sakura_petal
+import com.metrolist.shared.generated.resources.sakura_petal_1
+import com.metrolist.shared.ui.utils.PowerSaver
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
+import org.jetbrains.compose.resources.imageResource
 
 val SakuraBackgroundBrush: Brush =
     Brush.verticalGradient(
@@ -41,6 +53,9 @@ val SakuraBackgroundBrush: Brush =
     )
 
 val SakuraText = Color(0xFF2C1A22)
+val SakuraBlushMilk = Color(0xFFFFF9FB)
+val SakuraRoseFrost = Color(0xFFF7D9E5)
+val SakuraStrawberryMilk = Color(0xFFF3B7CA)
 
 private val SakuraPixelColors =
     mapOf(
@@ -102,20 +117,95 @@ private fun DrawScope.pixelSprite(sprite: PixelSprite, center: Offset, pixel: Fl
     }
 }
 
-private class Petal(random: Random, val sprite: PixelSprite) {
-    val x = random.nextFloat()
-    val y = random.nextFloat()
-    val speed = 0.035f + random.nextFloat() * 0.035f
-    val sway = 8f + random.nextFloat() * 18f
-    val phase = random.nextFloat() * 2f * PI.toFloat()
-    val pixel = if (sprite === FlowerSprite) 1.7f + random.nextFloat() * 0.5f else 2f + random.nextFloat() * 0.6f
-    val alpha = 0.65f + random.nextFloat() * 0.2f
+private class Petal(random: Random, val variant: Int) {
+    val startX = random.nextFloat()
+    val startY = random.nextFloat()
+    val speed = 0.026f + random.nextFloat() * 0.034f
+    val swayAmplitude = 10f + random.nextFloat() * 22f
+    val swayFrequency = 0.55f + random.nextFloat() * 0.75f
+    val swayPhase = random.nextFloat() * 2f * PI.toFloat()
+    val rotationStart = random.nextFloat() * 360f
+    val rotationSpeed = -16f + random.nextFloat() * 32f
+    val tumbleSpeed = 1.1f + random.nextFloat() * 1.9f
+    val tumblePhase = random.nextFloat() * 2f * PI.toFloat()
+    val sizeDp = 15f + random.nextFloat() * 15f
+    val alpha = (0.45f + random.nextFloat() * 0.35f).coerceAtMost(0.80f)
+}
+
+private fun DrawScope.drawPetal(
+    image: ImageBitmap?,
+    center: Offset,
+    sizePx: Float,
+    rotation: Float,
+    scaleX: Float,
+    alpha: Float,
+) {
+    if (image != null) {
+        val aspect = image.width.toFloat() / image.height.toFloat()
+        val width = (if (aspect >= 1f) sizePx else sizePx * aspect).roundToInt().coerceAtLeast(1)
+        val height = (if (aspect >= 1f) sizePx / aspect else sizePx).roundToInt().coerceAtLeast(1)
+        withTransform({
+            translate(center.x, center.y)
+            rotate(rotation, pivot = Offset.Zero)
+            scale(scaleX, 1f, pivot = Offset.Zero)
+        }) {
+            drawImage(
+                image = image,
+                srcOffset = IntOffset.Zero,
+                srcSize = IntSize(image.width, image.height),
+                dstOffset = IntOffset(-width / 2, -height / 2),
+                dstSize = IntSize(width, height),
+                alpha = alpha,
+                filterQuality = FilterQuality.Medium,
+            )
+        }
+    } else {
+        // Vector fallback: a curved pink-peach petal.
+        val width = sizePx
+        val height = sizePx * 1.12f
+        withTransform({
+            translate(center.x, center.y)
+            rotate(rotation, pivot = Offset.Zero)
+            scale(scaleX, 1f, pivot = Offset.Zero)
+        }) {
+            val path =
+                Path().apply {
+                    moveTo(0f, -height * 0.52f)
+                    cubicTo(width * 0.42f, -height * 0.36f, width * 0.50f, height * 0.12f, 0f, height * 0.52f)
+                    cubicTo(-width * 0.50f, height * 0.12f, -width * 0.42f, -height * 0.36f, 0f, -height * 0.52f)
+                    close()
+                }
+            drawPath(
+                path = path,
+                brush =
+                    Brush.linearGradient(
+                        colors =
+                            listOf(
+                                Color(0xFFF4A8C0).copy(alpha = alpha),
+                                Color(0xFFF7C2D2).copy(alpha = alpha),
+                                Color(0xFFF6D4C2).copy(alpha = alpha),
+                            ),
+                        start = Offset(0f, -height * 0.5f),
+                        end = Offset(0f, height * 0.5f),
+                    ),
+            )
+        }
+    }
 }
 
 /** Purely decorative: a Canvas with no pointer input, so touches pass through. */
 @Composable
 fun SakuraPetalsOverlay(isPlaying: Boolean, modifier: Modifier = Modifier) {
-    val petals = remember { Random(7).let { random -> List(16) { Petal(random, if (it % 10 == 0 || it % 10 == 3 || it % 10 == 7) FlowerSprite else PetalSprite) } } }
+    if (!Settings.shared.sakuraThemeEnabled || PowerSaver.reduceEffects) return
+    val firstPetal = imageResource(Res.drawable.sakura_petal)
+    val secondPetal = imageResource(Res.drawable.sakura_petal_1)
+    val petalImages = remember(firstPetal, secondPetal) { listOf(firstPetal, secondPetal) }
+    val petals =
+        remember {
+            Random(11).let { random ->
+                List(20) { index -> Petal(random, variant = if (index % 3 == 0) 1 else 0) }
+            }
+        }
     val time = remember { mutableFloatStateOf(0f) }
     val playing by rememberUpdatedState(isPlaying)
 
@@ -135,12 +225,19 @@ fun SakuraPetalsOverlay(isPlaying: Boolean, modifier: Modifier = Modifier) {
     Canvas(modifier) {
         val t = time.floatValue // read in draw phase only: no recomposition per frame
         petals.forEach { petal ->
-            val y = (petal.y + t * petal.speed) % 1f
-            val x = petal.x * size.width + sin(t * 0.9f + petal.phase) * petal.sway.dp.toPx()
-            pixelSprite(
-                sprite = petal.sprite,
-                center = Offset(x, y * (size.height + 40.dp.toPx()) - 20.dp.toPx()),
-                pixel = petal.pixel.dp.toPx(),
+            val y = (petal.startY + t * petal.speed) % 1f
+            val x =
+                petal.startX * size.width +
+                    sin(t * petal.swayFrequency + petal.swayPhase) * petal.swayAmplitude.dp.toPx()
+            val rotation = (petal.rotationStart + t * petal.rotationSpeed) % 360f
+            val rawScaleX = cos(t * petal.tumbleSpeed + petal.tumblePhase)
+            val scaleX = if (rawScaleX >= 0f) rawScaleX.coerceAtLeast(0.22f) else rawScaleX.coerceAtMost(-0.22f)
+            drawPetal(
+                image = petalImages[petal.variant % petalImages.size],
+                center = Offset(x, y * (size.height + 48.dp.toPx()) - 24.dp.toPx()),
+                sizePx = petal.sizeDp.dp.toPx(),
+                rotation = rotation,
+                scaleX = scaleX,
                 alpha = petal.alpha,
             )
         }

@@ -620,7 +620,8 @@ private fun HomeFloatingActions(
         modifier = modifier.padding(bottom = bottomInsetState.value),
     ) {
         Row(
-            modifier = Modifier.padding(end = 16.dp, bottom = 12.dp),
+            // Clear the 50dp shelf header row (and its trailing action) that can sit directly above the MiniPlayer.
+            modifier = Modifier.padding(end = 16.dp, bottom = 56.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
