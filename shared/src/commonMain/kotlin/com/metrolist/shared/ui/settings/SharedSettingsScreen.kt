@@ -58,13 +58,13 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RectangleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -96,7 +96,6 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -175,51 +174,21 @@ fun SharedSettingsScreen(
 }
 
 /**
- * [IosSettingsTheme] with light surfaces when the app theme around Settings is light
- * (Theme mode Light, or Auto on a light system). Accent colors are left as they are.
+ * Settings keep the active app color scheme (Dark, Pure Black, Light, Sakura) and only swap
+ * in the grouped-inset typography and row styling.
  */
 @Composable
 fun AdaptiveSettingsTheme(content: @Composable () -> Unit) {
-    // Read outside IosSettingsTheme so this sees the app's theme.
-    val light = MaterialTheme.colorScheme.surface.luminance() > 0.5f
-    IosSettingsTheme {
-        // Re-applied here so nothing above can swap Inter out; iosStyle keeps a non-default family.
-        val typography = MetrolistTypography().iosStyle()
-        if (light) {
-            val text = Color(0xFF1C1C1E)
-            val scheme =
-                MaterialTheme.colorScheme.copy(
-                    background = Color(0xFFF2F2F7),
-                    onBackground = text,
-                    surface = Color(0xFFF2F2F7),
-                    onSurface = text,
-                    surfaceVariant = Color(0xFFE5E5EA),
-                    onSurfaceVariant = Color(0xFF636366),
-                    surfaceDim = Color(0xFFE5E5EA),
-                    surfaceBright = Color.White,
-                    surfaceContainerLowest = Color.White,
-                    surfaceContainerLow = Color.White,
-                    surfaceContainer = Color.White,
-                    surfaceContainerHigh = Color.White,
-                    surfaceContainerHighest = Color(0xFFE5E5EA),
-                    primaryContainer = Color(0xFFD6E9FF),
-                    onPrimaryContainer = Color(0xFF00315C),
-                    secondaryContainer = Color(0xFFE5E5EA),
-                    onSecondaryContainer = text,
-                    outline = Color(0xFF8E8E93),
-                    outlineVariant = Color(0xFFC6C6C8),
-                )
-            MaterialTheme(colorScheme = scheme, typography = typography, shapes = MaterialTheme.shapes) {
-                CompositionLocalProvider(LocalContentColor provides text, content = content)
-            }
-        } else {
-            MaterialTheme(
-                colorScheme = MaterialTheme.colorScheme,
-                typography = typography,
-                shapes = MaterialTheme.shapes,
-                content = content,
-            )
-        }
+    val colorScheme = MaterialTheme.colorScheme
+    // iosStyle keeps a non-default family so nothing above can swap the settings font out.
+    val typography = MetrolistTypography().iosStyle()
+    CompositionLocalProvider(LocalIosSettingsStyle provides true) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = typography,
+            shapes = MaterialTheme.shapes,
+            content = content,
+        )
     }
 }
 
@@ -537,7 +506,7 @@ private fun CompactSettingsHome(
                 contentPadding =
                     PaddingValues(
                         top = padding.calculateTopPadding() + 12.dp,
-                        bottom = 24.dp + host.bottomContentPadding,
+                        bottom = 32.dp + host.bottomContentPadding,
                     ),
             )
         }
@@ -639,7 +608,7 @@ private fun CompactSettingsDetail(
                     contentPadding =
                         PaddingValues(
                             top = padding.calculateTopPadding() + 12.dp,
-                            bottom = 24.dp + bottomContentPadding,
+                            bottom = 32.dp + bottomContentPadding,
                         ),
                     onRefresh = onRefresh,
                 )
@@ -673,7 +642,8 @@ private fun SettingsNavigationPane(
                         Text(
                             text = group.title,
                             style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 8.dp),
                         )
                     }
@@ -779,7 +749,7 @@ private fun SettingsDetailPane(
             highlightedItemId = highlightedItemId,
             onNavigate = onNavigate,
             onSettingValueChanged = onSettingValueChanged,
-            contentPadding = PaddingValues(top = 28.dp, bottom = 28.dp + host.bottomContentPadding),
+            contentPadding = PaddingValues(top = 28.dp, bottom = 32.dp + host.bottomContentPadding),
             onRefresh = host.pageRefresh(page.id),
         )
     }
@@ -1053,7 +1023,7 @@ private fun CollapsibleGroupHeader(
     expanded: Boolean,
     onToggle: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(16.dp)
     Column(
         modifier =
             Modifier
@@ -1066,7 +1036,7 @@ private fun CollapsibleGroupHeader(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 48.dp)
+                    .heightIn(min = 54.dp)
                     .clip(shape)
                     .background(MaterialTheme.colorScheme.settingsRowContainerColor())
                     .focusOutline(shape)
@@ -1148,20 +1118,40 @@ private fun SettingsRootGroup(
     onPageSelected: (SettingsPageId) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
+        if (group.title.isNotBlank()) {
+            Text(
+                text = group.title,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier =
+                    Modifier
+                        .padding(start = 32.dp, end = 32.dp, top = 2.dp, bottom = 8.dp)
+                        .semantics { heading() },
+            )
+        }
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.settingsRowContainerColor()),
         ) {
             group.pages.forEachIndexed { index, pageId ->
                 registry[pageId]?.let { page ->
+                    val (tileColor, tileContentColor) = iosIconTileColors(pageId)
                     SettingsNavigationRow(
                         title = page.title,
-                        tileColor = iosTileColor(pageId),
+                        tileColor = tileColor,
+                        iconTileContentColor = tileContentColor,
                         icon = page.icon,
                         customIcon = customPageIcons[pageId],
                         first = index == 0,
                         last = index == group.pages.lastIndex,
                         onClick = { onPageSelected(pageId) },
                         showDot = showsUpdateDot(pageId),
+                        inGroupedCard = true,
                     )
                 }
             }
@@ -1181,42 +1171,55 @@ internal fun SettingsNavigationRow(
     customIcon: (@Composable (Color) -> Unit)? = null,
     iconSize: Dp = 24.dp,
     iconTint: Color? = null,
+    iconTileContentColor: Color? = null,
     titleFontSize: TextUnit = TextUnit.Unspecified,
     tileColor: Color? = null,
     showDot: Boolean = false,
+    inGroupedCard: Boolean = false,
     trailingContent: (@Composable () -> Unit)? = {
-        Icon(MetrolistIcons.Outlined.ChevronRight, null, tint = iconTint ?: if (LocalIosSettingsStyle.current) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(
+            MetrolistIcons.Outlined.ChevronRight,
+            null,
+            modifier = Modifier.size(20.dp),
+            tint = iconTint ?: MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+        )
     },
     focusModifier: @Composable (Shape) -> Modifier = { Modifier },
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    val shape = segmentedGroupShape(first, last, pressed)
+    val shape = if (inGroupedCard) RectangleShape else segmentedGroupShape(first, last, pressed)
     val containerColor by animateColorAsState(
-        if (pressed) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainer,
+        targetValue =
+            when {
+                inGroupedCard && !pressed -> Color.Transparent
+                pressed -> MaterialTheme.colorScheme.surfaceContainerHighest
+                else -> MaterialTheme.colorScheme.settingsRowContainerColor()
+            },
         label = "settingsRootRow",
     )
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
-                .heightIn(min = if (tileColor != null) 48.dp else 72.dp)
+                .heightIn(min = 54.dp)
                 .then(focusModifier(shape))
                 .clip(shape)
                 .background(containerColor)
-                .iosSeparator(tileColor != null && !last, 59.dp)
+                .iosSeparator(!last, if (tileColor != null) 60.dp else 16.dp)
                 .focusOutline(shape)
                 .clickable(interactionSource = interactionSource, indication = ripple(), onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = if (tileColor != null) 10.dp else 16.dp),
+                .padding(horizontal = 16.dp, vertical = if (tileColor != null) 11.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val resolvedIconTint = iconTint ?: MaterialTheme.colorScheme.onSurfaceVariant
         if (tileColor != null) {
+            val resolvedTileContent = iconTileContentColor ?: MaterialTheme.colorScheme.onSecondaryContainer
             IosIconTile(tileColor) {
                 if (customIcon != null) {
-                    customIcon(Color.White)
+                    customIcon(resolvedTileContent)
                 } else {
-                    Icon(icon, null, tint = Color.White, modifier = Modifier.size(19.dp))
+                    Icon(icon, null, tint = resolvedTileContent, modifier = Modifier.size(19.dp))
                 }
             }
             Spacer(Modifier.width(14.dp))
@@ -1238,6 +1241,7 @@ internal fun SettingsNavigationRow(
                 Text(
                     title,
                     style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
                     fontSize = titleFontSize,
                 )
                 if (showDot) {
@@ -1250,6 +1254,8 @@ internal fun SettingsNavigationRow(
                     it,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -1272,12 +1278,13 @@ internal fun SettingsItemGroup(
     Column(modifier = Modifier.fillMaxWidth().alpha(if (group.enabled) 1f else 0.6f)) {
         if (showHeading && group.title.isNotBlank()) {
             Column(
-                modifier = Modifier.padding(start = horizontalPadding * 2, end = horizontalPadding * 2, bottom = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.padding(start = horizontalPadding * 2, end = horizontalPadding * 2, bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
                 Text(
-                    text = group.title.uppercase(),
-                    style = MaterialTheme.typography.titleSmall,
+                    text = group.title,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.semantics { heading() },
                 )
@@ -1286,22 +1293,31 @@ internal fun SettingsItemGroup(
                         it,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
         }
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = horizontalPadding),
-        ) {
-            group.items.forEachIndexed { index, item ->
-                SettingsItemRow(
-                    item = if (group.enabled) item else item.copy(enabled = false),
-                    first = index == 0,
-                    last = index == group.items.lastIndex,
-                    highlighted = item.id == highlightedItemId,
-                    onSettingValueChanged = onSettingValueChanged,
-                    onClick = { onItemClick(item) },
-                )
+        if (group.items.isNotEmpty()) {
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = horizontalPadding)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(MaterialTheme.colorScheme.settingsRowContainerColor()),
+            ) {
+                group.items.forEachIndexed { index, item ->
+                    SettingsItemRow(
+                        item = if (group.enabled) item else item.copy(enabled = false),
+                        first = index == 0,
+                        last = index == group.items.lastIndex,
+                        highlighted = item.id == highlightedItemId,
+                        onSettingValueChanged = onSettingValueChanged,
+                        onClick = { onItemClick(item) },
+                    )
+                }
             }
         }
         group.footer?.let { footer ->
@@ -1389,10 +1405,10 @@ private fun SettingsItemRow(
                 Modifier
                     .bringIntoViewRequester(bringIntoViewRequester)
                     .fillMaxWidth()
-                    .heightIn(min = 48.dp)
+                    .heightIn(min = 54.dp)
                     .clip(shape)
                     .background(background)
-                    .iosSeparator(!last)
+                    .iosSeparator(!last, 16.dp)
                     .focusOutline(shape)
                     .then(
                         if (item.control == SettingsControl.SWITCH && item.checked != null) {
@@ -1421,12 +1437,12 @@ private fun SettingsItemRow(
                                     },
                             )
                         },
-                    ).padding(horizontal = 16.dp, vertical = 11.dp),
+                    ).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    val titleStyle = MaterialTheme.typography.bodyLarge
+                    val titleStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium)
                     Text(
                         item.title,
                         style =
@@ -1449,6 +1465,8 @@ private fun SettingsItemRow(
                         it,
                         style = MaterialTheme.typography.bodyMedium,
                         color = descriptionColor.copy(alpha = if (item.enabled) 1f else 0.38f),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -1486,7 +1504,8 @@ private fun SettingsItemRow(
                                 MetrolistIcons.Outlined.ChevronRight
                             },
                         contentDescription = null,
-                        tint = descriptionColor.copy(alpha = if (item.enabled) 1f else 0.38f),
+                        modifier = Modifier.size(20.dp),
+                        tint = descriptionColor.copy(alpha = if (item.enabled) 0.55f else 0.38f),
                     )
                 }
 
@@ -1501,7 +1520,12 @@ private fun SettingsItemRow(
                         )
                         Spacer(Modifier.width(8.dp))
                     }
-                    Icon(MetrolistIcons.Outlined.ChevronRight, null, tint = descriptionColor)
+                    Icon(
+                        MetrolistIcons.Outlined.ChevronRight,
+                        null,
+                        modifier = Modifier.size(20.dp),
+                        tint = descriptionColor.copy(alpha = if (item.enabled) 0.55f else 0.38f),
+                    )
                 }
 
                 SettingsControl.ACTION -> {
@@ -1546,23 +1570,24 @@ private fun NavigationPaneItem(
     onClick: () -> Unit,
 ) {
     val background by animateColorAsState(
-        if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+        if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.settingsRowContainerColor(),
         label = "settingsNavigationItem",
     )
+    val (tileColor, tileContentColor) = iosIconTileColors(page.id)
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 64.dp)
+                .heightIn(min = 56.dp)
                 .clip(iosGroupShape(first, last))
                 .background(background)
-                .iosSeparator(!last, 61.dp)
+                .iosSeparator(!last, 60.dp)
                 .selectable(selected = selected, role = Role.Tab, onClick = onClick)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IosIconTile(iosTileColor(page.id)) {
-            Icon(page.icon, null, tint = Color.White, modifier = Modifier.size(19.dp))
+        IosIconTile(tileColor) {
+            Icon(page.icon, null, tint = tileContentColor, modifier = Modifier.size(19.dp))
         }
         Spacer(Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -1570,7 +1595,7 @@ private fun NavigationPaneItem(
                 Text(
                     page.title,
                     style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                 )
                 if (showsUpdateDot(page.id)) {
                     Spacer(Modifier.width(8.dp))
@@ -1582,6 +1607,8 @@ private fun NavigationPaneItem(
                     it,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

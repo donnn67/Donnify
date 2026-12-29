@@ -11,8 +11,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -35,41 +35,6 @@ import com.metrolist.shared.ui.icons.MetrolistIcons
 /** True inside settings, so shared widgets (switch, top bar, row shapes) draw the iOS way. */
 val LocalIosSettingsStyle = staticCompositionLocalOf { false }
 
-private val IosBlue = Color(0xFF0A84FF)
-private val IosCard = Color(0xFF1C1C1E)
-private val IosCardPressed = Color(0xFF2C2C2E)
-private val IosGray = Color(0xFF98989F)
-private val IosSeparator = Color(0xFF38383A)
-
-// Fixed on purpose: settings ignore the app theme, accent colour and font.
-private val IosColors =
-    darkColorScheme(
-        primary = IosBlue,
-        onPrimary = Color.White,
-        primaryContainer = Color(0xFF10365C),
-        onPrimaryContainer = Color.White,
-        secondary = IosBlue,
-        onSecondary = Color.White,
-        secondaryContainer = IosCardPressed,
-        onSecondaryContainer = Color.White,
-        tertiary = IosBlue,
-        background = Color.Black,
-        onBackground = Color.White,
-        surface = Color.Black,
-        onSurface = Color.White,
-        surfaceVariant = IosCardPressed,
-        onSurfaceVariant = IosGray,
-        surfaceTint = Color.Transparent,
-        surfaceContainerLowest = Color.Black,
-        surfaceContainerLow = Color.Black,
-        surfaceContainer = IosCard,
-        surfaceContainerHigh = IosCard,
-        surfaceContainerHighest = IosCardPressed,
-        outline = Color(0xFF5A5A5F),
-        outlineVariant = IosSeparator,
-        error = Color(0xFFFF453A),
-    )
-
 private val IosTypography =
     Typography().run {
         fun TextStyle.ios(size: Int, line: Int, weight: FontWeight = FontWeight.Normal) =
@@ -89,29 +54,33 @@ private val IosTypography =
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun IosSettingsTheme(content: @Composable () -> Unit) {
+    val colorScheme = MaterialTheme.colorScheme
     CompositionLocalProvider(LocalIosSettingsStyle provides true) {
-        MaterialExpressiveTheme(colorScheme = IosColors, typography = IosTypography, content = content)
+        MaterialExpressiveTheme(colorScheme = colorScheme, typography = IosTypography, content = content)
     }
 }
 
 /** Inset-grouped corners: only the ends of a group are rounded. */
 fun iosGroupShape(first: Boolean, last: Boolean): RoundedCornerShape {
-    val top = if (first) 12.dp else 0.dp
-    val bottom = if (last) 12.dp else 0.dp
+    val top = if (first) 16.dp else 0.dp
+    val bottom = if (last) 16.dp else 0.dp
     return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
 }
 
-fun Modifier.iosSeparator(show: Boolean, inset: Dp = 16.dp): Modifier =
-    if (!show) {
+@Composable
+fun Modifier.iosSeparator(show: Boolean, inset: Dp = 16.dp): Modifier {
+    val dividerColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+    return if (!show) {
         this
     } else {
         drawWithContent {
             drawContent()
             val height = 0.5.dp.toPx()
             val x = if (layoutDirection == LayoutDirection.Rtl) 0f else inset.toPx()
-            drawRect(IosSeparator, Offset(x, size.height - height), Size(size.width - inset.toPx(), height))
+            drawRect(dividerColor, Offset(x, size.height - height), Size(size.width - inset.toPx(), height))
         }
     }
+}
 
 @Composable
 fun settingsBackIcon(): ImageVector =
@@ -124,19 +93,26 @@ fun settingsBackIcon(): ImageVector =
 @Composable
 internal fun IosIconTile(color: Color, content: @Composable () -> Unit) {
     Box(
-        Modifier.size(29.dp).background(color, RoundedCornerShape(7.dp)),
+        Modifier.size(32.dp).background(color, RoundedCornerShape(8.dp)),
         contentAlignment = Alignment.Center,
     ) { content() }
 }
 
-internal fun iosTileColor(page: SettingsPageId): Color =
-    when (page) {
-        SettingsPageId.PLAYER, SettingsPageId.LYRICS -> Color(0xFFFF375F)
-        SettingsPageId.PLAYBACK_PLUS, SettingsPageId.EQUALIZER -> Color(0xFFFF9F0A)
-        SettingsPageId.APPEARANCE, SettingsPageId.CONTENT -> IosBlue
-        SettingsPageId.GLASS_CUSTOM -> Color(0xFF5E5CE6)
-        SettingsPageId.PERFORMANCE, SettingsPageId.UPDATES -> Color(0xFF30D158)
-        SettingsPageId.PRIVACY -> Color(0xFF0A60D0)
-        SettingsPageId.INTEGRATIONS, SettingsPageId.LISTEN_TOGETHER -> Color(0xFFBF5AF2)
-        else -> Color(0xFF8E8E93)
+@Composable
+internal fun iosIconTileColors(page: SettingsPageId): Pair<Color, Color> {
+    val scheme = MaterialTheme.colorScheme
+    return when (page) {
+        SettingsPageId.PLAYER,
+        SettingsPageId.LYRICS,
+        SettingsPageId.PLAYBACK_PLUS,
+        SettingsPageId.EQUALIZER,
+        SettingsPageId.CONTENT,
+        -> scheme.primaryContainer to scheme.onPrimaryContainer
+
+        SettingsPageId.APPEARANCE,
+        SettingsPageId.GLASS_CUSTOM,
+        -> scheme.tertiaryContainer to scheme.onTertiaryContainer
+
+        else -> scheme.secondaryContainer to scheme.onSecondaryContainer
     }
+}
