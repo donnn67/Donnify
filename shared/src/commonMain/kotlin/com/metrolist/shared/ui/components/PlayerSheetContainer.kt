@@ -4,6 +4,7 @@ import androidx.compose.animation.core.TargetBasedAnimation
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -75,9 +76,11 @@ fun PlayerSheetSurface(
     content: @Composable () -> Unit,
 ) {
     val container = LocalPlayerSheetContainer.current
+    val fallbackContainerColor = MaterialTheme.colorScheme.surfaceContainer
+    val containerColor = if (color.alpha <= 0f) fallbackContainerColor else color.copy(alpha = 1f)
     val style =
-        remember(color, cornerRadius, expressive, elevation, border) {
-            PlayerSheetContainerStyle(color, cornerRadius, expressive, elevation, border)
+        remember(containerColor, cornerRadius, expressive, elevation, border) {
+            PlayerSheetContainerStyle(containerColor, cornerRadius, expressive, elevation, border)
         }
     SideEffect { container?.style = style }
     val shape = remember(style) { style.shape(0f) }
@@ -168,7 +171,9 @@ internal class PlayerSheetMotion(
     private fun alpha(phase: Float): Float =
         effects.getValueFromNanos((phase.coerceIn(0f, 1f) * effects.durationNanos).toLong()).coerceIn(0f, 1f)
 
-    fun expandedAlpha(progress: Float): Float = alpha((progress - 0.5f) * 2f)
+    fun expandedAlpha(progress: Float): Float =
+        alpha(((progress.coerceIn(0f, 1f) - 0.18f) / (0.75f - 0.18f)).coerceIn(0f, 1f))
 
-    fun collapsedAlpha(progress: Float): Float = alpha(1f - progress * 2f)
+    fun collapsedAlpha(progress: Float): Float =
+        alpha((1f - progress.coerceIn(0f, 1f) / 0.38f).coerceIn(0f, 1f))
 }
