@@ -7,7 +7,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -38,19 +37,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SplitButtonDefaults
-import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -93,6 +86,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
@@ -107,7 +101,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -489,9 +482,8 @@ private fun ArtistScreenContent(
             headerVideoLayer = headerVideoLayer,
             modifier =
                 Modifier
-                    .padding(top = headerTop)
                     .fillMaxWidth()
-                    .height(headerImageHeight)
+                    .height(headerImageHeight + headerTop)
                     .clipToBounds()
                     .graphicsLayer {
                         val p = heroCollapseProgress()
@@ -626,7 +618,9 @@ private fun ArtistScreenContent(
                 )
             }
 
-            item(key = "artist_footer_space", contentType = "spacer") { Spacer(Modifier.height(24.dp)) }
+            item(key = "artist_footer_space", contentType = "spacer") {
+                Spacer(Modifier.height((BottomSafeSpace - contentPadding.calculateBottomPadding()).coerceAtLeast(24.dp)))
+            }
         }
         val barMenuClick = onMenuClick.takeIf { isCompact }
         if (onBackClick != null || barMenuClick != null || onRefreshClick != null) {
@@ -733,7 +727,7 @@ private fun ArtistLoadingSections(
     val imageSize = if (isSpacious) 180.dp else 135.dp
     Box(Modifier.fillMaxWidth().clearAndSetSemantics {}, contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().loadingShimmer()) {
-            Column(Modifier.padding(top = 15.dp)) {
+            Column(Modifier.padding(top = SectionSpacing)) {
                 SectionTitle(
                     title = stringResource(Res.string.artist_latest_release),
                     modifier = Modifier.padding(horizontal = horizontalPadding),
@@ -761,7 +755,7 @@ private fun ArtistLoadingSections(
                     }
                 }
             }
-            Column(Modifier.padding(top = 15.dp)) {
+            Column(Modifier.padding(top = SectionSpacing)) {
                 SectionTitle(
                     title = stringResource(Res.string.top_tracks),
                     modifier = Modifier.padding(horizontal = horizontalPadding),
@@ -853,7 +847,7 @@ private fun LazyListScope.renderArtistSections(
             val onBrowse = if (items.isVideoShelf(allowUntypedSongs = title in videoSections)) onVideoSectionClick else onSectionClick
             item(key = "section_$title", contentType = "section") {
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Column(modifier = Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().padding(top = 15.dp)) {
+                    Column(modifier = Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().padding(top = SectionSpacing)) {
                         val sectionTitle =
                             when {
                                 title == "latest_release" -> stringResource(Res.string.artist_latest_release)
@@ -922,6 +916,10 @@ private fun artistMetadata(
         else -> stringResource(Res.string.artist_metadata_pair, first, second)
     }
 
+private val SectionSpacing = 28.dp
+private val BottomSafeSpace = 160.dp
+private val ActionShape = RoundedCornerShape(14.dp)
+
 private fun heroControlsBottomPadding(compact: Boolean): Dp = if (compact) 18.dp else 24.dp
 
 @Composable
@@ -949,14 +947,10 @@ private fun ArtistHeader(
     }
     val actionsEnabled = !isPlaceholder && isHeroVisible
     val isLightSurface = MaterialTheme.colorScheme.surface.luminance() > 0.5f
-    val heroTextColor = if (isLightSurface) MaterialTheme.colorScheme.onSurface else Color.White
-    val heroSubColor = if (isLightSurface) MaterialTheme.colorScheme.onSurfaceVariant else Color.White.copy(alpha = 0.82f)
-    val textShadow =
-        if (isLightSurface) {
-            null
-        } else {
-            Shadow(color = Color.Black.copy(alpha = 0.55f), offset = Offset(0f, 3f), blurRadius = 18f)
-        }
+    val heroTextColor = MaterialTheme.colorScheme.onSurface
+    val heroSubColor = MaterialTheme.colorScheme.onSurfaceVariant
+    // Soft halo in the theme surface color keeps the name readable over busy photos.
+    val textShadow = Shadow(color = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f), offset = Offset.Zero, blurRadius = 16f)
     val heroTitleStyle =
         MaterialTheme.typography.displayMedium.copy(
             fontWeight = FontWeight(850),
@@ -989,7 +983,7 @@ private fun ArtistHeader(
                             Modifier
                         },
                     ),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            horizontalAlignment = Alignment.Start,
         ) {
             val titleModifier = Modifier.onGloballyPositioned { onTitleBottom(it.boundsInWindow().bottom) }
             val logoUrl = artistLogoUrl?.takeIf { !isLightSurface }
@@ -998,14 +992,13 @@ private fun ArtistHeader(
             if (isPlaceholder && artist.title.isBlank()) {
                 ArtistPlaceholderText(heroTitleStyle, titleModifier.loadingShimmer(), 0.45f)
             } else {
-                Box(contentAlignment = Alignment.Center) {
+                Box(contentAlignment = Alignment.CenterStart) {
                     if (!showLogo) {
                         Text(
                             text = artist.displayTitle,
                             modifier = titleModifier.then(if (isPlaceholder) Modifier.clearAndSetSemantics {} else Modifier),
                             style = heroTitleStyle,
                             color = heroTextColor,
-                            textAlign = TextAlign.Center,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -1015,6 +1008,7 @@ private fun ArtistHeader(
                             url = logoUrl,
                             contentDescription = artist.displayTitle.takeIf { showLogo && !isPlaceholder },
                             contentScale = ContentScale.Fit,
+                            alignment = Alignment.CenterStart,
                             showPlaceholderBackground = false,
                             onImageLoaded = { loaded ->
                                 loadedLogoUrl = if (loaded) logoUrl else null
@@ -1044,7 +1038,6 @@ private fun ArtistHeader(
                         text = audienceSummary,
                         style = MaterialTheme.typography.bodyMedium.copy(shadow = textShadow),
                         color = heroSubColor,
-                        textAlign = TextAlign.Center,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -1054,307 +1047,118 @@ private fun ArtistHeader(
             Spacer(Modifier.height(18.dp))
 
             val isBlocked = BlockedContent.isArtistBlocked(artist.id)
-            val pillContainer =
-                if (isLightSurface) {
-                    MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.85f)
-                } else {
-                    Color.White.copy(alpha = 0.16f)
-                }
-            val pillContent = if (isLightSurface) MaterialTheme.colorScheme.onSurface else Color.White
+            val pillContainer = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.9f)
+            val pillContent = MaterialTheme.colorScheme.onSurface
             val pillHeight = if (useCompactControls) 48.dp else 52.dp
+            val tonalColors =
+                ButtonDefaults.filledTonalButtonColors(containerColor = pillContainer, contentColor = pillContent)
 
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
+            Column(
+                modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                if (isBlocked) {
-                    ArtistUnblockButton(
-                        onClick = onUnblockClick ?: {},
-                        horizontalPadding = 20.dp,
-                        enabled = actionsEnabled && onUnblockClick != null,
-                    )
-                } else {
-                    val pillPadding = if (useCompactControls) PaddingValues(horizontal = 12.dp) else ButtonDefaults.ContentPadding
-                    val leadingToggleShapes = ButtonGroupDefaults.connectedLeadingButtonShapes()
-                    val middleToggleShapes = ButtonGroupDefaults.connectedMiddleButtonShapes()
-                    val trailingToggleShapes = ButtonGroupDefaults.connectedTrailingButtonShapes()
-                    val leadingShapes =
-                        ButtonDefaults.shapes(
-                            shape = leadingToggleShapes.shape,
-                            pressedShape = leadingToggleShapes.pressedShape,
-                        )
-                    val middleShapes =
-                        ButtonDefaults.shapes(
-                            shape = middleToggleShapes.shape,
-                            pressedShape = middleToggleShapes.pressedShape,
-                        )
-                    val trailingShapes =
-                        ButtonDefaults.shapes(
-                            shape = trailingToggleShapes.shape,
-                            pressedShape = trailingToggleShapes.pressedShape,
-                        )
-                    val subscribeLabel = stringResource(if (isSubscribed) Res.string.subscribed else Res.string.subscribe)
-                    val playLabel = stringResource(Res.string.play)
-                    val shuffleLabel = stringResource(Res.string.shuffle)
-                    val radioLabel = stringResource(Res.string.radio)
-                    val playShapes = if (showSubscribe) middleShapes else leadingShapes
-
-                    ButtonGroup(
-                        overflowIndicator = { ButtonGroupDefaults.OverflowIndicator(it) },
-                        modifier = Modifier.weight(1f, fill = false),
-                        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (showSubscribe) {
-                            customItem(
-                                buttonGroupContent = {
-                                    val interactionSource = remember { MutableInteractionSource() }
-                                    Box(contentAlignment = Alignment.Center) {
-                                        FilledTonalButton(
-                                            onClick = onSubscribeClick,
-                                            enabled = actionsEnabled,
-                                            interactionSource = interactionSource,
-                                            modifier = Modifier.animateWidth(interactionSource).height(pillHeight),
-                                            contentPadding = pillPadding,
-                                            shapes = leadingShapes,
-                                            colors =
-                                                ButtonDefaults.filledTonalButtonColors(
-                                                    containerColor =
-                                                        if (isSubscribed) {
-                                                            MaterialTheme.colorScheme.primaryContainer
-                                                        } else {
-                                                            pillContainer
-                                                        },
-                                                    contentColor =
-                                                        if (isSubscribed) {
-                                                            MaterialTheme.colorScheme.onPrimaryContainer
-                                                        } else {
-                                                            pillContent
-                                                        },
-                                                ),
-                                        ) {
-                                            Icon(
-                                                imageVector = if (isSubscribed) MetrolistIcons.Filled.Check else MetrolistIcons.Filled.Add,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(20.dp),
-                                            )
-                                            Spacer(Modifier.width(6.dp))
-                                            Text(
-                                                subscribeLabel,
-                                                fontSize = 16.sp,
-                                                fontWeight = FontWeight.SemiBold,
-                                                maxLines = 1,
-                                            )
-                                        }
-                                        SubscribeConfetti(subscribeSuccessCount, Modifier.matchParentSize())
-                                    }
-                                },
-                                menuContent = {
-                                    DropdownMenuItem(
-                                        text = { Text(subscribeLabel) },
-                                        onClick = onSubscribeClick,
-                                        enabled = actionsEnabled,
-                                    )
-                                },
-                            )
+                if (!isBlocked) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Button(
+                            onClick = onPlayAllClick,
+                            enabled = actionsEnabled,
+                            modifier = Modifier.weight(1f).height(pillHeight),
+                            shape = ActionShape,
+                        ) {
+                            ArtistActionLabel(MetrolistIcons.Filled.PlayArrow, stringResource(Res.string.play))
                         }
-
-                        customItem(
-                            buttonGroupContent = {
-                                val interactionSource = remember { MutableInteractionSource() }
-                                Button(
-                                    onClick = onPlayAllClick,
-                                    enabled = actionsEnabled,
-                                    interactionSource = interactionSource,
-                                    modifier = Modifier.animateWidth(interactionSource).height(pillHeight),
-                                    contentPadding = pillPadding,
-                                    shapes = playShapes,
-                                    colors =
-                                        ButtonDefaults.buttonColors(
-                                            containerColor = MaterialTheme.colorScheme.primary,
-                                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                                        ),
-                                ) {
-                                    Icon(
-                                        imageVector = MetrolistIcons.Filled.PlayArrow,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(24.dp),
-                                    )
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(
-                                        playLabel,
-                                        fontSize = 16.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 1,
-                                    )
-                                }
-                            },
-                            menuContent = {
-                                DropdownMenuItem(
-                                    text = { Text(playLabel) },
-                                    onClick = onPlayAllClick,
-                                    enabled = actionsEnabled,
-                                )
-                            },
-                        )
-
-                        if (useCompactControls) {
-                            customItem(
-                                buttonGroupContent = {
-                                    SplitButtonLayout(
-                                        spacing = ButtonGroupDefaults.ConnectedSpaceBetween,
-                                        leadingButton = {
-                                            val interactionSource = remember { MutableInteractionSource() }
-                                            FilledTonalButton(
-                                                onClick = onShuffleClick,
-                                                enabled = actionsEnabled,
-                                                interactionSource = interactionSource,
-                                                modifier = Modifier.animateWidth(interactionSource).height(pillHeight),
-                                                contentPadding = pillPadding,
-                                                shapes = middleShapes,
-                                                colors =
-                                                    ButtonDefaults.filledTonalButtonColors(
-                                                        containerColor = pillContainer,
-                                                        contentColor = pillContent,
-                                                    ),
-                                            ) {
-                                                Icon(
-                                                    imageVector = MetrolistIcons.Rounded.Shuffle,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(20.dp),
-                                                )
-                                                Spacer(Modifier.width(6.dp))
-                                                Text(shuffleLabel, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                                            }
-                                        },
-                                        trailingButton = {
-                                            SplitButtonDefaults.TrailingButton(
-                                                onClick = onMixClick,
-                                                enabled = actionsEnabled,
-                                                modifier = Modifier.height(pillHeight),
-                                                shapes = SplitButtonDefaults.trailingButtonShapesFor(pillHeight),
-                                                colors =
-                                                    ButtonDefaults.filledTonalButtonColors(
-                                                        containerColor = pillContainer,
-                                                        contentColor = pillContent,
-                                                    ),
-                                            ) {
-                                                Icon(
-                                                    imageVector = MetrolistIcons.Outlined.Radio,
-                                                    contentDescription = radioLabel,
-                                                    modifier = Modifier.size(24.dp),
-                                                )
-                                            }
-                                        },
-                                    )
-                                },
-                                menuContent = {
-                                    DropdownMenuItem(
-                                        text = { Text(shuffleLabel) },
-                                        onClick = onShuffleClick,
-                                        enabled = actionsEnabled,
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text(radioLabel) },
-                                        onClick = onMixClick,
-                                        enabled = actionsEnabled,
-                                    )
-                                },
-                            )
-                        } else {
-                            customItem(
-                                buttonGroupContent = {
-                                    val interactionSource = remember { MutableInteractionSource() }
-                                    FilledTonalButton(
-                                        onClick = onShuffleClick,
-                                        enabled = actionsEnabled,
-                                        interactionSource = interactionSource,
-                                        modifier = Modifier.animateWidth(interactionSource).height(pillHeight),
-                                        contentPadding = pillPadding,
-                                        shapes = middleShapes,
-                                        colors =
-                                            ButtonDefaults.filledTonalButtonColors(
-                                                containerColor = pillContainer,
-                                                contentColor = pillContent,
-                                            ),
-                                    ) {
-                                        Icon(
-                                            imageVector = MetrolistIcons.Rounded.Shuffle,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(20.dp),
-                                        )
-                                        Spacer(Modifier.width(6.dp))
-                                        Text(shuffleLabel, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                                    }
-                                },
-                                menuContent = {
-                                    DropdownMenuItem(
-                                        text = { Text(shuffleLabel) },
-                                        onClick = onShuffleClick,
-                                        enabled = actionsEnabled,
-                                    )
-                                },
-                            )
-
-                            customItem(
-                                buttonGroupContent = {
-                                    val interactionSource = remember { MutableInteractionSource() }
-                                    FilledTonalButton(
-                                        onClick = onMixClick,
-                                        enabled = actionsEnabled,
-                                        interactionSource = interactionSource,
-                                        modifier = Modifier.animateWidth(interactionSource).height(pillHeight),
-                                        contentPadding = pillPadding,
-                                        shapes = trailingShapes,
-                                        colors =
-                                            ButtonDefaults.filledTonalButtonColors(
-                                                containerColor = pillContainer,
-                                                contentColor = pillContent,
-                                            ),
-                                    ) {
-                                        Icon(
-                                            imageVector = MetrolistIcons.Outlined.Radio,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(20.dp),
-                                        )
-                                        Spacer(Modifier.width(6.dp))
-                                        Text(radioLabel, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                                    }
-                                },
-                                menuContent = {
-                                    DropdownMenuItem(
-                                        text = { Text(radioLabel) },
-                                        onClick = onMixClick,
-                                        enabled = actionsEnabled,
-                                    )
-                                },
-                            )
+                        FilledTonalButton(
+                            onClick = onShuffleClick,
+                            enabled = actionsEnabled,
+                            modifier = Modifier.weight(1f).height(pillHeight),
+                            shape = ActionShape,
+                            colors = tonalColors,
+                        ) {
+                            ArtistActionLabel(MetrolistIcons.Rounded.Shuffle, stringResource(Res.string.shuffle))
                         }
                     }
                 }
 
-                if (showInlineMenu && onMenuClick != null) {
-                    FilledTonalIconButton(
-                        onClick = onMenuClick,
-                        enabled = isHeroVisible,
-                        modifier = Modifier.size(pillHeight).navigationPopupSource(),
-                        shape = CircleShape,
-                        colors =
-                            IconButtonDefaults.filledTonalIconButtonColors(
-                                containerColor = pillContainer,
-                                contentColor = pillContent,
-                            ),
-                    ) {
-                        Icon(
-                            imageVector = MetrolistIcons.Default.MoreVert,
-                            contentDescription = stringResource(Res.string.artist_actions),
-                            modifier = Modifier.size(20.dp),
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (isBlocked) {
+                        ArtistUnblockButton(
+                            onClick = onUnblockClick ?: {},
+                            horizontalPadding = 20.dp,
+                            enabled = actionsEnabled && onUnblockClick != null,
                         )
+                    } else {
+                        if (showSubscribe) {
+                            Box(Modifier.weight(1f, fill = false), contentAlignment = Alignment.Center) {
+                                FilledTonalButton(
+                                    onClick = onSubscribeClick,
+                                    enabled = actionsEnabled,
+                                    modifier = Modifier.height(pillHeight),
+                                    shape = ActionShape,
+                                    colors =
+                                        if (isSubscribed) {
+                                            ButtonDefaults.filledTonalButtonColors(
+                                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            )
+                                        } else {
+                                            tonalColors
+                                        },
+                                ) {
+                                    ArtistActionLabel(
+                                        if (isSubscribed) MetrolistIcons.Filled.Check else MetrolistIcons.Filled.Add,
+                                        stringResource(if (isSubscribed) Res.string.subscribed else Res.string.subscribe),
+                                    )
+                                }
+                                SubscribeConfetti(subscribeSuccessCount, Modifier.matchParentSize())
+                            }
+                        }
+                        FilledTonalButton(
+                            onClick = onMixClick,
+                            enabled = actionsEnabled,
+                            modifier = Modifier.height(pillHeight),
+                            shape = ActionShape,
+                            colors = tonalColors,
+                        ) {
+                            ArtistActionLabel(MetrolistIcons.Outlined.Radio, stringResource(Res.string.radio))
+                        }
+                    }
+
+                    if (showInlineMenu && onMenuClick != null) {
+                        FilledTonalIconButton(
+                            onClick = onMenuClick,
+                            enabled = isHeroVisible,
+                            modifier = Modifier.size(pillHeight).navigationPopupSource(),
+                            shape = ActionShape,
+                            colors =
+                                IconButtonDefaults.filledTonalIconButtonColors(
+                                    containerColor = pillContainer,
+                                    contentColor = pillContent,
+                                ),
+                        ) {
+                            Icon(
+                                imageVector = MetrolistIcons.Default.MoreVert,
+                                contentDescription = stringResource(Res.string.artist_actions),
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun ArtistActionLabel(
+    icon: ImageVector,
+    label: String,
+) {
+    Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+    Spacer(Modifier.width(6.dp))
+    Text(label, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
 @Composable
@@ -1437,44 +1241,29 @@ private fun ArtistHeaderImage(
                     .fillMaxSize()
                     .background(
                         Brush.horizontalGradient(
-                            0f to Color.Black.copy(alpha = 0.6f),
+                            0f to surface.copy(alpha = 0.6f),
                             0.15f to Color.Transparent,
                             0.85f to Color.Transparent,
-                            1f to Color.Black.copy(alpha = 0.6f),
+                            1f to surface.copy(alpha = 0.6f),
                         ),
                     ),
             )
         }
+        // Light themes need a light top scrim so dark status bar icons stay visible.
+        val topScrim = if (surface.luminance() > 0.5f) surface.copy(alpha = 0.35f) else Color.Black.copy(alpha = 0.3f)
         Box(
             Modifier
                 .fillMaxSize()
                 .background(
-                    if (square) {
-                        // Blend the lower third into surface so overlaid hero text and pills remain legible.
-                        Brush.verticalGradient(
-                            0f to Color.Black.copy(alpha = 0.25f),
-                            0.20f to Color.Transparent,
-                            0.56f to surface.copy(alpha = 0.28f),
-                            0.80f to surface.copy(alpha = 0.80f),
-                            1f to surface,
-                        )
-                    } else if (isWide) {
-                        Brush.verticalGradient(
-                            0f to Color.Black.copy(alpha = 0.25f),
-                            0.22f to Color.Transparent,
-                            0.60f to surface.copy(alpha = 0.28f),
-                            0.82f to surface.copy(alpha = 0.80f),
-                            1f to surface,
-                        )
-                    } else {
-                        Brush.verticalGradient(
-                            0f to Color.Black.copy(alpha = 0.25f),
-                            0.3f to Color.Transparent,
-                            0.6f to surface.copy(alpha = 0.5f),
-                            0.85f to surface.copy(alpha = 0.88f),
-                            1f to surface,
-                        )
-                    },
+                    Brush.verticalGradient(
+                        0f to topScrim,
+                        0.22f to Color.Transparent,
+                        0.38f to surface.copy(alpha = 0.08f),
+                        0.52f to surface.copy(alpha = 0.42f),
+                        0.66f to surface.copy(alpha = 0.80f),
+                        0.80f to surface.copy(alpha = 0.95f),
+                        1f to surface,
+                    ),
                 ),
         )
     }
@@ -1507,7 +1296,7 @@ private fun ArtistUnblockButton(
         enabled = enabled,
         modifier = Modifier.height(48.dp),
         contentPadding = PaddingValues(horizontal = horizontalPadding),
-        shapes = ButtonDefaults.shapes(),
+        shape = ActionShape,
     ) {
         Icon(MetrolistIcons.Filled.Remove, null, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
@@ -2098,12 +1887,7 @@ private fun ArtistCompactSongColumn(
                     }
                 }
                 songContainer(song, row)
-                if (index < songs.lastIndex) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(start = 62.dp, end = 6.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-                    )
-                }
+                if (index < songs.lastIndex) Spacer(Modifier.height(4.dp))
             }
         }
     }
@@ -2324,7 +2108,7 @@ private fun ArtistAboutCard(
     }
     val photoUrl = displayedUrl
     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Column(modifier = Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().padding(top = 15.dp)) {
+        Column(modifier = Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().padding(top = SectionSpacing)) {
             SectionTitle(
                 title = stringResource(Res.string.artist_about_title),
                 modifier = Modifier.padding(horizontal = if (isWide) 24.dp else 16.dp),
