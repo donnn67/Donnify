@@ -157,6 +157,6 @@ private fun LoadingArtwork(
                 modifier = Modifier.size(28.dp),
             )
         }
-        if (!loaded && animate) ContainedLoadingIndicator(Modifier.size(32.dp).alpha(1f - imageAlpha))
+        if (!loaded && animate) IosSpinner(modifier = Modifier.alpha(1f - imageAlpha), size = 32.dp)
     }
 }

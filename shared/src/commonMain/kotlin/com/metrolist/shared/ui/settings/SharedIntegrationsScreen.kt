@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -28,7 +27,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
@@ -78,6 +76,7 @@ import com.metrolist.shared.scrobble.ScrobbleSessions
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.GlobalYouTube
 import com.metrolist.shared.ui.components.AlertDialog
+import com.metrolist.shared.ui.components.IosSpinner
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.icons.MetrolistIconsBrand
@@ -1187,7 +1186,7 @@ private fun ScrobbleLoginDialog(
                 shapes = ButtonDefaults.shapes(),
             ) {
                 if (connecting) {
-                    LoadingIndicator(Modifier.size(18.dp))
+                    IosSpinner(size = 18.dp)
                     Spacer(Modifier.width(8.dp))
                 }
                 Text(stringResource(Res.string.connect))

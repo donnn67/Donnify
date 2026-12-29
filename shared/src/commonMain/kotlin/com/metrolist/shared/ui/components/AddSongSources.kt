@@ -116,7 +116,7 @@ fun AddSongSources(
             when {
                 result == null -> {
                     Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                        ContainedLoadingIndicator()
+                        IosSpinner(size = 28.dp)
                     }
                 }
 

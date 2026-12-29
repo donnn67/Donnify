@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.ux_audio
 import com.metrolist.shared.generated.resources.video
+import com.metrolist.shared.ui.components.IosSpinner
 import com.metrolist.shared.ui.glass.playerTopContentColor
 import com.metrolist.shared.ui.glass.playerTopGlass
 import com.metrolist.shared.ui.glass.playerTopLens
@@ -159,7 +159,7 @@ private fun SwitcherItem(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (loading) {
-            LoadingIndicator(modifier = Modifier.size(18.dp), color = color)
+            IosSpinner(size = 18.dp, color = color)
         } else {
             Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
         }

@@ -119,7 +119,7 @@ fun DownloadPlaylistFilterBar(
                 }
             }
         }
-        if (state.loading) ContainedLoadingIndicator()
+        if (state.loading) IosSpinner(size = 20.dp)
         if (state.failed) Text(stringResource(Res.string.download_filter_unavailable), color = MaterialTheme.colorScheme.error)
     }
 }

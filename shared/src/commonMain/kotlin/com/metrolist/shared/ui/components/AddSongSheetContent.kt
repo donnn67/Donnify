@@ -196,7 +196,7 @@ fun AddSongSheetContent(
                             .padding(24.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    ContainedLoadingIndicator()
+                    IosSpinner(size = 28.dp)
                 }
             }
         }

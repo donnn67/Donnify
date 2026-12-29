@@ -192,7 +192,7 @@ fun PlayerMenuActionIcon(
     modifier: Modifier = Modifier,
 ) {
     if (action.isLoading) {
-        ContainedLoadingIndicator(modifier)
+        IosSpinner(modifier)
     } else {
         Icon(action.icon, contentDescription = null, modifier = modifier)
     }

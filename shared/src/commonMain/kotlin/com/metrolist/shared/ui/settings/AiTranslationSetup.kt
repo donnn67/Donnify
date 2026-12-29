@@ -17,7 +17,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -45,6 +44,7 @@ import com.metrolist.shared.api.lyrics.lyricsTranslationFailure
 import com.metrolist.shared.generated.resources.*
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.canonicalAppLanguageTag
+import com.metrolist.shared.ui.components.IosSpinner
 import com.metrolist.shared.ui.components.lyrics.messageResource
 import com.metrolist.shared.ui.menu.ExpressiveSelectionMenu
 import com.metrolist.shared.ui.menu.trackPressPosition
@@ -176,7 +176,7 @@ internal fun AiTranslationSetup(
                         Text(stringResource(Res.string.ai_setup_verify_description))
                         AnimatedVisibility(verifying) {
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                LoadingIndicator()
+                                IosSpinner()
                                 Text(stringResource(Res.string.ai_setup_verifying))
                             }
                         }

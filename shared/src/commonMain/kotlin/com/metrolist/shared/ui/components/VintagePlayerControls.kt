@@ -27,7 +27,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -194,12 +193,11 @@ fun VintagePlayerControls(
             ) {
                 if (isLoading && showLoadingIndicator) {
                     val loadingText = stringResource(Res.string.loading)
-                    LoadingIndicator(
+                    IosSpinner(
                         modifier =
                             Modifier
-                                .size(
-                                    (playIconSize * 0.6f).coerceIn(20.dp, 40.dp),
-                                ).semantics { contentDescription = loadingText },
+                                .semantics { contentDescription = loadingText },
+                        size = (playIconSize * 0.6f).coerceIn(20.dp, 40.dp),
                         color = sideButtonColor,
                     )
                 } else {

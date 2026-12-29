@@ -59,7 +59,6 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalToggleButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
@@ -159,6 +158,7 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.CrossfadeArtwork
 import com.metrolist.shared.ui.components.ExplicitBadge
+import com.metrolist.shared.ui.components.IosSpinner
 import com.metrolist.shared.ui.components.PlayerConnectedButtonGroup
 import com.metrolist.shared.ui.components.PlayerLikeShareButtons
 import com.metrolist.shared.ui.components.PlayerPrimaryControls
@@ -767,10 +767,7 @@ private fun LandscapePlayerModeSwitcher(
                 ),
         ) {
             if (isResolving && isVideoActive && LocalPlayerContentActive.current) {
-                LoadingIndicator(
-                    modifier = Modifier.size(18.dp),
-                    color = MaterialTheme.colorScheme.primary,
-                )
+                IosSpinner(size = 18.dp, color = MaterialTheme.colorScheme.primary)
             } else {
                 Icon(
                     imageVector = if (songSelected) MetrolistIcons.Filled.Headphones else MetrolistIcons.Outlined.Headphones,
@@ -793,10 +790,7 @@ private fun LandscapePlayerModeSwitcher(
                 ),
         ) {
             if (isResolving && !isVideoActive && LocalPlayerContentActive.current) {
-                LoadingIndicator(
-                    modifier = Modifier.size(18.dp),
-                    color = MaterialTheme.colorScheme.primary,
-                )
+                IosSpinner(size = 18.dp, color = MaterialTheme.colorScheme.primary)
             } else {
                 Icon(
                     imageVector =

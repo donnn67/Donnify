@@ -5,8 +5,12 @@
 
 package com.metrolist.shared.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicatorDefaults
@@ -15,6 +19,7 @@ import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -24,7 +29,6 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.loading
 import org.jetbrains.compose.resources.stringResource
-import androidx.compose.material3.ContainedLoadingIndicator as MaterialContainedLoadingIndicator
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -34,17 +38,15 @@ fun ContainedLoadingIndicator(
     indicatorColor: Color = LoadingIndicatorDefaults.containedIndicatorColor,
     label: String = stringResource(Res.string.loading),
 ) {
-    MaterialContainedLoadingIndicator(
-        modifier =
-            modifier.semantics {
-                contentDescription = label
-                liveRegion = LiveRegionMode.Polite
-            },
+    SpinnerBadge(
+        modifier = modifier,
         containerColor = containerColor,
         indicatorColor = indicatorColor,
+        label = label,
     )
 }
 
+@Suppress("UNUSED_PARAMETER")
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ContainedLoadingIndicator(
@@ -54,16 +56,45 @@ fun ContainedLoadingIndicator(
     indicatorColor: Color = LoadingIndicatorDefaults.containedIndicatorColor,
     label: String = stringResource(Res.string.loading),
 ) {
-    MaterialContainedLoadingIndicator(
-        progress = progress,
-        modifier =
-            modifier.semantics {
-                contentDescription = label
-                liveRegion = LiveRegionMode.Polite
-            },
+    SpinnerBadge(
+        modifier = modifier,
         containerColor = containerColor,
         indicatorColor = indicatorColor,
+        label = label,
     )
+}
+
+@Composable
+private fun SpinnerBadge(
+    modifier: Modifier,
+    containerColor: Color,
+    indicatorColor: Color,
+    label: String,
+) {
+    Box(
+        modifier =
+            modifier
+                .size(48.dp)
+                .semantics {
+                    contentDescription = label
+                    liveRegion = LiveRegionMode.Polite
+                },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier.fillMaxSize().clip(CircleShape).background(containerColor),
+            contentAlignment = Alignment.Center,
+        ) {
+            BoxWithConstraints(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                val dimension = minOf(maxWidth, maxHeight)
+                val spinnerSize = if (dimension.value.isFinite()) dimension * 0.58f else 24.dp
+                IosSpinner(size = spinnerSize, color = indicatorColor)
+            }
+        }
+    }
 }
 
 @Composable
