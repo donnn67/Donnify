@@ -1,6 +1,17 @@
 package com.metrolist.android.onboarding
 
+import android.provider.Settings as AndroidSettings
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -8,6 +19,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -43,15 +55,24 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -96,6 +117,7 @@ import com.metrolist.shared.state.GlobalYouTube
 import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.utils.PowerSaver
 import org.jetbrains.compose.resources.stringResource
 
 private const val PrivacyPolicyUrl = "https://metrolist.cc/privacy"
@@ -289,7 +311,7 @@ private fun WelcomePage(
             }
         },
     ) {
-        Image(painterResource(DonnifyLogo), contentDescription = null, modifier = Modifier.size(128.dp))
+        AnimatedDonnifyLogo()
         Text(
             "Donnify",
             style = MaterialTheme.typography.displayMedium,
@@ -304,6 +326,126 @@ private fun WelcomePage(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 8.dp),
+        )
+    }
+}
+
+@Composable
+private fun rememberReduceMotion(): Boolean {
+    val context = LocalContext.current
+    val systemAnimatorScale =
+        remember(context) {
+            runCatching {
+                AndroidSettings.Global.getFloat(
+                    context.contentResolver,
+                    AndroidSettings.Global.ANIMATOR_DURATION_SCALE,
+                    1f,
+                )
+            }.getOrDefault(1f)
+        }
+    return systemAnimatorScale == 0f || PowerSaver.reduceEffects
+}
+
+@Composable
+private fun AnimatedDonnifyLogo() {
+    val reduceMotion = rememberReduceMotion()
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { visible = true }
+    val scale by animateFloatAsState(
+        targetValue = if (visible) 1f else 0.78f,
+        animationSpec =
+            if (reduceMotion) {
+                snap()
+            } else {
+                spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)
+            },
+        label = "welcomeLogoScale",
+    )
+    val alpha by animateFloatAsState(
+        targetValue = if (visible) 1f else 0f,
+        animationSpec =
+            if (reduceMotion) {
+                snap()
+            } else {
+                tween(durationMillis = 520, easing = FastOutSlowInEasing)
+            },
+        label = "welcomeLogoAlpha",
+    )
+    val lift by animateDpAsState(
+        targetValue = if (visible) 0.dp else 16.dp,
+        animationSpec =
+            if (reduceMotion) {
+                snap()
+            } else {
+                spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)
+            },
+        label = "welcomeLogoLift",
+    )
+    val liftPx = with(LocalDensity.current) { lift.toPx() }
+    Box(modifier = Modifier.size(176.dp), contentAlignment = Alignment.Center) {
+        if (reduceMotion) {
+            WelcomeLogoGlow(progress = 0.5f, modifier = Modifier.fillMaxSize())
+        } else {
+            val transition = rememberInfiniteTransition(label = "welcomeLogoGlow")
+            val breathe by transition.animateFloat(
+                initialValue = 0f,
+                targetValue = 1f,
+                animationSpec =
+                    infiniteRepeatable(
+                        animation = tween(durationMillis = 2600, easing = FastOutSlowInEasing),
+                        repeatMode = RepeatMode.Reverse,
+                    ),
+                label = "welcomeLogoBreathe",
+            )
+            WelcomeLogoGlow(progress = breathe, modifier = Modifier.fillMaxSize())
+        }
+        Image(
+            painter = painterResource(DonnifyLogo),
+            contentDescription = null,
+            modifier =
+                Modifier
+                    .size(128.dp)
+                    .graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                        this.alpha = alpha
+                        translationY = liftPx
+                    },
+        )
+    }
+}
+
+@Composable
+private fun WelcomeLogoGlow(
+    progress: Float,
+    modifier: Modifier = Modifier,
+) {
+    val primary = MaterialTheme.colorScheme.primary
+    val tertiary = MaterialTheme.colorScheme.tertiary
+    Canvas(modifier = modifier) {
+        val center = Offset(size.width / 2f, size.height / 2f)
+        val baseRadius = size.minDimension * 0.36f
+        val pulseRadius = baseRadius * (1f + 0.05f * progress)
+        drawCircle(
+            brush =
+                Brush.radialGradient(
+                    colors =
+                        listOf(
+                            primary.copy(alpha = 0.15f + 0.06f * progress),
+                            tertiary.copy(alpha = 0.05f + 0.03f * progress),
+                            Color.Transparent,
+                        ),
+                    center = center,
+                    radius = pulseRadius * 1.55f,
+                ),
+            radius = pulseRadius * 1.55f,
+            center = center,
+        )
+        drawCircle(
+            color = primary.copy(alpha = 0.14f + 0.08f * progress),
+            radius = pulseRadius * 1.06f,
+            center = center,
+            style = Stroke(width = 1.25.dp.toPx()),
         )
     }
 }

@@ -2,7 +2,6 @@
 
 package com.metrolist.android.ui.components
 
-import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -27,13 +26,10 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
-import androidx.core.net.toUri
 import com.metrolist.android.update.GitHubRelease
-import com.metrolist.android.utils.startActivitySafely
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.updates_available_title
 import com.metrolist.shared.generated.resources.updates_changelog_preview
@@ -92,7 +88,6 @@ fun UpdateAvailableDialog(
     onRemindLater: () -> Unit,
     onDontShowAgain: () -> Unit,
 ) {
-    val context = LocalContext.current
     val shape = RoundedCornerShape(28.dp)
     val typography = MaterialTheme.typography
 
@@ -139,13 +134,7 @@ fun UpdateAvailableDialog(
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
-                        onClick = {
-                            val url = release.apk?.downloadUrl ?: release.htmlUrl
-                            context.startActivitySafely(
-                                Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                            )
-                            onUpdateNow()
-                        },
+                        onClick = onUpdateNow,
                         modifier = Modifier.fillMaxWidth(),
                         shapes = ButtonDefaults.shapes(),
                         colors =

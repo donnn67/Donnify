@@ -56,9 +56,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -304,7 +302,6 @@ import com.metrolist.shared.generated.resources.updates_action
 import com.metrolist.shared.generated.resources.updates_available_message
 import com.metrolist.shared.generated.resources.updates_available_title
 import com.metrolist.shared.generated.resources.updates_changelog_preview
-import com.metrolist.shared.generated.resources.updates_pending_parenthetical
 import com.metrolist.shared.generated.resources.youtube_music
 import com.metrolist.shared.generated.resources.youtube_session_expired_message
 import com.metrolist.shared.generated.resources.youtube_session_expired_title
@@ -617,6 +614,11 @@ fun MetrolistApp(
         var updatePrompt by remember { mutableStateOf<GitHubRelease?>(null) }
     var snoozedUpdateKey by remember { mutableStateOf<String?>(null) }
         var installedReleaseNotes by remember { mutableStateOf<GitHubRelease?>(null) }
+        var startupUpdateReady by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) {
+            delay(STARTUP_UPDATE_PROMPT_DELAY_MS)
+            startupUpdateReady = true
+        }
         val updateScope = rememberCoroutineScope()
         val appUpdateState by AppUpdateManager.state.collectAsState()
         val hasPendingUpdate =
@@ -728,10 +730,13 @@ fun MetrolistApp(
 
         SupportPrompt()
 
-        PopupContent(updatePrompt) { release ->
+        PopupContent(if (startupUpdateReady) updatePrompt else null) { release ->
             UpdateAvailableDialog(
                 release = release,
-                onUpdateNow = { updatePrompt = null },
+                onUpdateNow = {
+                    updatePrompt = null
+                    navigator.navigate(Screen.UpdateDetails)
+                },
                 onRemindLater = {
                     snoozedUpdateKey = release.updateKey
             Settings.shared.launchesSinceUpdatePrompt = 0
@@ -1569,7 +1574,7 @@ fun MetrolistApp(
                                                             hasPendingUpdate &&
                                                                 displayedTopBarRoute == Screen.Home &&
                                                                 playbackNetworkState.connected,
-                                                        onWarningClick = { navigator.navigate(Screen.Updates) },
+                                                        onWarningClick = { navigator.navigate(Screen.UpdateDetails) },
                                                     )
                                                 }
                                                 val topBarSubtitle: @Composable () -> Unit = {
@@ -1895,14 +1900,16 @@ fun MetrolistApp(
                                                     }
                                                 }
 
-                                                installedReleaseNotes?.let { release ->
-                                                    ReleaseNotesSheet(
-                                                        release = release,
-                                                        onDismiss = {
-                                                            installedReleaseNotes = null
-                                                            AppUpdateManager.clearPendingRelease()
-                                                        },
-                                                    )
+                                                if (startupUpdateReady) {
+                                                    installedReleaseNotes?.let { release ->
+                                                        ReleaseNotesSheet(
+                                                            release = release,
+                                                            onDismiss = {
+                                                                installedReleaseNotes = null
+                                                                AppUpdateManager.clearPendingRelease()
+                                                            },
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }
@@ -2431,26 +2438,38 @@ private fun AppTitleWithUpdateWarning(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.titleLargeEmphasized,
+            modifier = Modifier.weight(1f, fill = false),
         )
         if (showWarning) {
-            Text(
-                text = stringResource(Res.string.updates_pending_parenthetical),
-                modifier =
-                    Modifier
-                        .weight(1f, fill = false)
-                        .padding(start = 4.dp)
-                        .heightIn(min = 48.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable(role = Role.Button, onClick = onWarningClick)
-                        .wrapContentHeight()
-                        .padding(horizontal = 4.dp),
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            UpdatePendingPill(onClick = onWarningClick)
         }
+    }
+}
+
+@Composable
+private fun UpdatePendingPill(onClick: () -> Unit) {
+    val accent = MaterialTheme.colorScheme.primary
+    Row(
+        modifier =
+            Modifier
+                .padding(start = 8.dp)
+                .heightIn(min = 32.dp)
+                .clip(CircleShape)
+                .background(accent.copy(alpha = 0.12f))
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(horizontal = 10.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(accent))
+        Text(
+            text = stringResource(Res.string.updates_action),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            color = accent,
+            maxLines = 1,
+            softWrap = false,
+        )
     }
 }
 
@@ -3228,5 +3247,7 @@ val LocalImmersiveContent = staticCompositionLocalOf<MutableState<Boolean>> { mu
 // The local intent stays true while buffering, and a Cast session holds the install even while paused because installing ends it.
 private fun PlayerConnection.playbackActive() =
     combine(wantsPlaybackState, isPlaying, castState) { wants, playing, cast -> wants || playing || cast.isConnected }
+
+private const val STARTUP_UPDATE_PROMPT_DELAY_MS = 1400L
 
 private var snoozedUpdateVersion: String? = null
