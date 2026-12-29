@@ -8,6 +8,13 @@ internal enum class OnboardingDestination {
     BACKUP_RESTORE,
 }
 
+internal enum class DonnifyStep {
+    WELCOME,
+    MIGRATION,
+    SETUP,
+    READY,
+}
+
 internal data class OnboardingAccount(
     val service: String,
     val displayName: String,

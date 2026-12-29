@@ -1,19 +1,19 @@
 package com.metrolist.android.onboarding
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -27,337 +27,458 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.SubcomposeAsyncImage
 import com.metrolist.android.R
 import com.metrolist.android.ui.component.Material3SettingsGroup
 import com.metrolist.android.ui.component.Material3SettingsItem
+import com.metrolist.android.ui.screens.IosSpinner
 import com.metrolist.shared.BuildConfig as SharedBuildConfig
 import com.metrolist.shared.api.lastfm.LastFM
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.action_login
+import com.metrolist.shared.generated.resources.back
+import com.metrolist.shared.generated.resources.continue_action
 import com.metrolist.shared.generated.resources.migrated
 import com.metrolist.shared.generated.resources.onboarding_account_picture
+import com.metrolist.shared.generated.resources.onboarding_continue_without_migration
+import com.metrolist.shared.generated.resources.onboarding_crash_reports_description
+import com.metrolist.shared.generated.resources.onboarding_crash_reports_title
+import com.metrolist.shared.generated.resources.onboarding_language_lyrics_description
+import com.metrolist.shared.generated.resources.onboarding_library_migrated_description
+import com.metrolist.shared.generated.resources.onboarding_library_migrated_title
+import com.metrolist.shared.generated.resources.onboarding_migrate_library
+import com.metrolist.shared.generated.resources.onboarding_migration_complete_description
+import com.metrolist.shared.generated.resources.onboarding_migration_complete_title
+import com.metrolist.shared.generated.resources.onboarding_migration_description
+import com.metrolist.shared.generated.resources.onboarding_migration_recovery_description
+import com.metrolist.shared.generated.resources.onboarding_migration_title
 import com.metrolist.shared.generated.resources.onboarding_no_saved_accounts
+import com.metrolist.shared.generated.resources.onboarding_notifications_description
+import com.metrolist.shared.generated.resources.onboarding_notifications_title
 import com.metrolist.shared.generated.resources.onboarding_restore_backup
 import com.metrolist.shared.generated.resources.onboarding_settings_hint
 import com.metrolist.shared.generated.resources.ready_to_migrate
+import com.metrolist.shared.generated.resources.settings_localization
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.GlobalYouTube
 import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.icons.MetrolistIcons
-import com.metrolist.shared.ui.onboarding.OnboardingPage
-import com.metrolist.shared.ui.onboarding.OnboardingPageContent
 import org.jetbrains.compose.resources.stringResource
 
-// Isi dengan URL privacy policy yang sama seperti di komponen shared. Kosong = link disembunyikan.
-private val PrivacyPolicyUrl: String = ""
+private const val PrivacyPolicyUrl = "https://metrolist.cc/privacy"
 
-private val Obsidian = Color(0xFF08080B)
-private val ButtonShape = RoundedCornerShape(16.dp)
+// Ganti di sini kalau resource logo Donnify bernama lain.
+private val DonnifyLogo = R.drawable.splash_d
+
+private val ButtonShape = RoundedCornerShape(14.dp)
+private val CardShape = RoundedCornerShape(20.dp)
+
+internal data class OnboardingUiState(
+    val step: DonnifyStep,
+    val stepIndex: Int,
+    val stepCount: Int,
+    val hasPendingMigration: Boolean,
+    val migrationDone: Boolean,
+    val isWorking: Boolean,
+    val error: String?,
+    val notificationsOn: Boolean,
+    val showCrashReports: Boolean,
+    val sendCrashReports: Boolean,
+    val signedIn: Boolean,
+    val accounts: List<OnboardingAccount>,
+)
 
 @Composable
 internal fun OnboardingContent(
-    content: OnboardingPageContent,
-    preferences: @Composable (OnboardingPage) -> Unit,
-    accounts: List<OnboardingAccount>,
+    state: OnboardingUiState,
+    preferences: @Composable () -> Unit,
+    onBack: () -> Unit,
+    onNext: () -> Unit,
+    onMigrate: () -> Unit,
+    onStartFresh: () -> Unit,
+    onToggleNotifications: (Boolean) -> Unit,
+    onToggleCrashReports: (Boolean) -> Unit,
+    onStart: () -> Unit,
     onLogin: () -> Unit,
     onRestore: () -> Unit,
-    @Suppress("UNUSED_PARAMETER") previousContent: OnboardingPageContent? = null,
 ) {
     val isTv = LocalIsTv.current
     val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(isTv, content.page, content.isWorking) {
-        if (isTv && !content.isWorking) {
+    LaunchedEffect(isTv, state.step, state.isWorking) {
+        if (isTv && !state.isWorking) {
             withFrameNanos { }
             focusRequester.requestFocus()
         }
     }
-    BackHandler(enabled = content.onBack != null && !content.isWorking) { content.onBack?.invoke() }
 
-    val scheme = MaterialTheme.colorScheme
-    val dark = scheme.background.luminance() < 0.5f
-    val base = if (dark) Obsidian else scheme.background
-    val glow = scheme.primary.copy(alpha = if (dark) 0.16f else 0.10f)
-
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(base)
-            .drawBehind {
-                drawRect(
-                    Brush.radialGradient(
-                        colors = listOf(glow, Color.Transparent),
-                        center = Offset(size.width / 2f, size.height * 0.2f),
-                        radius = size.width * 0.9f,
-                    ),
-                )
-            }.windowInsetsPadding(WindowInsets.safeDrawing),
-        contentAlignment = Alignment.TopCenter,
-    ) {
-        Column(Modifier.widthIn(max = 480.dp).fillMaxSize().padding(horizontal = 24.dp)) {
-            TopBar(content)
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), contentAlignment = Alignment.TopCenter) {
             AnimatedContent(
-                targetState = content,
-                contentKey = { it.page },
+                targetState = state,
+                contentKey = { it.step },
                 transitionSpec = {
-                    val direction = if (targetState.step >= initialState.step) 1 else -1
-                    val motion = spring<IntOffset>(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow)
-                    (slideInHorizontally(motion) { direction * it / 4 } + fadeIn()) togetherWith
-                        (slideOutHorizontally(motion) { -direction * it / 4 } + fadeOut())
+                    val direction = if (targetState.stepIndex >= initialState.stepIndex) 1 else -1
+                    (slideInHorizontally(tween(280)) { direction * it / 5 } + fadeIn(tween(220))) togetherWith
+                        (slideOutHorizontally(tween(220)) { -direction * it / 5 } + fadeOut(tween(150)))
                 },
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                label = "onboardingStep",
-            ) { target ->
-                val active = target.page == content.page
-                // Halaman yang sedang keluar tetap menampilkan akun terakhirnya.
-                var pageAccounts by remember { mutableStateOf(accounts) }
-                if (active) pageAccounts = accounts
-                PageBody(target, dark, preferences, pageAccounts, onLogin, onRestore)
+                modifier = Modifier.widthIn(max = 480.dp).fillMaxSize(),
+                label = "donnifyStep",
+            ) { page ->
+                val primary =
+                    if (isTv && page.step == state.step) Modifier.focusRequester(focusRequester) else Modifier
+                when (page.step) {
+                    DonnifyStep.WELCOME -> WelcomePage(page, primary, onNext, onLogin, onRestore)
+                    DonnifyStep.MIGRATION -> MigrationPage(page, primary, onBack, onNext, onMigrate, onStartFresh)
+                    DonnifyStep.SETUP ->
+                        SetupPage(page, primary, preferences, onBack, onNext, onToggleNotifications, onToggleCrashReports)
+                    DonnifyStep.READY -> ReadyPage(page, primary, onBack, onStart, onLogin, onRestore)
+                }
             }
-            BottomActions(content, dark, if (isTv) Modifier.focusRequester(focusRequester) else Modifier)
         }
     }
 }
 
+/** Kerangka halaman: header opsional, isi yang bisa digulir, aksi menempel di bawah. */
 @Composable
-private fun TopBar(content: OnboardingPageContent) {
+private fun PageFrame(
+    state: OnboardingUiState,
+    onBack: (() -> Unit)?,
+    actions: @Composable ColumnScope.() -> Unit,
+    centered: Boolean = false,
+    body: @Composable ColumnScope.() -> Unit,
+) {
     val scheme = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-            repeat(content.stepCount) { index ->
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .height(3.dp)
-                        .background(
-                            if (index < content.step) scheme.primary else scheme.onBackground.copy(alpha = 0.14f),
-                            CircleShape,
-                        ),
-                )
+    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
+        if (onBack != null) {
+            Box(Modifier.fillMaxWidth().height(56.dp)) {
+                TextButton(onClick = onBack, enabled = !state.isWorking, modifier = Modifier.align(Alignment.CenterStart)) {
+                    Text(stringResource(Res.string.back))
+                }
+                Row(Modifier.align(Alignment.CenterEnd), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    repeat(state.stepCount - 1) { index ->
+                        Box(
+                            Modifier
+                                .size(width = if (index == state.stepIndex - 1) 18.dp else 6.dp, height = 6.dp)
+                                .background(
+                                    if (index == state.stepIndex - 1) scheme.primary else scheme.outlineVariant,
+                                    CircleShape,
+                                ),
+                        )
+                    }
+                }
             }
         }
-        Box(Modifier.height(48.dp), contentAlignment = Alignment.CenterStart) {
-            val back = content.onBack
-            if (back != null) {
-                TextButton(onClick = back, enabled = !content.isWorking) { Text(content.backLabel) }
+        Column(
+            modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = if (centered) Arrangement.Center else Arrangement.Top,
+            content = body,
+        )
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            state.error?.let {
+                Text(it, color = scheme.error, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
             }
+            actions()
         }
     }
 }
 
 @Composable
-private fun PageBody(
-    content: OnboardingPageContent,
-    dark: Boolean,
-    preferences: @Composable (OnboardingPage) -> Unit,
-    accounts: List<OnboardingAccount>,
+private fun Heading(
+    title: String,
+    description: String,
+    align: TextAlign = TextAlign.Start,
+) {
+    Text(
+        title,
+        style = MaterialTheme.typography.headlineLarge,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = (-0.5).sp,
+        color = MaterialTheme.colorScheme.onBackground,
+        textAlign = align,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Text(
+        description,
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = align,
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 24.dp),
+    )
+}
+
+@Composable
+private fun PrimaryButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    Button(onClick = onClick, enabled = enabled, shape = ButtonShape, modifier = modifier.fillMaxWidth().heightIn(min = 54.dp)) {
+        Text(label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun WelcomePage(
+    state: OnboardingUiState,
+    primaryModifier: Modifier,
+    onNext: () -> Unit,
     onLogin: () -> Unit,
     onRestore: () -> Unit,
 ) {
-    val scheme = MaterialTheme.colorScheme
-    val welcome = content.page == OnboardingPage.WELCOME
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = if (welcome) Arrangement.Center else Arrangement.Top,
-    ) {
-        if (welcome) {
-            Image(
-                painter =
-                    painterResource(
-                        if (dark) R.drawable.app_icon_zenith_white_foreground else R.drawable.app_icon_zenith_black_foreground,
-                    ),
-                contentDescription = null,
-                modifier = Modifier.size(112.dp),
-            )
-        } else {
-            Surface(shape = RoundedCornerShape(22.dp), color = scheme.primary.copy(alpha = 0.14f)) {
-                Icon(content.icon, contentDescription = null, tint = scheme.primary, modifier = Modifier.padding(18.dp).size(36.dp))
+    val uriHandler = LocalUriHandler.current
+    PageFrame(
+        state = state,
+        onBack = null,
+        centered = true,
+        actions = {
+            PrimaryButton("Get started", onNext, primaryModifier)
+            // Disembunyikan jika masih ada data lama, supaya migrasi tidak terlewat.
+            if (!state.hasPendingMigration) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = onRestore) { Text(stringResource(Res.string.onboarding_restore_backup)) }
+                    if (!state.signedIn) {
+                        TextButton(onClick = onLogin) { Text(stringResource(Res.string.action_login)) }
+                    }
+                }
             }
-        }
+            TextButton(onClick = { uriHandler.openUri(PrivacyPolicyUrl) }) {
+                Text(
+                    "Privacy policy",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+    ) {
+        Image(painterResource(DonnifyLogo), contentDescription = null, modifier = Modifier.size(128.dp))
         Text(
-            text = if (welcome) "Welcome to Donnify" else content.title,
-            style = MaterialTheme.typography.headlineLarge,
-            fontWeight = FontWeight.Bold,
-            color = scheme.onBackground,
-            textAlign = TextAlign.Center,
+            "Donnify",
+            style = MaterialTheme.typography.displayMedium,
+            fontWeight = FontWeight.ExtraBold,
+            letterSpacing = (-1.5).sp,
+            color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.padding(top = 24.dp),
         )
         Text(
-            text = content.description,
-            style = MaterialTheme.typography.bodyLarge,
-            color = scheme.onSurfaceVariant,
+            "Your music, your way.",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 12.dp),
+            modifier = Modifier.padding(top = 8.dp),
         )
-        if (welcome) {
-            Column(Modifier.padding(top = 36.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                Highlight(MetrolistIcons.Outlined.MusicNote, "Stream your music", "Songs, albums, and artists in one place.")
-                Highlight(MetrolistIcons.Outlined.LibraryMusic, "Your library", "Keep the music you love close.")
-                Highlight(MetrolistIcons.Outlined.Language, "Lyrics your way", "Choose language and lyric options.")
-            }
-        }
-        if (content.page == OnboardingPage.LANGUAGE_LYRICS || content.page == OnboardingPage.PLAYBACK) {
-            Spacer(Modifier.height(24.dp))
-            preferences(content.page)
-        }
-        EditorialFeature(content.page, accounts, onLogin, onRestore)
-        if (content.isWorking) CircularProgressIndicator(Modifier.padding(top = 28.dp))
     }
 }
 
 @Composable
-private fun Highlight(
-    icon: ImageVector,
-    title: String,
-    body: String,
-) {
-    val scheme = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(30.dp))
-        Column(Modifier.padding(start = 16.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = scheme.onBackground)
-            Text(body, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
-        }
-    }
-}
-
-@Composable
-private fun BottomActions(
-    content: OnboardingPageContent,
-    dark: Boolean,
+private fun MigrationPage(
+    state: OnboardingUiState,
     primaryModifier: Modifier,
+    onBack: () -> Unit,
+    onNext: () -> Unit,
+    onMigrate: () -> Unit,
+    onStartFresh: () -> Unit,
 ) {
-    val scheme = MaterialTheme.colorScheme
-    val uriHandler = LocalUriHandler.current
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        content.error?.let {
-            Text(it, color = scheme.error, textAlign = TextAlign.Center, modifier = Modifier.padding(bottom = 8.dp))
-        }
-        if (content.page == OnboardingPage.WELCOME && PrivacyPolicyUrl.isNotBlank()) {
-            TextButton(onClick = { uriHandler.openUri(PrivacyPolicyUrl) }) { Text("Read our privacy policy") }
-        }
-        Button(
-            onClick = content.onPrimary,
-            enabled = !content.isWorking,
-            shape = ButtonShape,
-            colors =
-                ButtonDefaults.buttonColors(
-                    containerColor = if (dark) Color.White else scheme.onBackground,
-                    contentColor = if (dark) Color.Black else scheme.background,
-                ),
-            modifier = primaryModifier.fillMaxWidth().heightIn(min = 54.dp),
-        ) {
-            Text(content.primaryLabel, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-        }
-        val secondary = content.onSecondary
-        val secondaryLabel = content.secondaryLabel
-        if (secondary != null && secondaryLabel != null) {
-            TextButton(onClick = secondary, enabled = !content.isWorking, modifier = Modifier.padding(top = 4.dp)) {
-                Text(secondaryLabel)
+    val done = state.migrationDone
+    val noAccounts = state.accounts.isEmpty()
+    PageFrame(
+        state = state,
+        onBack = onBack,
+        actions = {
+            PrimaryButton(
+                label = stringResource(if (done) Res.string.continue_action else Res.string.onboarding_migrate_library),
+                onClick = if (done) onNext else onMigrate,
+                modifier = primaryModifier,
+                enabled = !state.isWorking,
+            )
+            if (!done && state.error != null) {
+                TextButton(onClick = onStartFresh, enabled = !state.isWorking) {
+                    Text(stringResource(Res.string.onboarding_continue_without_migration))
+                }
             }
-        }
-    }
-}
-
-@Composable
-private fun EditorialFeature(
-    page: OnboardingPage,
-    accounts: List<OnboardingAccount>,
-    onLogin: () -> Unit,
-    onRestore: () -> Unit,
-) {
-    when (page) {
-        OnboardingPage.MIGRATION,
-        OnboardingPage.MIGRATION_COMPLETE,
-        -> {
-            MigratedAccountsCard(accounts, migrated = page == OnboardingPage.MIGRATION_COMPLETE)
-        }
-
-        OnboardingPage.FINISH -> {
-            FinishActions(onLogin, onRestore)
-        }
-
-        OnboardingPage.LANGUAGE_LYRICS,
-        OnboardingPage.PLAYBACK,
-        OnboardingPage.WELCOME,
-        OnboardingPage.CRASH_REPORTS,
-        OnboardingPage.NOTIFICATIONS,
-        -> {
-        }
-    }
-}
-
-@Composable
-private fun FinishActions(
-    onLogin: () -> Unit,
-    onRestore: () -> Unit,
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(top = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        },
     ) {
-        Button(
-            onClick = onLogin,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
-            shape = ButtonShape,
-        ) {
-            Icon(MetrolistIcons.AutoMirrored.Filled.Login, contentDescription = null)
-            Text(stringResource(Res.string.action_login), modifier = Modifier.padding(start = 10.dp))
-        }
-        TextButton(
-            onClick = onRestore,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
-            shape = ButtonShape,
-        ) {
-            Icon(MetrolistIcons.Outlined.SettingsBackupRestore, contentDescription = null)
-            Text(stringResource(Res.string.onboarding_restore_backup), modifier = Modifier.padding(start = 10.dp))
+        Heading(
+            title =
+                stringResource(
+                    when {
+                        !done -> Res.string.onboarding_migration_title
+                        noAccounts -> Res.string.onboarding_library_migrated_title
+                        else -> Res.string.onboarding_migration_complete_title
+                    },
+                ),
+            description =
+                stringResource(
+                    when {
+                        !done && state.error != null -> Res.string.onboarding_migration_recovery_description
+                        !done -> Res.string.onboarding_migration_description
+                        noAccounts -> Res.string.onboarding_library_migrated_description
+                        else -> Res.string.onboarding_migration_complete_description
+                    },
+                ),
+        )
+        MigratedAccountsCard(state.accounts, migrated = done)
+        if (state.isWorking) IosSpinner(Modifier.padding(top = 24.dp))
+    }
+}
+
+@Composable
+private fun SetupPage(
+    state: OnboardingUiState,
+    primaryModifier: Modifier,
+    preferences: @Composable () -> Unit,
+    onBack: () -> Unit,
+    onNext: () -> Unit,
+    onToggleNotifications: (Boolean) -> Unit,
+    onToggleCrashReports: (Boolean) -> Unit,
+) {
+    PageFrame(
+        state = state,
+        onBack = onBack,
+        actions = { PrimaryButton(stringResource(Res.string.continue_action), onNext, primaryModifier) },
+    ) {
+        Heading("Quick setup", "You can change all of this later in Settings.")
+        ToneCard {
+            SwitchRow(
+                icon = MetrolistIcons.Outlined.NotificationsNone,
+                title = stringResource(Res.string.onboarding_notifications_title),
+                description = stringResource(Res.string.onboarding_notifications_description),
+                checked = state.notificationsOn,
+                onCheckedChange = onToggleNotifications,
+            )
+            if (state.showCrashReports) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                SwitchRow(
+                    icon = MetrolistIcons.Outlined.Security,
+                    title = stringResource(Res.string.onboarding_crash_reports_title),
+                    description = stringResource(Res.string.onboarding_crash_reports_description),
+                    checked = state.sendCrashReports,
+                    onCheckedChange = onToggleCrashReports,
+                )
+            }
         }
         Text(
-            stringResource(Res.string.onboarding_settings_hint),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 12.dp),
+            stringResource(Res.string.settings_localization),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.fillMaxWidth().padding(top = 28.dp),
         )
+        Text(
+            stringResource(Res.string.onboarding_language_lyrics_description),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 12.dp),
+        )
+        preferences()
+    }
+}
+
+@Composable
+private fun ToneCard(content: @Composable ColumnScope.() -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = CardShape,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        // Garis tipis menjaga kartu tetap terlihat di tema Pure Black.
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(content = content)
+    }
+}
+
+@Composable
+private fun SwitchRow(
+    icon: ImageVector,
+    title: String,
+    description: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+                .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(24.dp))
+        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
+            Text(description, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+        }
+        Switch(checked = checked, onCheckedChange = null)
+    }
+}
+
+@Composable
+private fun ReadyPage(
+    state: OnboardingUiState,
+    primaryModifier: Modifier,
+    onBack: () -> Unit,
+    onStart: () -> Unit,
+    onLogin: () -> Unit,
+    onRestore: () -> Unit,
+) {
+    PageFrame(
+        state = state,
+        onBack = onBack,
+        centered = true,
+        actions = {
+            if (state.signedIn) {
+                PrimaryButton("Start listening", onStart, primaryModifier)
+            } else {
+                PrimaryButton("Log in with Google", onLogin, primaryModifier)
+                OutlinedButton(onClick = onStart, shape = ButtonShape, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)) {
+                    Text("Start listening", style = MaterialTheme.typography.titleMedium)
+                }
+            }
+            TextButton(onClick = onRestore) { Text(stringResource(Res.string.onboarding_restore_backup)) }
+        },
+    ) {
+        Image(painterResource(DonnifyLogo), contentDescription = null, modifier = Modifier.size(88.dp))
+        Spacer(Modifier.height(24.dp))
+        Heading("Ready to listen", stringResource(Res.string.onboarding_settings_hint), TextAlign.Center)
     }
 }
 
@@ -366,7 +487,7 @@ private fun MigratedAccountsCard(
     accounts: List<OnboardingAccount>,
     migrated: Boolean,
 ) {
-    Box(Modifier.fillMaxWidth().padding(top = 32.dp)) {
+    Box(Modifier.fillMaxWidth()) {
         Material3SettingsGroup(
             items =
                 if (accounts.isEmpty()) {

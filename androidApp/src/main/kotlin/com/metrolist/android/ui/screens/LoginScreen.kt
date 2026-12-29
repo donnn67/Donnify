@@ -17,7 +17,15 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -41,6 +49,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -58,6 +67,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -91,7 +103,6 @@ import com.metrolist.shared.state.SongLikeState
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.AccountPickerList
 import com.metrolist.shared.ui.components.AlertDialog
-import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.sanitizeDataSyncId
@@ -115,6 +126,37 @@ import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import timber.log.Timber
 import kotlin.time.Duration.Companion.milliseconds
+
+/** Spinner 12 garis ala iOS, mengikuti warna tema aktif. */
+@Composable
+internal fun IosSpinner(modifier: Modifier = Modifier) {
+    val color = MaterialTheme.colorScheme.onSurface
+    val transition = rememberInfiniteTransition(label = "iosSpinner")
+    val phase by
+        transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 12f,
+            animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Restart),
+            label = "iosSpinnerPhase",
+        )
+    Canvas(modifier.size(28.dp).progressSemantics()) {
+        val head = phase.toInt() % 12
+        val radius = size.minDimension / 2f
+        val width = radius * 0.18f
+        repeat(12) { index ->
+            val age = (head - index + 12) % 12
+            rotate(degrees = index * 30f) {
+                drawLine(
+                    color = color.copy(alpha = 1f - age * 0.07f),
+                    start = Offset(center.x, center.y - radius * 0.52f),
+                    end = Offset(center.x, center.y - radius + width / 2f),
+                    strokeWidth = width,
+                    cap = StrokeCap.Round,
+                )
+            }
+        }
+    }
+}
 
 private enum class LoginStage {
     Authenticating,
@@ -656,9 +698,15 @@ fun LoginScreen(
             }
 
             if (tvWarningAccepted && isLoading && loginStage != LoginStage.SelectingAccount) {
-                ContainedLoadingIndicator(
+                // Latar solid supaya spinner tetap terlihat di atas halaman Google yang putih.
+                Surface(
                     modifier = Modifier.align(Alignment.Center),
-                )
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    shadowElevation = 6.dp,
+                ) {
+                    IosSpinner(Modifier.padding(18.dp))
+                }
             }
 
             errorMessage?.let { error ->
