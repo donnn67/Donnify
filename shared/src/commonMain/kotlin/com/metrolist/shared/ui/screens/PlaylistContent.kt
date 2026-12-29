@@ -68,11 +68,9 @@ import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.CollectionHeaderHorizontalPadding
 import com.metrolist.shared.ui.components.CollectionHeaderNavigation
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
-import com.metrolist.shared.ui.components.GroupedListItem
 import com.metrolist.shared.ui.components.InlineSearchRow
 import com.metrolist.shared.ui.components.LazyListScrollbar
 import com.metrolist.shared.ui.components.PlaylistHeader
-import com.metrolist.shared.ui.components.PlaylistHeaderActions
 import com.metrolist.shared.ui.components.ReorderMenu
 import com.metrolist.shared.ui.components.ScrollingAddButton
 import com.metrolist.shared.ui.components.SongListItem
@@ -449,9 +447,9 @@ fun PlaylistContent(
                                             onAuthorClick = onArtistClick,
                                             fallbackIcon = fallbackIcon,
                                             actions =
-                                                if (showPlayback || onAddToLibrary != null) {
+                                                if (showPlayback || onAddToLibrary != null || onMoreOptions != null) {
                                                     {
-                                                        PlaylistHeaderActions(
+                                                        EditorialActionBar(
                                                             onPlayAll = onPlayAll,
                                                             onShuffle = onShuffle,
                                                             playLabel = text.play,
@@ -459,7 +457,7 @@ fun PlaylistContent(
                                                             showPlayback = showPlayback,
                                                             isFavorite = isFavorite,
                                                             onFavorite = onAddToLibrary,
-                                                            buttonHeight = 48.dp,
+                                                            onMoreOptions = onMoreOptions,
                                                         )
                                                     }
                                                 } else {
@@ -634,7 +632,13 @@ fun PlaylistContent(
                             }
 
                             item(key = "header") {
-                                Box(itemModifier) {
+                                Box(
+                                    itemModifier
+                                        .editorialScrim(
+                                            color = MaterialTheme.colorScheme.primary,
+                                            topBleed = if (header == null) contentPadding.calculateTopPadding() else 0.dp,
+                                        ).padding(bottom = 12.dp),
+                                ) {
                                     if (loadingHeader != null) {
                                         loadingHeader()
                                     } else {
@@ -656,9 +660,9 @@ fun PlaylistContent(
                                             isMedium = isMedium,
                                             mediumArtworkSize = mediumArtworkSize,
                                             actions =
-                                                if (showPlayback || onAddToLibrary != null) {
+                                                if (showPlayback || onAddToLibrary != null || onMoreOptions != null) {
                                                     {
-                                                        PlaylistHeaderActions(
+                                                        EditorialActionBar(
                                                             onPlayAll = onPlayAll,
                                                             onShuffle = onShuffle,
                                                             playLabel = text.play,
@@ -666,7 +670,7 @@ fun PlaylistContent(
                                                             showPlayback = showPlayback,
                                                             isFavorite = isFavorite,
                                                             onFavorite = onAddToLibrary,
-                                                            buttonHeight = 40.dp,
+                                                            onMoreOptions = onMoreOptions,
                                                         )
                                                     }
                                                 } else {
@@ -794,7 +798,7 @@ fun PlaylistContent(
 
                             item {
                                 // Keep the search row at the top even when results do not fill the viewport.
-                                Spacer(if (isSearchOpen) Modifier.fillParentMaxHeight() else Modifier.height(32.dp))
+                                Spacer(if (isSearchOpen) Modifier.fillParentMaxHeight() else Modifier.height(EditorialBottomSpace))
                             }
                         }
                         LazyListScrollbar(
@@ -977,12 +981,11 @@ private fun LazyItemScope.PlaylistSongItemRow(
         modifier = Modifier.fillMaxWidth(),
         container = { content ->
             trackContainer(song, reorderableState != null) {
-                GroupedListItem(
-                    index = index,
-                    count = count,
+                EditorialTrackRow(
                     modifier = modifier,
                     isSelected = isSelected,
                     isCurrent = playback.isCurrent,
+                    elevated = reorderableState != null,
                     content = content,
                 )
             }
@@ -1028,7 +1031,7 @@ private fun PlaylistSuggestionItemRow(
 ) {
     val playback by rememberItemPlayback(song.id, currentSongId, isPlaying, currentQueueItemId, preferQueueItemId)
     trackContainer(song, true) {
-        GroupedListItem(index = index, count = count, modifier = modifier, isCurrent = playback.isCurrent) {
+        EditorialTrackRow(modifier = modifier, isCurrent = playback.isCurrent) {
             SongListItem(
                 song = song,
                 index = null,

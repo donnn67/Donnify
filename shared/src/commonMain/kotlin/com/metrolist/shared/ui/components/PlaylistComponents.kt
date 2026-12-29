@@ -20,7 +20,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -42,6 +44,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -72,7 +76,7 @@ fun PlaylistHeader(
     titleModifier: Modifier = Modifier,
     actions: @Composable (() -> Unit)? = null,
 ) {
-    CollectionHeader(
+    EditorialCollectionHeader(
         isWide = isWide,
         isMedium = isMedium,
         modifier = modifier,
@@ -86,15 +90,15 @@ fun PlaylistHeader(
                 modifier = artworkModifier.clip(RoundedCornerShape(cornerRadius)),
             )
         },
-        actions = actions,
     ) {
         PlaylistTitleAndDescription(
             playlist,
-            MaterialTheme.typography.headlineMediumEmphasized,
+            MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
             onEdit,
             songCountLabel,
             onAuthorClick,
             titleModifier,
+            actions,
         )
     }
 }
@@ -146,6 +150,7 @@ private fun PlaylistTitleAndDescription(
     metadataLabel: String,
     onAuthorClick: ((String) -> Unit)?,
     titleModifier: Modifier = Modifier,
+    actions: @Composable (() -> Unit)? = null,
 ) {
     val metadataVisible = remember(playlist?.id) { MutableTransitionState(false) }
     metadataVisible.targetState = metadataLabel.isNotBlank()
@@ -153,9 +158,14 @@ private fun PlaylistTitleAndDescription(
     val descriptionVisible = remember(playlist?.id) { MutableTransitionState(false) }
     descriptionVisible.targetState = !description.isNullOrBlank()
     Column(
-        modifier = Modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
+        modifier = Modifier.fillMaxWidth().animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            // Balances the edit button so the title stays centered.
+            if (onEdit != null) {
+                Spacer(Modifier.width(48.dp))
+            }
             ExpandablePlaylistTitle(
                 title = playlist?.title.orEmpty(),
                 style = style,
@@ -176,6 +186,7 @@ private fun PlaylistTitleAndDescription(
                 } else {
                     Modifier
                 }
+            Spacer(Modifier.height(6.dp))
             Row(
                 modifier = clickable,
                 verticalAlignment = Alignment.CenterVertically,
@@ -186,8 +197,8 @@ private fun PlaylistTitleAndDescription(
                 }
                 Text(
                     text = author,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -201,10 +212,16 @@ private fun PlaylistTitleAndDescription(
                 shrinkVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
         ) {
             Text(
-                text = metadataLabel,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = metadataLabel.replace(" • ", " · "),
+                modifier = Modifier.padding(top = 4.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                textAlign = TextAlign.Center,
             )
+        }
+        if (actions != null) {
+            Spacer(Modifier.height(18.dp))
+            actions()
         }
         AnimatedVisibility(
             visibleState = descriptionVisible,
@@ -216,12 +233,13 @@ private fun PlaylistTitleAndDescription(
                 ) + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
         ) {
             Column {
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(14.dp))
                 SelectionContainer(modifier = Modifier.retainPlaybackKeyFocus()) {
                     Text(
                         description.orEmpty(),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
                     )
                 }
             }
@@ -244,6 +262,8 @@ private fun ExpandablePlaylistTitle(
     Text(
         text = title,
         style = style,
+        color = MaterialTheme.colorScheme.onSurface,
+        textAlign = TextAlign.Center,
         maxLines = if (isExpanded) Int.MAX_VALUE else collapsedMaxLines,
         overflow = TextOverflow.Ellipsis,
         onTextLayout = { layoutResult ->

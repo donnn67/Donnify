@@ -7,12 +7,20 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -21,8 +29,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,35 +66,50 @@ fun AlbumHeader(
     actions: @Composable (() -> Unit)? = null,
     titleModifier: Modifier = Modifier,
 ) {
-    CollectionHeader(
+    EditorialCollectionHeader(
         isWide = isWide,
         isMedium = isMedium,
         modifier = modifier,
         mediumArtworkSize = mediumArtworkSize,
         artwork = { artworkModifier, cornerRadius -> AlbumHeaderArtwork(album, artworkModifier, cornerRadius) },
-        actions = actions,
     ) {
         Text(
             text = album.title,
-            modifier = titleModifier,
-            style = MaterialTheme.typography.headlineMediumEmphasized,
-            maxLines = 2,
+            modifier = titleModifier.fillMaxWidth(),
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            maxLines = 3,
             overflow = TextOverflow.Ellipsis,
         )
-        Text(
-            text = artistLinksText(album.artists, onArtistClick) ?: AnnotatedString(""),
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.primary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = albumMetadataText(album, songs),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        artistLinksText(album.artists, onArtistClick)?.let { artists ->
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = artists,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        val metadata = albumMetadataText(album, songs)
+        if (metadata.isNotBlank()) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = metadata,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (actions != null) {
+            Spacer(Modifier.height(18.dp))
+            actions()
+        }
         AnimatedVisibility(
             visible = !description.isNullOrBlank(),
             enter =
@@ -96,7 +120,7 @@ fun AlbumHeader(
                     fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
         ) {
             Column {
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(14.dp))
                 ExpandableText(
                     text = description.orEmpty(),
                     collapsedMaxLines = 2,
@@ -105,6 +129,48 @@ fun AlbumHeader(
                 )
             }
         }
+    }
+}
+
+/** Centered hero shared by albums and playlists: large artwork, then [content]. */
+@Composable
+internal fun EditorialCollectionHeader(
+    isWide: Boolean,
+    isMedium: Boolean,
+    mediumArtworkSize: Dp,
+    modifier: Modifier = Modifier,
+    artwork: @Composable (Modifier, Dp) -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val cornerRadius = 16.dp
+    val shape = RoundedCornerShape(cornerRadius)
+    val artworkSize = if (isMedium) mediumArtworkSize.coerceIn(220.dp, 248.dp) else 236.dp
+    val shadowColor = Color.Black.copy(alpha = 0.35f)
+    Column(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(horizontal = if (isWide) 0.dp else CollectionHeaderHorizontalPadding)
+                .padding(top = 12.dp, bottom = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier
+                .widthIn(max = artworkSize)
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .shadow(
+                    elevation = 14.dp,
+                    shape = shape,
+                    clip = false,
+                    ambientColor = shadowColor,
+                    spotColor = shadowColor,
+                ).border(0.5.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f), shape),
+        ) {
+            artwork(Modifier.fillMaxSize().clip(shape), cornerRadius)
+        }
+        Spacer(Modifier.height(20.dp))
+        content()
     }
 }
 
@@ -131,12 +197,10 @@ private fun albumMetadataText(
     val songsCountText = songCount?.let { pluralStringResource(Res.plurals.n_song, it, it) }
     val durationText = albumTotalDuration(album, songs)?.let { totalDurationText(it) }
     return listOfNotNull(
-        album.type,
-        songs.firstNotNullOfOrNull { it.genre?.takeIf(String::isNotBlank) },
         album.year,
         songsCountText,
         durationText,
-    ).joinToString(" • ")
+    ).joinToString(" · ")
 }
 
 @Composable
