@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.ui.glass.iosMaterial
 
 private val FloatingBarElementSize = 48.dp
+private val FloatingBarActionSize = 40.dp
 private const val ExpandedTitleScale = 1.25f
 
 private fun lerp(
@@ -57,11 +58,11 @@ private fun lerp(
     fraction: Float,
 ): Int = start + ((stop - start) * fraction).roundToInt()
 
-/** Modifier that makes any 48dp action (such as the account button) look like a floating circle. */
+/** Modifier that makes any compact action (such as the account button) look like a floating circle. */
 @Composable
 fun Modifier.floatingBarCircle(): Modifier =
     this
-        .size(FloatingBarElementSize)
+        .size(FloatingBarActionSize)
         .iosMaterial(CircleShape)
 
 /**
@@ -80,7 +81,7 @@ fun TopBarIconButton(
             onClick = onClick,
             modifier =
                 modifier
-                    .size(FloatingBarElementSize)
+                    .size(FloatingBarActionSize)
                     .iosMaterial(CircleShape),
             shape = CircleShape,
             colors =
@@ -93,8 +94,12 @@ fun TopBarIconButton(
     } else {
         IconButton(
             onClick = onClick,
-            modifier = modifier,
+            modifier = modifier.size(FloatingBarActionSize),
             shapes = IconButtonDefaults.shapes(),
+            colors =
+                IconButtonDefaults.iconButtonColors(
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
             content = content,
         )
     }

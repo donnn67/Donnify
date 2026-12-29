@@ -20,8 +20,10 @@ import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -111,8 +113,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -405,6 +412,9 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import coil3.compose.AsyncImage as CoilAsyncImage
@@ -1606,7 +1616,7 @@ fun MetrolistApp(
                                                             Icon(
                                                                 MetrolistIcons.Outlined.MusicHistory,
                                                                 contentDescription = stringResource(Res.string.menu_history),
-                                                                modifier = Modifier.size(24.dp),
+                                                                modifier = Modifier.size(21.dp),
                                                             )
                                                         }
                                                     }
@@ -1618,6 +1628,7 @@ fun MetrolistApp(
                                                             Icon(
                                                                 MetrolistIcons.Outlined.Download,
                                                                 contentDescription = stringResource(Res.string.downloads),
+                                                                modifier = Modifier.size(21.dp),
                                                             )
                                                         }
                                                     }
@@ -1635,7 +1646,7 @@ fun MetrolistApp(
                                                             Icon(
                                                                 MetrolistIcons.Outlined.Settings,
                                                                 contentDescription = stringResource(Res.string.devtools_title),
-                                                                modifier = Modifier.size(24.dp),
+                                                                modifier = Modifier.size(21.dp),
                                                             )
                                                         }
                                                     }
@@ -1653,7 +1664,7 @@ fun MetrolistApp(
                                                             Icon(
                                                                 MetrolistIcons.Outlined.Group,
                                                                 contentDescription = stringResource(Res.string.listen_together),
-                                                                modifier = Modifier.size(24.dp),
+                                                                modifier = Modifier.size(21.dp),
                                                             )
                                                         }
                                                     }
@@ -2201,17 +2212,31 @@ private fun TopBarProfileAvatar(
     accountThumbnail: String,
     hasPendingUpdate: Boolean,
 ) {
-    Box(modifier = Modifier.size(30.dp)) {
+    val colors = MaterialTheme.colorScheme
+    val dark = colors.surface.luminance() < 0.5f
+    val hasAvatar = accountName.isNotEmpty() && accountThumbnail.isNotEmpty()
+    val sakura = Settings.shared.sakuraThemeEnabled
+    val ringColor = if (dark) colors.primary.copy(alpha = 0.62f) else colors.primary.copy(alpha = 0.42f)
+    Box(modifier = Modifier.size(38.dp)) {
         Box(
             modifier =
                 Modifier
                     .align(Alignment.Center)
-                    .size(24.dp)
+                    .size(30.dp)
+                    .then(
+                        if (hasAvatar) {
+                            Modifier
+                                .border(1.dp, ringColor, CircleShape)
+                                .padding(2.dp)
+                        } else {
+                            Modifier
+                        },
+                    )
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainer),
+                    .background(colors.surfaceContainer),
             contentAlignment = Alignment.Center,
         ) {
-            if (accountName.isNotEmpty() && accountThumbnail.isNotEmpty()) {
+            if (hasAvatar) {
                 val context = LocalContext.current
                 val startupPresentation = LocalStartupPresentation.current
                 var avatarReady by remember(accountThumbnail) { mutableStateOf(false) }
@@ -2229,8 +2254,8 @@ private fun TopBarProfileAvatar(
                     Icon(
                         MetrolistIcons.Outlined.AccountCircle,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(24.dp),
+                        tint = colors.onSurfaceVariant,
+                        modifier = Modifier.size(22.dp),
                     )
                 }
                 CoilAsyncImage(
@@ -2247,10 +2272,13 @@ private fun TopBarProfileAvatar(
                 Icon(
                     MetrolistIcons.Outlined.AccountCircle,
                     contentDescription = stringResource(Res.string.profile),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp),
+                    tint = colors.onSurfaceVariant,
+                    modifier = Modifier.size(22.dp),
                 )
             }
+        }
+        if (sakura) {
+            SakuraAvatarDecoration(Modifier.matchParentSize())
         }
         if (hasPendingUpdate) {
             Box(
@@ -2258,17 +2286,136 @@ private fun TopBarProfileAvatar(
                     Modifier
                         .size(14.dp)
                         .align(Alignment.TopEnd)
-                        .background(MaterialTheme.colorScheme.error, CircleShape),
+                        .background(colors.error, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = "!",
-                    color = MaterialTheme.colorScheme.onError,
+                    color = colors.onError,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun SakuraAvatarDecoration(modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val center = Offset(size.width / 2f, size.height / 2f)
+        val ringRadius = size.minDimension * 0.40f
+        val branchColor = Color(0xFFB56A84)
+        val petal = Color(0xFFEDA9C0)
+        val petalLight = Color(0xFFF8D3DF)
+        val outline = Color(0xFFD9789B)
+        val pollen = Color(0xFFF2A91E)
+        val stroke = 1.15.dp.toPx()
+        drawArc(
+            color = branchColor,
+            startAngle = -138f,
+            sweepAngle = 124f,
+            useCenter = false,
+            topLeft = Offset(center.x - ringRadius, center.y - ringRadius),
+            size = Size(ringRadius * 2f, ringRadius * 2f),
+            style = Stroke(width = stroke, cap = StrokeCap.Round),
+        )
+        drawArc(
+            color = branchColor.copy(alpha = 0.78f),
+            startAngle = 58f,
+            sweepAngle = 78f,
+            useCenter = false,
+            topLeft = Offset(center.x - ringRadius * 0.96f, center.y - ringRadius * 0.96f),
+            size = Size(ringRadius * 1.92f, ringRadius * 1.92f),
+            style = Stroke(width = stroke * 0.85f, cap = StrokeCap.Round),
+        )
+        val radiansPerDegree = PI.toFloat() / 180f
+        fun pointAt(angle: Float, radius: Float): Offset =
+            Offset(
+                center.x + cos(angle * radiansPerDegree) * radius,
+                center.y + sin(angle * radiansPerDegree) * radius,
+            )
+        drawSakuraAvatarBlossom(
+            center = pointAt(-48f, ringRadius * 1.02f),
+            radius = 2.0.dp.toPx(),
+            rotation = 12f,
+            petalColor = petal,
+            highlightColor = petalLight,
+            outlineColor = outline,
+            centerColor = pollen,
+        )
+        drawSakuraAvatarBlossom(
+            center = pointAt(-10f, ringRadius * 1.05f),
+            radius = 1.6.dp.toPx(),
+            rotation = 48f,
+            petalColor = petalLight,
+            highlightColor = petal,
+            outlineColor = outline,
+            centerColor = pollen,
+        )
+        drawSakuraAvatarBlossom(
+            center = pointAt(-84f, ringRadius * 0.98f),
+            radius = 1.35.dp.toPx(),
+            rotation = 30f,
+            petalColor = petal,
+            highlightColor = petalLight,
+            outlineColor = outline,
+            centerColor = pollen,
+        )
+        drawSakuraAvatarBlossom(
+            center = pointAt(128f, ringRadius * 1.02f),
+            radius = 1.55.dp.toPx(),
+            rotation = 8f,
+            petalColor = petalLight,
+            highlightColor = petal,
+            outlineColor = outline,
+            centerColor = pollen,
+        )
+        drawLooseSakuraPetal(pointAt(-30f, ringRadius * 1.23f), 1.1.dp.toPx(), -24f, petal)
+        drawLooseSakuraPetal(pointAt(104f, ringRadius * 1.20f), 0.95.dp.toPx(), 36f, petalLight)
+        drawLooseSakuraPetal(pointAt(156f, ringRadius * 1.16f), 0.85.dp.toPx(), -40f, petal.copy(alpha = 0.8f))
+    }
+}
+
+private fun DrawScope.drawSakuraAvatarBlossom(
+    center: Offset,
+    radius: Float,
+    rotation: Float,
+    petalColor: Color,
+    highlightColor: Color,
+    outlineColor: Color,
+    centerColor: Color,
+) {
+    repeat(5) { index ->
+        rotate(degrees = rotation + index * 72f, pivot = center) {
+            drawOval(
+                color = if (index % 2 == 0) petalColor else highlightColor,
+                topLeft = Offset(center.x - radius * 0.42f, center.y - radius * 1.18f),
+                size = Size(radius * 0.84f, radius * 1.08f),
+            )
+        }
+    }
+    drawCircle(
+        color = outlineColor.copy(alpha = 0.55f),
+        radius = radius * 0.30f,
+        center = center,
+        style = Stroke(width = radius * 0.16f),
+    )
+    drawCircle(color = centerColor, radius = radius * 0.19f, center = center)
+}
+
+private fun DrawScope.drawLooseSakuraPetal(
+    center: Offset,
+    radius: Float,
+    rotation: Float,
+    color: Color,
+) {
+    rotate(degrees = rotation, pivot = center) {
+        drawOval(
+            color = color,
+            topLeft = Offset(center.x - radius * 0.45f, center.y - radius),
+            size = Size(radius * 0.9f, radius * 2f),
+        )
     }
 }
 

@@ -393,7 +393,7 @@ fun HomeScreen(
             listState = listState,
             contentPadding =
                 PaddingValues(
-                    top = if (sakura) 0.dp else topPadding,
+                    top = if (sakura) topPadding + 2.dp else topPadding,
                     bottom = miniPlayerInset + 16.dp,
                 ),
             modifier =
@@ -403,9 +403,6 @@ fun HomeScreen(
                     .focusGroup()
                     .focusRestorer(),
             header = { horizontalShelves ->
-                if (sakura) {
-                    item(key = "sakura_banner") { SakuraBanner(topPadding) }
-                }
                 if (isTv) {
                     item(key = "tv_refresh") {
                         Button(
@@ -484,6 +481,12 @@ fun HomeScreen(
                 .then(if (sakura) Modifier.background(SakuraBackgroundBrush) else Modifier)
                 .nestedScroll(fabNestedScrollConnection),
     ) {
+        if (sakura) {
+            SakuraBanner(
+                topInset = topPadding,
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
+        }
         if (enablePullToRefresh) {
             val pullToRefreshState = rememberPullToRefreshState()
             PullToRefreshBox(
@@ -574,21 +577,28 @@ fun HomeScreen(
 }
 
 @Composable
-private fun SakuraBanner(topInset: Dp) {
+private fun SakuraBanner(topInset: Dp, modifier: Modifier = Modifier) {
     Image(
         painter = painterResource(R.drawable.sakura_banner),
         contentDescription = null,
         contentScale = ContentScale.Crop,
         modifier =
-            Modifier
+            modifier
                 .fillMaxWidth()
-                .height(190.dp + topInset)
-                // Fade the image's own alpha, so it blends with any part of the gradient while scrolling.
+                .height(topInset + 78.dp)
+                // Fade the image's own alpha, so it blends with the gradient and mood chips below.
                 .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
                 .drawWithContent {
                     drawContent()
                     drawRect(
-                        brush = Brush.verticalGradient(0.45f to Color.Black, 1f to Color.Transparent),
+                        brush =
+                            Brush.verticalGradient(
+                                0f to Color.Black,
+                                0.38f to Color.Black,
+                                0.68f to Color.Black.copy(alpha = 0.72f),
+                                0.88f to Color.Black.copy(alpha = 0.22f),
+                                1f to Color.Transparent,
+                            ),
                         blendMode = BlendMode.DstIn,
                     )
                 },
