@@ -106,6 +106,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -220,7 +221,6 @@ fun ProfileScreen(
             history.filter { it.playedAt > 0L }.mapTo(mutableSetOf()) { it.localDate() } +
                 recoveries.flatMap { it.restored }
         }
-    val stats = remember(history) { computeStats(history) }
     var showStreak by remember { mutableStateOf(false) }
     var period by remember { mutableStateOf(ProfilePeriod.MONTH) }
     val periodEntries =
@@ -235,6 +235,7 @@ fun ProfileScreen(
         }
     val topArtists = remember(periodEntries) { rankArtists(periodEntries, 3) }
     val topSongs = remember(periodEntries) { rankSongs(periodEntries, 5) }
+    val stats = remember(periodEntries) { computeStats(periodEntries) }
 
     var showEdit by remember { mutableStateOf(false) }
     var showPicker by remember { mutableStateOf(false) }
@@ -329,10 +330,9 @@ fun ProfileScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Spacer(Modifier.height(20.dp))
-                SectionTitle(favoriteTitle)
-                Spacer(Modifier.height(8.dp))
-                FavoriteSongCard(
+                Spacer(Modifier.height(14.dp))
+                FavoriteSongStrip(
+                    label = favoriteTitle,
                     hasSong = favoriteId.isNotBlank(),
                     title = Settings.shared.profileFavoriteSongTitle,
                     artists = Settings.shared.profileFavoriteSongArtists,
@@ -345,45 +345,36 @@ fun ProfileScreen(
                         }
                     },
                 )
-                Spacer(Modifier.height(16.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    StatCard(
-                        modifier = Modifier.weight(1f),
-                        label = stringResource(Res.string.profile_stat_plays),
-                        value = stats.plays.toString(),
-                        onClick = onNavigateToStats,
-                    )
-                    StatCard(
-                        modifier = Modifier.weight(1f),
-                        label = stringResource(Res.string.profile_stat_listening_time),
-                        value =
-                            stringResource(
-                                Res.string.profile_duration_hours_minutes,
-                                stats.totalMinutes / 60,
-                                stats.totalMinutes % 60,
-                            ),
-                        onClick = onNavigateToStats,
-                    )
-                }
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(32.dp))
                 PeriodChips(selected = period, onSelect = { period = it })
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(20.dp))
+                StatsStrip(
+                    plays = stats.plays.toString(),
+                    time =
+                        stringResource(
+                            Res.string.profile_duration_hours_minutes,
+                            stats.totalMinutes / 60,
+                            stats.totalMinutes % 60,
+                        ),
+                    onClick = onNavigateToStats,
+                )
+                Spacer(Modifier.height(36.dp))
                 SectionTitle(stringResource(Res.string.profile_top_artists))
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(20.dp))
                 if (topArtists.isEmpty()) {
                     EmptyHint(stringResource(Res.string.profile_top_empty))
                 } else {
                     TopArtistsPodium(topArtists)
                 }
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(36.dp))
                 SectionTitle(stringResource(Res.string.profile_top_songs))
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(10.dp))
                 if (topSongs.isEmpty()) {
                     EmptyHint(stringResource(Res.string.profile_top_empty))
                 } else {
                     TopSongsList(topSongs)
                 }
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(28.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -394,6 +385,7 @@ fun ProfileScreen(
                         Text(stringResource(Res.string.profile_view_history))
                     }
                 }
+                Spacer(Modifier.height(4.dp))
             }
         }
         if (topRecent.isEmpty()) {
@@ -409,7 +401,7 @@ fun ProfileScreen(
             item {
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     items(topRecent, key = { it.songId }) { entry ->
                         RecentSongCard(
@@ -544,16 +536,13 @@ private fun ProfileHeader(
             )
             IconButton(
                 onClick = onEdit,
-                colors =
-                    IconButtonDefaults.iconButtonColors(
-                        containerColor = Color.Black.copy(alpha = 0.4f),
-                        contentColor = Color.White,
-                    ),
+                colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.onPrimaryContainer),
                 modifier =
                     Modifier
                         .align(Alignment.TopEnd)
                         .windowInsetsPadding(WindowInsets.statusBars)
-                        .padding(12.dp),
+                        .padding(12.dp)
+                        .iosMaterial(CircleShape, MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)),
             ) {
                 Icon(MetrolistIcons.Outlined.Edit, contentDescription = stringResource(Res.string.profile_edit))
             }
@@ -582,25 +571,30 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
-private fun StatCard(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier,
-    onClick: (() -> Unit)? = null,
+private fun StatsStrip(
+    plays: String,
+    time: String,
+    onClick: () -> Unit,
 ) {
-    Column(
-        modifier =
-            modifier
-                .iosMaterial(RoundedCornerShape(20.dp))
-                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-                .padding(16.dp),
+    Row(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        StatValue(plays, stringResource(Res.string.profile_stat_plays), Modifier.weight(0.8f))
+        Box(Modifier.width(1.dp).height(44.dp).background(MaterialTheme.colorScheme.outlineVariant))
+        StatValue(time, stringResource(Res.string.profile_stat_listening_time), Modifier.weight(1.2f))
+    }
+}
+
+@Composable
+private fun StatValue(
+    value: String,
+    label: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(text = value, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(text = label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -761,10 +755,6 @@ private fun MoodBubble(
     }
 }
 
-private val PodiumGold = Color(0xFFFFD54F)
-private val PodiumSilver = Color(0xFFCFD8DC)
-private val PodiumBronze = Color(0xFFD9915B)
-
 @Composable
 private fun TopArtistsPodium(artists: List<RankedItem>) {
     // visual order: 2nd, 1st, 3rd so the winner sits in the middle
@@ -792,25 +782,35 @@ private fun PodiumArtist(
     modifier: Modifier = Modifier,
 ) {
     val first = rank == 1
-    val avatar = if (first) 104.dp else 80.dp
+    val avatar = if (first) 108.dp else 76.dp
+    val accent = MaterialTheme.colorScheme.primary
     val ring =
-        when (rank) {
-            1 -> PodiumGold
-            2 -> PodiumSilver
-            else -> PodiumBronze
+        if (first) {
+            Brush.linearGradient(listOf(accent, MaterialTheme.colorScheme.tertiary))
+        } else {
+            SolidColor(MaterialTheme.colorScheme.outlineVariant)
         }
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        if (first) {
-            Text(text = "\uD83D\uDC51", fontSize = 22.sp)
-            Spacer(Modifier.height(2.dp))
-        }
         Box(contentAlignment = Alignment.BottomCenter) {
             Box(
                 modifier =
                     Modifier
                         .size(avatar)
-                        .border(if (first) 3.dp else 2.dp, ring, CircleShape)
-                        .padding(4.dp)
+                        .drawBehind {
+                            if (first) {
+                                val halo = size.minDimension * 0.68f
+                                drawCircle(
+                                    Brush.radialGradient(
+                                        0.65f to accent.copy(alpha = 0.32f),
+                                        1f to Color.Transparent,
+                                        center = center,
+                                        radius = halo,
+                                    ),
+                                    radius = halo,
+                                )
+                            }
+                        }.border(if (first) 2.5.dp else 1.5.dp, ring, CircleShape)
+                        .padding(5.dp)
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.surfaceVariant),
             ) {
@@ -821,17 +821,17 @@ private fun PodiumArtist(
             Box(
                 modifier =
                     Modifier
-                        .offset(y = 10.dp)
-                        .size(if (first) 26.dp else 22.dp)
+                        .offset(y = 9.dp)
+                        .size(22.dp)
                         .clip(CircleShape)
-                        .background(ring),
+                        .background(if (first) accent else MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = rank.toString(),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1C1C1E),
+                    color = if (first) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -856,21 +856,41 @@ private fun TopSongRow(
     rank: Int,
     song: RankedItem,
 ) {
+    val first = rank == 1
+    val accent = MaterialTheme.colorScheme.primary
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(if (first) accent.copy(alpha = 0.16f) else Color.Transparent, Color.Transparent),
+                    ),
+                ).padding(vertical = if (first) 10.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
             text = rank.toString(),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(22.dp),
+            style = if (first) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleMedium,
+            fontWeight = if (first) FontWeight.ExtraBold else FontWeight.Medium,
+            color = if (first) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.width(36.dp),
         )
-        Artwork(url = song.thumbnail, size = 48.dp)
+        Spacer(Modifier.width(4.dp))
+        Box(modifier = Modifier.width(60.dp), contentAlignment = Alignment.Center) {
+            Artwork(url = song.thumbnail, size = if (first) 60.dp else 48.dp)
+        }
+        Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = song.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                text = song.title,
+                style = if (first) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
+                fontWeight = if (first) FontWeight.Bold else FontWeight.Normal,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             Text(
                 text = song.subtitle,
                 style = MaterialTheme.typography.bodySmall,
@@ -879,10 +899,12 @@ private fun TopSongRow(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        Spacer(Modifier.width(8.dp))
         Text(
             text = stringResource(Res.string.profile_plays_count, song.plays),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(end = 8.dp),
         )
     }
 }
@@ -1134,47 +1156,39 @@ private fun FlameTierCard(
 }
 
 @Composable
-private fun FavoriteSongCard(
+private fun FavoriteSongStrip(
+    label: String,
     hasSong: Boolean,
     title: String,
     artists: String,
     thumbnail: String,
     onClick: () -> Unit,
 ) {
-    Box(
-        modifier = Modifier.fillMaxWidth().iosMaterial(RoundedCornerShape(20.dp)).clickable(onClick = onClick),
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .iosMaterial(CircleShape)
+                .clickable(onClick = onClick)
+                .padding(start = 8.dp, end = 18.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Artwork(url = thumbnail.takeIf { hasSong && it.isNotBlank() }, size = 64.dp)
-            Column(modifier = Modifier.weight(1f)) {
-                if (hasSong) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = artists,
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                } else {
-                    Text(
-                        text = stringResource(Res.string.profile_favorite_song_empty),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                }
-            }
-            if (hasSong) {
-                Icon(MetrolistIcons.Outlined.PlayArrow, contentDescription = null)
-            }
+        Box(Modifier.clip(CircleShape)) {
+            Artwork(url = thumbnail.takeIf { hasSong && it.isNotBlank() }, size = 40.dp)
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+            Text(
+                text = if (hasSong) "$title, $artists" else stringResource(Res.string.profile_favorite_song_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (hasSong) {
+            Icon(MetrolistIcons.Outlined.PlayArrow, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         }
     }
 }
@@ -1207,9 +1221,9 @@ private fun RecentSongCard(
     onClick: () -> Unit,
 ) {
     Column(
-        modifier = Modifier.width(124.dp).clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick),
+        modifier = Modifier.width(144.dp).clickable(onClick = onClick),
     ) {
-        Box(modifier = Modifier.size(124.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
+        Box(modifier = Modifier.size(144.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
             if (entry.thumbnailUrl != null) {
                 AsyncImage(
                     model = entry.thumbnailUrl,
@@ -1226,7 +1240,7 @@ private fun RecentSongCard(
                 )
             }
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
         Text(
             text = entry.title,
             style = MaterialTheme.typography.bodyMedium,
@@ -1246,50 +1260,18 @@ private fun RecentSongCard(
 
 @Composable
 private fun TopSongsList(songs: List<RankedItem>) {
-    val first = songs.first()
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().iosMaterial(RoundedCornerShape(24.dp)).padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Artwork(url = first.thumbnail, size = 88.dp)
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = "#1",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1C1C1E),
-                    modifier = Modifier.clip(CircleShape).background(PodiumGold).padding(horizontal = 10.dp, vertical = 2.dp),
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = first.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = first.subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = stringResource(Res.string.profile_plays_count, first.plays),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    Column {
+        songs.forEachIndexed { index, song ->
+            if (index > 1) {
+                Box(
+                    Modifier
+                        .padding(start = 112.dp)
+                        .fillMaxWidth()
+                        .height(0.5.dp)
+                        .background(MaterialTheme.colorScheme.outlineVariant),
                 )
             }
-        }
-        if (songs.size > 1) {
-            Column(
-                modifier = Modifier.fillMaxWidth().iosMaterial(RoundedCornerShape(20.dp)).padding(horizontal = 14.dp, vertical = 6.dp),
-            ) {
-                songs.drop(1).forEachIndexed { index, song -> TopSongRow(rank = index + 2, song = song) }
-            }
+            TopSongRow(rank = index + 1, song = song)
         }
     }
 }
