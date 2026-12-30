@@ -628,11 +628,6 @@ private fun HomeSpeedDialSurpriseMenu(
 ) {
     AdaptiveModalBottomSheet(onDismissRequest = onDismiss) {
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-            Text(
-                text = stringResource(Res.string.shuffle),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            )
             ListItem(
                 leadingContent = {
                     Icon(
