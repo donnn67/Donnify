@@ -8,6 +8,7 @@
 package com.metrolist.android.ui.screens
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.speech.RecognizerIntent
 import android.widget.Toast
@@ -104,13 +105,20 @@ import com.metrolist.innertubex.utils.YouTubeUrlParser
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.album_link
 import com.metrolist.shared.generated.resources.artist_link
+import com.metrolist.shared.generated.resources.lyrics_speech_audio_error
+import com.metrolist.shared.generated.resources.lyrics_speech_cancelled
+import com.metrolist.shared.generated.resources.lyrics_speech_failed
+import com.metrolist.shared.generated.resources.lyrics_speech_network_error
+import com.metrolist.shared.generated.resources.lyrics_speech_no_speech
+import com.metrolist.shared.generated.resources.lyrics_speech_prompt
+import com.metrolist.shared.generated.resources.lyrics_speech_unavailable
 import com.metrolist.shared.generated.resources.pin_to_speed_dial
 import com.metrolist.shared.generated.resources.play_playlist
 import com.metrolist.shared.generated.resources.playlist_link
 import com.metrolist.shared.generated.resources.recognition_source_internal
 import com.metrolist.shared.generated.resources.recognition_source_internal_description
-import com.metrolist.shared.generated.resources.recognition_source_microphone
-import com.metrolist.shared.generated.resources.recognition_source_microphone_description
+import com.metrolist.shared.generated.resources.recognition_source_lyrics
+import com.metrolist.shared.generated.resources.recognition_source_lyrics_description
 import com.metrolist.shared.generated.resources.recognize_music
 import com.metrolist.shared.generated.resources.remove_from_speed_dial
 import com.metrolist.shared.generated.resources.search_history_removal_failed
@@ -390,6 +398,55 @@ fun SearchScreen(
         }
     }
 
+    val lyricsPromptText = stringResource(Res.string.lyrics_speech_prompt)
+    val lyricsUnavailableText = stringResource(Res.string.lyrics_speech_unavailable)
+    val lyricsNoSpeechText = stringResource(Res.string.lyrics_speech_no_speech)
+    val lyricsCancelledText = stringResource(Res.string.lyrics_speech_cancelled)
+    val lyricsNetworkErrorText = stringResource(Res.string.lyrics_speech_network_error)
+    val lyricsAudioErrorText = stringResource(Res.string.lyrics_speech_audio_error)
+    val lyricsFailedText = stringResource(Res.string.lyrics_speech_failed)
+
+    val lyricsSpeechLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val spokenText =
+                result.data
+                    ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                    ?.firstOrNull()
+                    ?.trim()
+                    .orEmpty()
+            val errorText =
+                when (result.resultCode) {
+                    Activity.RESULT_OK -> if (spokenText.isEmpty()) lyricsNoSpeechText else null
+                    Activity.RESULT_CANCELED -> lyricsCancelledText
+                    RecognizerIntent.RESULT_NO_MATCH -> lyricsNoSpeechText
+                    RecognizerIntent.RESULT_NETWORK_ERROR, RecognizerIntent.RESULT_SERVER_ERROR -> lyricsNetworkErrorText
+                    RecognizerIntent.RESULT_AUDIO_ERROR -> lyricsAudioErrorText
+                    else -> lyricsFailedText
+                }
+            if (errorText == null) {
+                submitSearch(spokenText)
+            } else {
+                Toast.makeText(context, errorText, Toast.LENGTH_LONG).show()
+            }
+        }
+
+    val launchLyricsSearch = {
+        val intent =
+            Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_PROMPT, lyricsPromptText)
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            }
+        // Launch directly: resolveActivity() can return null on Android 11+ because of package visibility.
+        try {
+            lyricsSpeechLauncher.launch(intent)
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(context, lyricsUnavailableText, Toast.LENGTH_LONG).show()
+        } catch (_: SecurityException) {
+            Toast.makeText(context, lyricsUnavailableText, Toast.LENGTH_LONG).show()
+        }
+    }
+
     LaunchedEffect(initialQuery) {
         val queryFromIntent = initialQuery?.trim().orEmpty()
         if (queryFromIntent.isNotEmpty() && queryFromIntent != query) {
@@ -617,9 +674,13 @@ fun SearchScreen(
     if (showRecognitionSheet) {
         RecognitionSourceSheet(
             onDismissRequest = { showRecognitionSheet = false },
-            onSelect = { source ->
+            onSelectLyrics = {
                 showRecognitionSheet = false
-                MusicRecognitionService.requestLaunchStart(source)
+                launchLyricsSearch()
+            },
+            onSelectInternalAudio = {
+                showRecognitionSheet = false
+                MusicRecognitionService.requestLaunchStart(RecognitionSource.InternalAudio)
                 navigator.navigate(Screen.Recognition)
             },
         )
@@ -832,7 +893,8 @@ private fun PlaylistContextMenu(
 @Composable
 private fun RecognitionSourceSheet(
     onDismissRequest: () -> Unit,
-    onSelect: (RecognitionSource) -> Unit,
+    onSelectLyrics: () -> Unit,
+    onSelectInternalAudio: () -> Unit,
 ) {
     AdaptiveModalBottomSheet(onDismissRequest = onDismissRequest) {
         Column(
@@ -847,15 +909,15 @@ private fun RecognitionSourceSheet(
             )
             RecognitionSourceCard(
                 icon = MetrolistIcons.Rounded.Mic,
-                title = stringResource(Res.string.recognition_source_microphone),
-                description = stringResource(Res.string.recognition_source_microphone_description),
-                onClick = { onSelect(RecognitionSource.Microphone) },
+                title = stringResource(Res.string.recognition_source_lyrics),
+                description = stringResource(Res.string.recognition_source_lyrics_description),
+                onClick = onSelectLyrics,
             )
             RecognitionSourceCard(
                 icon = MetrolistIcons.Outlined.Sensors,
                 title = stringResource(Res.string.recognition_source_internal),
                 description = stringResource(Res.string.recognition_source_internal_description),
-                onClick = { onSelect(RecognitionSource.InternalAudio) },
+                onClick = onSelectInternalAudio,
             )
         }
     }

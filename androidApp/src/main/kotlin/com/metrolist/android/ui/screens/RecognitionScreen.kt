@@ -256,7 +256,7 @@ fun RecognitionScreen(
     val internalUnavailableMessage = stringResource(Res.string.recognition_internal_unavailable)
     val noMicrophoneMessage = stringResource(Res.string.device_has_no_microphone)
     var recognitionRequested by remember { mutableStateOf(false) }
-    var selectedSource by remember { mutableStateOf<RecognitionSource?>(null) }
+    var selectedSource by rememberSaveable { mutableStateOf<RecognitionSource?>(null) }
     val permissionLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             hasPermission = granted
@@ -304,7 +304,7 @@ fun RecognitionScreen(
                         }
                     }
                     RecognitionSource.InternalAudio -> {
-                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !internalAudioEligible) {
+                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
                             MusicRecognitionService.reportError(internalUnavailableMessage)
                         } else {
                             val manager = context.getSystemService(Context.MEDIA_PROJECTION_SERVICE) as? MediaProjectionManager

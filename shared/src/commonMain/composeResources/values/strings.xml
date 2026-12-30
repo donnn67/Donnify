@@ -6508,4 +6508,13 @@
     <string name="ambient_settings">Ambient settings</string>
     <string name="ambient_show_clock">Show clock</string>
     <string name="ambient_show_progress">Show progress bar</string>
+    <string name="recognition_source_lyrics">Sing or say the lyrics</string>
+    <string name="recognition_source_lyrics_description">Your words are turned into text and searched</string>
+    <string name="lyrics_speech_prompt">Sing or say a line of the song</string>
+    <string name="lyrics_speech_unavailable">Speech recognition is not available on this device.</string>
+    <string name="lyrics_speech_no_speech">No words were picked up. Try again more clearly.</string>
+    <string name="lyrics_speech_cancelled">Voice input was cancelled or no voice was detected.</string>
+    <string name="lyrics_speech_network_error">Speech recognition needs a connection. Check your internet and try again.</string>
+    <string name="lyrics_speech_audio_error">Could not record audio. Check that no other app is using the microphone.</string>
+    <string name="lyrics_speech_failed">Speech recognition failed. Try again.</string>
 </resources>

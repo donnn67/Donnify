@@ -3152,4 +3152,13 @@
     <string name="ambient_settings">Atur ambient</string>
     <string name="ambient_show_clock">Tampilkan jam</string>
     <string name="ambient_show_progress">Tampilkan bilah lagu</string>
+    <string name="recognition_source_lyrics">Nyanyi atau ucapkan lirik</string>
+    <string name="recognition_source_lyrics_description">Suaramu diubah jadi teks lalu dicari</string>
+    <string name="lyrics_speech_prompt">Nyanyikan atau ucapkan sepotong lirik</string>
+    <string name="lyrics_speech_unavailable">Pengenal suara tidak tersedia di perangkat ini.</string>
+    <string name="lyrics_speech_no_speech">Tidak ada kata yang tertangkap. Coba lagi dengan lebih jelas.</string>
+    <string name="lyrics_speech_cancelled">Input suara dibatalkan atau tidak ada suara terdeteksi.</string>
+    <string name="lyrics_speech_network_error">Pengenal suara butuh koneksi. Periksa internet lalu coba lagi.</string>
+    <string name="lyrics_speech_audio_error">Gagal merekam audio. Pastikan mikrofon tidak dipakai aplikasi lain.</string>
+    <string name="lyrics_speech_failed">Pengenalan suara gagal. Coba lagi.</string>
 </resources>
