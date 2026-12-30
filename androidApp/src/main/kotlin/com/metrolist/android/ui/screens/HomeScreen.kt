@@ -29,19 +29,14 @@ import com.metrolist.android.R
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.theme.SakuraBackgroundBrush
 import com.metrolist.shared.ui.theme.SakuraPetalsOverlay
-import androidx.compose.foundation.layout.Row
-import com.metrolist.shared.ui.glass.iosMaterial
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -54,11 +49,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -66,7 +59,6 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -81,13 +73,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.metrolist.android.LocalMiniPlayerBottomInset
@@ -104,13 +91,9 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.error_occurred
 import com.metrolist.shared.generated.resources.home_load_failed
 import com.metrolist.shared.generated.resources.home_offline_empty
-import com.metrolist.shared.generated.resources.no_playable_items
 import com.metrolist.shared.generated.resources.pin_to_speed_dial
-import com.metrolist.shared.generated.resources.player_not_ready
-import com.metrolist.shared.generated.resources.recognize_music
 import com.metrolist.shared.generated.resources.refresh
 import com.metrolist.shared.generated.resources.refreshing
-import com.metrolist.shared.generated.resources.shuffle
 import com.metrolist.shared.generated.resources.try_again
 import com.metrolist.shared.generated.resources.unpin_from_speed_dial
 import com.metrolist.shared.model.AlbumItem
@@ -160,21 +143,15 @@ fun HomeScreen(
     onNavigateToArtist: (String) -> Unit = {},
     onNavigateToPlaylist: (String, String?) -> Unit = { _, _ -> },
     onNavigateToPodcast: (String) -> Unit = {},
-    onNavigateToRecognition: () -> Unit = {},
     onNavigateToWrapped: () -> Unit = {},
     onNavigateToBrowse: (String, String?, String) -> Unit = { _, _, _ -> },
     onNavigateToVideoBrowse: (String, String?, String) -> Unit = onNavigateToBrowse,
     onNavigateToHomeSection: (HomeShelf) -> Unit = {},
     onNavigateToLibrary: (LibraryFilterType?) -> Unit = {},
-    floatingActionsBottomInset: State<Dp>,
     scrollToTopEvents: Flow<Long> = emptyFlow(),
     onTopBarCollapsedChange: (Boolean) -> Unit = {},
     viewModel: HomeViewModel = koinViewModel<HomeViewModel>(),
 ) {
-    val playerNotReadyText = stringResource(Res.string.player_not_ready)
-    val noPlayableItemsText = stringResource(Res.string.no_playable_items)
-    val shuffleText = stringResource(Res.string.shuffle)
-
     val rootActive = LocalRootContentActive.current
     val context = LocalContext.current
     val uiState by viewModel.shared.uiState.collectAsStateWithLifecycle()
@@ -226,7 +203,6 @@ fun HomeScreen(
     var isRefreshing by remember { mutableStateOf(false) }
     val showTopRefreshIndicator = isRefreshing || uiState.isRefreshing
     val isTv = LocalIsTv.current
-    val showFloatingActions = remember { mutableStateOf(true) }
     var topBarCollapsed by remember { mutableStateOf(false) }
     val currentOnTopBarCollapsedChange by rememberUpdatedState(onTopBarCollapsedChange)
     LaunchedEffect(topBarCollapsed) {
@@ -266,24 +242,6 @@ fun HomeScreen(
             }
         }
     }
-    val fabNestedScrollConnection =
-        remember {
-            object : NestedScrollConnection {
-                override fun onPreScroll(
-                    available: Offset,
-                    source: NestedScrollSource,
-                ): Offset {
-                    if (source == NestedScrollSource.UserInput) {
-                        when {
-                            available.y < -1f -> showFloatingActions.value = false
-                            available.y > 1f -> showFloatingActions.value = true
-                        }
-                    }
-                    return Offset.Zero
-                }
-            }
-        }
-
     val selectedChip = uiState.selectedChip
 
     val miniPlayerInset = LocalMiniPlayerBottomInset.current
@@ -292,22 +250,6 @@ fun HomeScreen(
 
     val initialTvFocusRequester = remember { FocusRequester() }
     RequestTvFocus(initialTvFocusRequester, enabled = rootActive && !showTopRefreshIndicator)
-
-    fun shuffleHomeContent() {
-        if (playerConnection == null) {
-            Toast.makeText(context, playerNotReadyText, Toast.LENGTH_SHORT).show()
-            return
-        }
-        val songs = uiState.loadedHomeSongs().filter(isHomeItemEnabled)
-        if (songs.isEmpty()) {
-            Toast.makeText(context, noPlayableItemsText, Toast.LENGTH_SHORT).show()
-            return
-        }
-        playerConnection.shuffleQueue(
-            songs,
-            queueTitle = shuffleText,
-        )
-    }
 
     val currentPlayerConnection by rememberUpdatedState(playerConnection)
     val currentOnNavigateToAlbum by rememberUpdatedState(onNavigateToAlbum)
@@ -486,8 +428,7 @@ fun HomeScreen(
             Modifier
                 .fillMaxSize()
                 .then(if (sakura) Modifier.background(SakuraBackgroundBrush) else Modifier)
-                .then(if (snow) Modifier.background(WinterBackgroundBrush) else Modifier)
-                .nestedScroll(fabNestedScrollConnection),
+                .then(if (snow) Modifier.background(WinterBackgroundBrush) else Modifier),
     ) {
         if (sakura) {
             // Static background layer: stays fixed behind the scrolling list and fades out as it scrolls.
@@ -569,15 +510,6 @@ fun HomeScreen(
             )
         }
 
-        if (!isTv) {
-            HomeFloatingActions(
-                visibleState = showFloatingActions,
-                bottomInsetState = floatingActionsBottomInset,
-                onRecognizeMusic = onNavigateToRecognition,
-                onShuffle = ::shuffleHomeContent,
-                modifier = Modifier.align(Alignment.BottomEnd),
-            )
-        }
     }
 
     HomeItemMenu(
@@ -684,56 +616,6 @@ private fun SnowBanner(
                     )
                 },
     )
-}
-
-@Composable
-private fun HomeFloatingActions(
-    visibleState: State<Boolean>,
-    bottomInsetState: State<Dp>,
-    onRecognizeMusic: () -> Unit,
-    onShuffle: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    AnimatedVisibility(
-        visible = visibleState.value,
-        enter = fadeIn() + slideInVertically { it / 2 },
-        exit = fadeOut() + slideOutVertically { it / 2 },
-        modifier = modifier.padding(bottom = bottomInsetState.value),
-    ) {
-        Row(
-            // Clear the 50dp shelf header row (and its trailing action) that can sit directly above the MiniPlayer.
-            modifier = Modifier.padding(end = 16.dp, bottom = 56.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            SmallFloatingActionButton(
-                onClick = onRecognizeMusic,
-                shape = androidx.compose.foundation.shape.CircleShape,
-                modifier = Modifier.iosMaterial(androidx.compose.foundation.shape.CircleShape),
-                containerColor = androidx.compose.ui.graphics.Color.Transparent,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                elevation = androidx.compose.material3.FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
-            ) {
-                Icon(
-                    imageVector = MetrolistIcons.Outlined.AudioCapture,
-                    contentDescription = stringResource(Res.string.recognize_music),
-                )
-            }
-            FloatingActionButton(
-                onClick = onShuffle,
-                shape = androidx.compose.foundation.shape.CircleShape,
-                modifier = Modifier.iosMaterial(androidx.compose.foundation.shape.CircleShape),
-                containerColor = androidx.compose.ui.graphics.Color.Transparent,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                elevation = androidx.compose.material3.FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
-            ) {
-                Icon(
-                    imageVector = MetrolistIcons.Rounded.Shuffle,
-                    contentDescription = stringResource(Res.string.shuffle),
-                )
-            }
-        }
-    }
 }
 
 @Composable

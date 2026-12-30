@@ -608,6 +608,13 @@ object MetrolistIconsOutlined {
         )
     }
 
+    val Soundwave: ImageVector by lazy {
+        materialSymbol(
+            name = "Outlined.Soundwave",
+            pathData = "M170-360q-21 0-35.5-14.5T120-410v-140q0-21 14.5-35.5T170-600q21 0 35.5 14.5T220-550v140q0 21-14.5 35.5T170-360Zm155 120q-21 0-35.5-14.5T275-290v-380q0-21 14.5-35.5T325-720q21 0 35.5 14.5T375-670v380q0 21-14.5 35.5T325-240Zm155 80q-21 0-35.5-14.5T430-210v-540q0-21 14.5-35.5T480-800q21 0 35.5 14.5T530-750v540q0 21-14.5 35.5T480-160Zm155-120q-21 0-35.5-14.5T585-330v-300q0-21 14.5-35.5T635-680q21 0 35.5 14.5T685-630v300q0 21-14.5 35.5T635-280Zm155-80q-21 0-35.5-14.5T740-410v-140q0-21 14.5-35.5T790-600q21 0 35.5 14.5T840-550v140q0 21-14.5 35.5T790-360Z",
+        )
+    }
+
     val SsidChart: ImageVector by lazy {
         materialSymbol(
             name = "Outlined.SsidChart",

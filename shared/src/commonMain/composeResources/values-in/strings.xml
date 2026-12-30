@@ -1768,6 +1768,12 @@
     <string name="discord_activity_name">Nama aktivitas</string>
     <string name="discord_advanced_mode">Mode lanjutan</string>
     <string name="recognize_music">Kenali musik</string>
+    <string name="recognition_source_microphone">Mikrofon</string>
+    <string name="recognition_source_microphone_description">Deteksi lagu dari suara di sekitar</string>
+    <string name="recognition_source_internal">Audio dari aplikasi lain</string>
+    <string name="recognition_source_internal_description">Deteksi lagu yang diputar di HP ini. Android akan meminta izin rekam layar hanya untuk menangkap audio internal.</string>
+    <string name="recognition_capture_cancelled">Izin rekam layar dibatalkan.</string>
+    <string name="recognition_internal_unavailable">Perekaman audio internal tidak tersedia di perangkat ini.</string>
     <string name="ai_deepl_formality_more">Lebih formal</string>
     <string name="ai_deepl_formality_less">Kurang formal</string>
     <string name="unblock">Buka blokir</string>
@@ -2307,7 +2313,7 @@
     <string name="edit_in_metroeq">Edit di MetroEQ</string>
     <string name="ai_translation_trigger">Pemicu</string>
     <string name="lyrics_romanization_detect_cyrillic_per_line_description">Berguna untuk lagu yang memadukan beberapa bahasa beraksara Kiril</string>
-    <string name="recognition_no_match_try_clearer_section">Kecocokan tidak ditemukan. Coba bagian yang lebih keras atau lebih jelas.</string>
+    <string name="recognition_no_match_try_clearer_section">Lagu tidak ditemukan — coba putar rekaman aslinya lebih dekat.</string>
     <string name="recognition_service_temporarily_unavailable">Layanan pengenalan musik untuk sementara tidak tersedia</string>
     <string name="replace">Ganti</string>
     <string name="skipped_duplicate">Duplikat dilewati</string>

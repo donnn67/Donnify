@@ -58,6 +58,11 @@ import java.nio.ByteOrder
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.sqrt
 
+enum class RecognitionSource {
+    Microphone,
+    InternalAudio,
+}
+
 object MusicRecognitionService : KoinComponent {
     private const val LOG_TAG = "MusicRecognition"
     private const val INPUT_SAMPLE_RATE = 44_100
@@ -73,6 +78,7 @@ object MusicRecognitionService : KoinComponent {
     val isInternalAudio: StateFlow<Boolean> = _isInternalAudio.asStateFlow()
     private val _pendingLaunchStart = MutableStateFlow(false)
     val pendingLaunchStart: StateFlow<Boolean> = _pendingLaunchStart.asStateFlow()
+    private val _pendingSource = MutableStateFlow<RecognitionSource?>(null)
     private val database: MusicDatabase by inject()
     private val mutex = Mutex()
     private val applicationScope: CoroutineScope by inject()
@@ -90,18 +96,26 @@ object MusicRecognitionService : KoinComponent {
 
     fun observeInternalAudioEligibility(context: Context): Flow<Boolean> = InternalAudioCapture.observeInternalAudioEligibility(context)
 
-    fun requestLaunchStart() {
+    fun requestLaunchStart(source: RecognitionSource? = null) {
+        _pendingSource.value = source
         _pendingLaunchStart.value = true
     }
 
-    fun consumeLaunchStart() {
+    fun consumeLaunchStart(): RecognitionSource? {
         _pendingLaunchStart.value = false
+        return _pendingSource.value.also { _pendingSource.value = null }
+    }
+
+    fun reportError(message: String) {
+        _isInternalAudio.value = false
+        _status.value = RecognitionStatus.Error(message)
     }
 
     fun reset() {
         cancelRequested = true
         activeSession = Any()
         _pendingLaunchStart.value = false
+        _pendingSource.value = null
         _isInternalAudio.value = false
         _status.value = RecognitionStatus.Ready
     }

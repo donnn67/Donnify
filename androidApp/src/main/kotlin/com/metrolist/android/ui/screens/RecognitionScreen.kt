@@ -135,6 +135,7 @@ import coil3.compose.AsyncImage
 import com.metrolist.android.LocalPlaylistAdder
 import com.metrolist.android.playback.LocalPlayerConnection
 import com.metrolist.android.recognition.MusicRecognitionService
+import com.metrolist.android.recognition.RecognitionSource
 import com.metrolist.android.recognition.RecognitionWidgetService
 import com.metrolist.android.ui.screens.settings.SettingsSubScreen
 import com.metrolist.android.utils.startActivitySafely
@@ -161,10 +162,12 @@ import com.metrolist.shared.generated.resources.play_on_app
 import com.metrolist.shared.generated.resources.processing
 import com.metrolist.shared.generated.resources.re_listen
 import com.metrolist.shared.generated.resources.recognition
+import com.metrolist.shared.generated.resources.recognition_capture_cancelled
 import com.metrolist.shared.generated.resources.recognition_error
 import com.metrolist.shared.generated.resources.recognition_history
 import com.metrolist.shared.generated.resources.recognition_history_earlier
 import com.metrolist.shared.generated.resources.recognition_history_save_failed
+import com.metrolist.shared.generated.resources.recognition_internal_unavailable
 import com.metrolist.shared.generated.resources.recognition_listening_hint
 import com.metrolist.shared.generated.resources.recognition_listening_internal_hint
 import com.metrolist.shared.generated.resources.recognition_match_found
@@ -249,7 +252,11 @@ fun RecognitionScreen(
         }
     }
     val addToPlaylist = LocalPlaylistAdder.current
+    val captureCancelledMessage = stringResource(Res.string.recognition_capture_cancelled)
+    val internalUnavailableMessage = stringResource(Res.string.recognition_internal_unavailable)
+    val noMicrophoneMessage = stringResource(Res.string.device_has_no_microphone)
     var recognitionRequested by remember { mutableStateOf(false) }
+    var selectedSource by remember { mutableStateOf<RecognitionSource?>(null) }
     val permissionLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             hasPermission = granted
@@ -264,8 +271,8 @@ fun RecognitionScreen(
                     projectionResultCode = result.resultCode,
                     projectionData = result.data,
                 )
-            } else if (hasMicrophone) {
-                RecognitionWidgetService.start(context)
+            } else {
+                MusicRecognitionService.reportError(captureCancelledMessage)
             }
         }
 
@@ -283,23 +290,48 @@ fun RecognitionScreen(
         if (recognitionRequested) {
             lifecycle.withResumed {
                 recognitionRequested = false
-                if (MusicRecognitionService.hasRecordPermission(context)) {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && MusicRecognitionService.shouldUseInternalAudio(context)) {
-                        val manager = context.getSystemService(Context.MEDIA_PROJECTION_SERVICE) as? MediaProjectionManager
-                        if (manager != null) {
-                            val _ =
+                val source = selectedSource
+                if (!MusicRecognitionService.hasRecordPermission(context)) {
+                    permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                    return@withResumed
+                }
+                when (source) {
+                    RecognitionSource.Microphone -> {
+                        if (hasMicrophone) {
+                            RecognitionWidgetService.start(context)
+                        } else {
+                            MusicRecognitionService.reportError(noMicrophoneMessage)
+                        }
+                    }
+                    RecognitionSource.InternalAudio -> {
+                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !internalAudioEligible) {
+                            MusicRecognitionService.reportError(internalUnavailableMessage)
+                        } else {
+                            val manager = context.getSystemService(Context.MEDIA_PROJECTION_SERVICE) as? MediaProjectionManager
+                            if (manager == null) {
+                                MusicRecognitionService.reportError(internalUnavailableMessage)
+                            } else {
                                 runCatching { mediaProjectionLauncher.launch(manager.createScreenCaptureIntent()) }
-                                    .onFailure {
-                                        if (hasMicrophone) RecognitionWidgetService.start(context)
-                                    }
-                        } else if (hasMicrophone) {
+                                    .onFailure { MusicRecognitionService.reportError(internalUnavailableMessage) }
+                            }
+                        }
+                    }
+                    null -> {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && MusicRecognitionService.shouldUseInternalAudio(context)) {
+                            val manager = context.getSystemService(Context.MEDIA_PROJECTION_SERVICE) as? MediaProjectionManager
+                            if (manager != null) {
+                                val _ =
+                                    runCatching { mediaProjectionLauncher.launch(manager.createScreenCaptureIntent()) }
+                                        .onFailure {
+                                            if (hasMicrophone) RecognitionWidgetService.start(context)
+                                        }
+                            } else if (hasMicrophone) {
+                                RecognitionWidgetService.start(context)
+                            }
+                        } else {
                             RecognitionWidgetService.start(context)
                         }
-                    } else {
-                        RecognitionWidgetService.start(context)
                     }
-                } else {
-                    permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                 }
             }
         }
@@ -313,7 +345,7 @@ fun RecognitionScreen(
 
     LaunchedEffect(pendingLaunchStart, canCapture, status) {
         if (pendingLaunchStart && !isTv && canCapture) {
-            MusicRecognitionService.consumeLaunchStart()
+            selectedSource = MusicRecognitionService.consumeLaunchStart()
             if (status !is RecognitionStatus.Listening && status !is RecognitionStatus.Processing) {
                 startRecognition()
             }
@@ -347,10 +379,6 @@ fun RecognitionScreen(
                 }
             },
         )
-    }
-
-    LaunchedEffect(Unit) {
-        if (!isTv && canCapture && status is RecognitionStatus.Ready) startRecognition()
     }
 
     BackHandler(enabled = status !is RecognitionStatus.Ready) {

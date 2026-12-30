@@ -2673,7 +2673,7 @@
     <!-- Translators: Label for microphone permission not granted in the music recognition. -->
     <string name="recognition_microphone_permission_not_granted">Microphone permission not granted</string>
     <!-- Translators: Message explaining no match try clearer section in the music recognition. -->
-    <string name="recognition_no_match_try_clearer_section">No match found. Try a louder or clearer section.</string>
+    <string name="recognition_no_match_try_clearer_section">Song not found — try playing the original recording closer.</string>
     <!-- Translators: Error message about service temporarily unavailable in the music recognition. -->
     <string name="recognition_service_temporarily_unavailable">Music recognition service temporarily unavailable</string>
     <!-- Translators: Label for too many requests in the music recognition. -->
@@ -3565,6 +3565,18 @@
     <!-- Music Recognition -->
     <!-- Translators: Imperative action label for recognize music in the multiple app screens. -->
     <string name="recognize_music">Recognize music</string>
+    <!-- Translators: Option to recognize music using the microphone. -->
+    <string name="recognition_source_microphone">Microphone</string>
+    <!-- Translators: Supporting text for recognizing music with the microphone. -->
+    <string name="recognition_source_microphone_description">Detect a song from the sound around you</string>
+    <!-- Translators: Option to recognize music playing on this device. -->
+    <string name="recognition_source_internal">Audio from other apps</string>
+    <!-- Translators: Supporting text for recognizing internal audio from other apps. -->
+    <string name="recognition_source_internal_description">Detect a song playing on this phone. Android will ask for screen recording permission only to capture internal audio.</string>
+    <!-- Translators: Error message when screen recording permission is cancelled in the music recognition. -->
+    <string name="recognition_capture_cancelled">Screen recording permission was cancelled.</string>
+    <!-- Translators: Error message when internal audio capture is unavailable in the music recognition. -->
+    <string name="recognition_internal_unavailable">Internal audio capture is not available on this device.</string>
     <!-- Translators: Progress or status message for listening in the music recognition. -->
     <string name="listening">Listening…</string>
     <!-- Translators: Label for history in the music recognition. -->
