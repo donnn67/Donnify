@@ -15,7 +15,12 @@ on:
         description: 'Isi manual jika ingin versi tertentu (misal 34.1.0), kosongkan untuk otomatis'
         type: string
         required: false
-        default: ''
+        default: ''   
+      changelog:
+       description: 'Changelog opsional (pakai \n untuk baris baru; kosongkan untuk otomatis)'
+       type: string
+       required: false
+       default: ''        
 permissions:
   contents: write
 jobs:
@@ -128,12 +133,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.ver.outputs.version }}
           TAG: ${{ steps.ver.outputs.tag }}
+          INPUT_CHANGELOG: ${{ inputs.changelog }}
         run: |
           cp "$(ls androidApp/build/outputs/apk/standard/benchmark/*.apk | head -1)" Donnify.apk
           # Hybrid: manual notes are used only when their heading matches TAG.
           # User-facing releases must update RELEASE_NOTES.md; internal-only releases stay auto-generated.
-          if [ -s RELEASE_NOTES.md ] && grep -qxF "## ✨ Donnify $TAG" RELEASE_NOTES.md; then
-            NOTES_FILE=RELEASE_NOTES.md
+            if [ -n "$INPUT_CHANGELOG" ]; then
+            printf '%b\n' "$INPUT_CHANGELOG" > notes.md
+            NOTES_FILE=notes.md
+          elif [ -s RELEASE_NOTES.md ] && grep -qxF "## ✨ Donnify $TAG" RELEASE_NOTES.md; then
+           NOTES_FILE=RELEASE_NOTES.md
           else
             PREV=$(git describe --tags --abbrev=0 --exclude="$TAG" 2>/dev/null || true)
             if [ -n "$PREV" ]; then
