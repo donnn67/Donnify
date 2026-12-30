@@ -1,10 +1,7 @@
 package com.metrolist.shared.ui.player
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -362,37 +359,15 @@ fun SoundShapeScreen(onDismiss: () -> Unit) {
     }
 }
 
-/** iOS palette for the three themes, so the screen no longer inherits the dark player colours. */
+/** Follows the app's active color scheme so every preset, including Snow, themes the screen. */
 @Composable
 private fun SoundShapeTheme(content: @Composable () -> Unit) {
     val app = LocalPlayerAppColorScheme.current ?: MaterialTheme.colorScheme
-    val sakura = Settings.shared.sakuraThemeEnabled
-    val light = sakura || app.surface.luminance() > 0.5f
-    val background = if (sakura) Color(0xFFFBF5F7) else if (light) Color(0xFFF2F2F7) else Color.Black
-    val card = if (light) Color.White else Color(0xFF1C1C1E)
-    val text = if (light) Color(0xFF1C1C1E) else Color.White
-    val secondary = if (light) Color(0xFF6C6C70) else Color(0xFFAEAEB2)
-    val accent = if (sakura) Color(0xFFC2416C) else if (light) Color(0xFF007AFF) else Color.White
-    val fill = if (light) Color(0xFFE5E5EA) else Color(0xFF2C2C2E)
     MaterialTheme(
-        colorScheme =
-            app.copy(
-                primary = accent,
-                onPrimary = if (light) Color.White else Color.Black,
-                secondaryContainer = fill,
-                onSecondaryContainer = text,
-                surface = background,
-                onSurface = text,
-                onSurfaceVariant = secondary,
-                surfaceContainerHigh = card,
-                surfaceContainerHighest = fill,
-                outline = secondary,
-                outlineVariant = text.copy(alpha = 0.08f),
-            ),
+        colorScheme = app,
         typography = MaterialTheme.typography,
-    ) {
-        CompositionLocalProvider(LocalContentColor provides text, content = content)
-    }
+        content = content,
+    )
 }
 
 private fun db(value: Float): String {

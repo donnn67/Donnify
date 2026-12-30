@@ -13,8 +13,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import coil3.compose.AsyncImage
@@ -161,7 +159,6 @@ fun PlayerMenu(
     onShowSongDetails: () -> Unit = onDismiss,
     extraActions: List<PlayerMenuAction> = emptyList(),
 ) {
-    val appColorScheme = LocalPlayerAppColorScheme.current ?: MaterialTheme.colorScheme
     val suggestedToHostText = stringResource(Res.string.suggested_to_host)
 
     val uiState by playerViewModel.uiState.collectAsState()
@@ -713,32 +710,12 @@ private fun MusicVideoQuality.displayName(): String =
         else -> stringResource(Res.string.music_video_quality_resolution, name.drop(1))
     }
 
-/** Neutral iOS grouped colours for the sheet: white cards on grey (Light/Sakura), dark grey in Dark. */
+/** Follows the app's active color scheme so every preset, including Snow, themes the sheet. */
 @Composable
 private fun IosSheetTheme(content: @Composable () -> Unit) {
     val app = LocalPlayerAppColorScheme.current ?: MaterialTheme.colorScheme
-    val sakura = Settings.shared.sakuraThemeEnabled
-    val light = sakura || app.surface.luminance() > 0.5f
-    val background = if (sakura) Color(0xFFF7F2F4) else if (light) Color(0xFFF2F2F7) else Color(0xFF111113)
-    val card = if (light) Color.White else Color(0xFF1C1C1E)
-    val text = if (light) Color(0xFF1C1C1E) else Color.White
-    val secondary = if (light) Color(0xFF6C6C70) else Color(0xFFAEAEB2)
-    val accent = if (sakura) Color(0xFFC2416C) else if (light) Color(0xFF007AFF) else Color.White
     MaterialTheme(
-        colorScheme =
-            app.copy(
-                primary = accent,
-                onPrimary = if (light) Color.White else Color.Black,
-                surface = background,
-                onSurface = text,
-                onSurfaceVariant = secondary,
-                surfaceContainerLowest = background,
-                surfaceContainerLow = background,
-                surfaceContainer = background,
-                surfaceContainerHigh = card,
-                surfaceContainerHighest = card,
-                outlineVariant = text.copy(alpha = 0.10f),
-            ),
+        colorScheme = app,
         typography = MaterialTheme.typography,
         content = content,
     )

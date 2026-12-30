@@ -59,6 +59,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
@@ -2074,25 +2075,50 @@ fun MetrolistApp(
 
                     // Winter Night decorations: drawn above the scaffold, none of them take touches.
                     if (shouldShowNavigationBar && hasBottomNavigation && !isPlayerExpandedOrExpanding && !immersiveContent.value) {
-                        SnowPileOverlay(
-                            isPlaying = isPlaying,
-                            visible = !shouldRenderMiniPlayer,
-                            cornerRadius = if (useFloatingNavBar) 32.dp else 0.dp,
-                            modifier =
-                                Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .padding(
-                                        start = if (useFloatingNavBar) 16.dp else 0.dp,
-                                        end = if (useFloatingNavBar) 16.dp else 0.dp,
-                                        bottom =
-                                            (
-                                                navigationBottomInset -
-                                                    (SnowPileZone - SnowPileBaseline) -
-                                                    if (useFloatingNavBar) 8.dp else 0.dp
-                                            ).coerceAtLeast(0.dp),
-                                    ).fillMaxWidth()
-                                    .height(SnowPileZone),
-                        )
+                        val snowBottomPadding =
+                            (
+                                navigationBottomInset -
+                                    (SnowPileZone - SnowPileBaseline) -
+                                    if (useFloatingNavBar) 8.dp else 0.dp
+                            ).coerceAtLeast(0.dp)
+                        if (useFloatingNavBar) {
+                            Row(
+                                modifier =
+                                    Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .padding(start = 16.dp, end = 16.dp, bottom = snowBottomPadding)
+                                        .fillMaxWidth()
+                                        .height(SnowPileZone),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                SnowPileOverlay(
+                                    isPlaying = isPlaying,
+                                    visible = !shouldRenderMiniPlayer,
+                                    cornerRadius = 32.dp,
+                                    modifier = Modifier.weight(1f).height(SnowPileZone),
+                                )
+                                if (Settings.shared.showBottomNavSearch) {
+                                    SnowPileOverlay(
+                                        isPlaying = isPlaying,
+                                        visible = !shouldRenderMiniPlayer,
+                                        cornerRadius = 32.dp,
+                                        modifier = Modifier.width(64.dp).height(SnowPileZone),
+                                    )
+                                }
+                            }
+                        } else {
+                            SnowPileOverlay(
+                                isPlaying = isPlaying,
+                                visible = !shouldRenderMiniPlayer,
+                                cornerRadius = 0.dp,
+                                modifier =
+                                    Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .padding(bottom = snowBottomPadding)
+                                        .fillMaxWidth()
+                                        .height(SnowPileZone),
+                            )
+                        }
                     }
                     FrostOverlay(hasActiveMedia = hasMedia, isPlaying = isPlaying, modifier = Modifier.matchParentSize())
 

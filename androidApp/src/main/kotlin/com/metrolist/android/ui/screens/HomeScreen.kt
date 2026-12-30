@@ -565,7 +565,6 @@ fun HomeScreen(
         if (snow && rootActive) {
             SnowOverlay(
                 isPlaying = isPlaying.value,
-                visible = currentSong.value == null,
                 modifier = Modifier.matchParentSize(),
             )
         }

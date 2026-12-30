@@ -172,7 +172,7 @@ fun SnowPileOverlay(
         if (fade <= 0f) return@Canvas
         val fall = exit.value * 26.dp.toPx()
         val baseline = SnowPileBaseline.toPx() + fall
-        val maxDepth = 7.dp.toPx()
+        val maxDepth = 11.dp.toPx()
         val radius = min(cornerRadius.toPx(), size.width / 2f)
         val barCurve = min(radius, (size.height - baseline).coerceAtLeast(0f))
         val cellWidth = size.width / (SnowDrift.CELLS - 1)
@@ -197,7 +197,7 @@ fun SnowPileOverlay(
             val x = i * cellWidth
             val taper = (min(x, size.width - x) / edge).coerceIn(0f, 1f)
             val ripple = 0.08f * sin(i * 0.9f)
-            val depth = ((drift.heights[i] + ripple).coerceIn(0f, 1f) * 0.9f + 0.10f) * taper * maxDepth
+            val depth = ((drift.heights[i] + ripple).coerceIn(0f, 1f) * 0.9f + 0.14f) * taper * maxDepth
             val y = contour(x) - depth
             if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
         }
@@ -207,7 +207,7 @@ fun SnowPileOverlay(
             path.lineTo(x, contour(x))
         }
         path.close()
-        drawPath(path, SnowWhite, alpha = 0.82f * fade)
+        drawPath(path, SnowWhite, alpha = 0.90f * fade)
 
         val unit = SnowPileBaseline.toPx() / SnowDrift.BASE
         for (i in 0 until SnowDrift.POOL) {

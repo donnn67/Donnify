@@ -552,13 +552,14 @@ private fun Modifier.playerTopGlassSurface(
     shape: Shape,
     selectedLens: Boolean,
 ): Modifier {
-    val light = playerTopGlassIsLight()
+    val snow = Settings.shared.isSnowTheme
+    val light = !snow && playerTopGlassIsLight()
     // Neutral in Light and Sakura: no theme colour, so no pink cast on the glass.
     val tint =
-        if (light) {
-            Color.White.copy(alpha = if (selectedLens) 0.82f else 0.62f)
-        } else {
-            Color.Black.copy(alpha = if (selectedLens) 0.20f else 0.38f)
+        when {
+            snow -> WinterSurface.copy(alpha = if (selectedLens) 0.66f else 0.48f)
+            light -> Color.White.copy(alpha = if (selectedLens) 0.82f else 0.62f)
+            else -> Color.Black.copy(alpha = if (selectedLens) 0.20f else 0.38f)
         }
     return this
         .softShadow(shape, light)
@@ -569,34 +570,62 @@ private fun Modifier.playerTopGlassSurface(
 
             fun white(alpha: Float) = Color.White.copy(alpha = (alpha * rimScale).coerceIn(0f, 1f))
             drawRect(tint)
-            if (selectedLens && !light) drawRect(Color.White.copy(alpha = 0.16f))
-            // Curved-glass volume: light enters at the top and bounces off the bottom lip.
-            drawRect(
-                Brush.verticalGradient(
-                    0f to Color.White.copy(alpha = if (light) 0.40f else 0.16f),
-                    0.35f to Color.Transparent,
-                    0.75f to Color.Transparent,
-                    1f to Color.White.copy(alpha = if (light) 0.28f else 0.10f),
-                ),
-            )
-            // Wide faint stroke reads as glass thickness, the thin one as the specular edge.
-            drawOutline(outline = outline, color = white(if (light) 0.18f else 0.07f), style = Stroke(width = 5.dp.toPx()))
-            drawContent()
-            drawOutline(
-                outline = outline,
-                brush =
-                    Brush.linearGradient(
-                        0f to white(if (light) 1f else 0.70f),
-                        0.4f to white(0.08f),
-                        0.65f to white(0.08f),
-                        1f to white(if (light) 0.80f else 0.40f),
-                        start = Offset.Zero,
-                        end = Offset(size.width, size.height),
+            if (snow) {
+                if (selectedLens) drawRect(WinterAccent.copy(alpha = 0.12f))
+                drawRect(
+                    Brush.verticalGradient(
+                        0f to WinterAccent.copy(alpha = if (selectedLens) 0.20f else 0.13f),
+                        0.4f to Color.Transparent,
+                        0.78f to Color.Transparent,
+                        1f to WinterSurface.copy(alpha = 0.18f),
                     ),
-                style = Stroke(width = 1.5.dp.toPx()),
-            )
-            // Neutral hairline keeps the white glass readable over pale artwork.
-            if (light) drawOutline(outline = outline, color = Color.Black.copy(alpha = 0.07f), style = Stroke(width = 0.5.dp.toPx()))
+                )
+            } else {
+                if (selectedLens && !light) drawRect(Color.White.copy(alpha = 0.16f))
+                // Curved-glass volume: light enters at the top and bounces off the bottom lip.
+                drawRect(
+                    Brush.verticalGradient(
+                        0f to Color.White.copy(alpha = if (light) 0.40f else 0.16f),
+                        0.35f to Color.Transparent,
+                        0.75f to Color.Transparent,
+                        1f to Color.White.copy(alpha = if (light) 0.28f else 0.10f),
+                    ),
+                )
+                // Wide faint stroke reads as glass thickness, the thin one as the specular edge.
+                drawOutline(outline = outline, color = white(if (light) 0.18f else 0.07f), style = Stroke(width = 5.dp.toPx()))
+            }
+            drawContent()
+            if (snow) {
+                drawOutline(
+                    outline = outline,
+                    brush =
+                        Brush.linearGradient(
+                            0f to WinterAccent.copy(alpha = 0.30f),
+                            0.45f to WinterHairline,
+                            1f to WinterAccent.copy(alpha = 0.20f),
+                            start = Offset.Zero,
+                            end = Offset(size.width, size.height),
+                        ),
+                    style = Stroke(width = 1.2.dp.toPx()),
+                )
+                drawOutline(outline = outline, color = WinterHairline, style = Stroke(width = 0.5.dp.toPx()))
+            } else {
+                drawOutline(
+                    outline = outline,
+                    brush =
+                        Brush.linearGradient(
+                            0f to white(if (light) 1f else 0.70f),
+                            0.4f to white(0.08f),
+                            0.65f to white(0.08f),
+                            1f to white(if (light) 0.80f else 0.40f),
+                            start = Offset.Zero,
+                            end = Offset(size.width, size.height),
+                        ),
+                    style = Stroke(width = 1.5.dp.toPx()),
+                )
+                // Neutral hairline keeps the white glass readable over pale artwork.
+                if (light) drawOutline(outline = outline, color = Color.Black.copy(alpha = 0.07f), style = Stroke(width = 0.5.dp.toPx()))
+            }
         }
 }
 
