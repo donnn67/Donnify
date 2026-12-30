@@ -828,6 +828,7 @@ private fun PlaylistContextMenu(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RecognitionSourceSheet(
     onDismissRequest: () -> Unit,
