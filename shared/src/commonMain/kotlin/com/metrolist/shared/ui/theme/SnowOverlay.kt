@@ -1,5 +1,8 @@
 package com.metrolist.shared.ui.theme
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -118,12 +121,22 @@ private class Flake(random: Random, index: Int) {
 
 /** Decorative only: no pointer input, so touches pass through. */
 @Composable
-fun SnowOverlay(isPlaying: Boolean, modifier: Modifier = Modifier) {
+fun SnowOverlay(isPlaying: Boolean, modifier: Modifier = Modifier, visible: Boolean = true) {
     if (!Settings.shared.isSnowTheme || !Settings.shared.snowEffectEnabled || PowerSaver.reduceEffects) return
     val flakes = remember { Random(23).let { random -> List(44) { Flake(random, it) } } }
     val paths = remember { crystalPaths() }
     val time = remember { mutableFloatStateOf(0f) }
+    val exit = remember { Animatable(if (visible) 0f else 1f) }
     val playing by rememberUpdatedState(isPlaying)
+    val shown by rememberUpdatedState(visible)
+
+    LaunchedEffect(visible) {
+        if (visible) {
+            exit.snapTo(0f)
+        } else {
+            exit.animateTo(1f, tween(durationMillis = 560, easing = LinearEasing))
+        }
+    }
 
     LaunchedEffect(Unit) {
         var last = 0L
@@ -132,27 +145,34 @@ fun SnowOverlay(isPlaying: Boolean, modifier: Modifier = Modifier) {
             withFrameNanos { now ->
                 val delta = if (last == 0L) 0f else ((now - last) / 1_000_000_000f).coerceAtMost(0.05f)
                 last = now
-                rate += ((if (playing) 1f else IdleSnowSpeedFactor) - rate) * (delta * 2f)
-                time.floatValue += delta * rate
+                if (shown || exit.value < 1f) {
+                    rate += ((if (playing) 1f else IdleSnowSpeedFactor) - rate) * (delta * 2f)
+                    time.floatValue += delta * rate * (1f + exit.value * 1.5f)
+                }
             }
         }
     }
 
+    if (!visible && exit.value >= 1f) return
+
     Canvas(modifier) {
         val t = time.floatValue // read in draw phase only: no recomposition per frame
+        val fade = (1f - exit.value).coerceIn(0f, 1f)
+        if (fade <= 0f) return@Canvas
+        val fall = exit.value * exit.value * 120.dp.toPx()
         flakes.forEach { flake ->
             val y = (flake.startY + t * flake.speed) % 1f
             val center =
                 Offset(
                     flake.startX * size.width + sin(t * flake.swayFrequency + flake.phase) * flake.sway.dp.toPx(),
-                    y * (size.height + 32.dp.toPx()) - 16.dp.toPx(),
+                    y * (size.height + 32.dp.toPx()) - 16.dp.toPx() + fall,
                 )
             val radius = flake.radiusDp.dp.toPx()
             if (flake.variant < 0) {
-                drawCircle(flake.color, radius * 2f, center, alpha = flake.alpha * 0.22f)
-                drawCircle(flake.color, radius, center, alpha = flake.alpha)
+                drawCircle(flake.color, radius * 2f, center, alpha = flake.alpha * 0.22f * fade)
+                drawCircle(flake.color, radius, center, alpha = flake.alpha * fade)
             } else {
-                crystal(paths, flake.variant, center, radius, t * flake.spin, flake.color, flake.alpha)
+                crystal(paths, flake.variant, center, radius, t * flake.spin, flake.color, flake.alpha * fade)
             }
         }
     }
@@ -165,21 +185,33 @@ fun Modifier.snowCap(enabled: Boolean, cornerRadius: Dp): Modifier =
     } else {
         drawWithCache {
             val r = minOf(cornerRadius.toPx(), size.height / 2f, size.width / 2f)
-            val depth = 4.dp.toPx()
+            val depth = 3.dp.toPx()
+            val shoulder = minOf(r * 0.75f, size.width / 4f)
             val path =
                 Path().apply {
-                    moveTo(0f, r * 0.6f)
-                    cubicTo(0f, r * 0.2f, r * 0.45f, 0f, r, 0f)
-                    lineTo(size.width - r, 0f)
-                    cubicTo(size.width - r * 0.45f, 0f, size.width, r * 0.2f, size.width, r * 0.6f)
-                    cubicTo(size.width - r * 0.3f, depth, size.width - r * 0.7f, depth * 0.6f, size.width - r, depth * 0.8f)
-                    val span = (size.width - 2f * r) / 4f
-                    for (i in 0 until 4) {
-                        val start = size.width - r - span * i
-                        val dip = if (i % 2 == 0) depth * 1.35f else depth * 0.9f
-                        quadraticTo(start - span / 2f, dip, start - span, depth * 0.7f)
+                    moveTo(0f, r * 0.65f)
+                    cubicTo(0f, r * 0.22f, r * 0.22f, 0f, r * 0.65f, 0f)
+                    lineTo(size.width - r * 0.65f, 0f)
+                    cubicTo(size.width - r * 0.22f, 0f, size.width, r * 0.22f, size.width, r * 0.65f)
+                    cubicTo(
+                        size.width - r * 0.15f,
+                        depth * 0.15f,
+                        size.width - r * 0.35f,
+                        depth * 0.65f,
+                        size.width - shoulder,
+                        depth * 0.85f,
+                    )
+                    val left = shoulder
+                    val right = size.width - shoulder
+                    val span = (right - left) / 4f
+                    if (span > 0f) {
+                        for (i in 0 until 4) {
+                            val start = right - span * i
+                            val dip = if (i % 2 == 0) depth * 1.2f else depth * 0.8f
+                            quadraticTo(start - span / 2f, dip, start - span, depth * 0.65f)
+                        }
                     }
-                    cubicTo(r * 0.7f, depth * 0.6f, r * 0.3f, depth, 0f, r * 0.6f)
+                    cubicTo(r * 0.35f, depth * 0.65f, r * 0.15f, depth * 0.15f, 0f, r * 0.65f)
                     close()
                 }
             onDrawWithContent {

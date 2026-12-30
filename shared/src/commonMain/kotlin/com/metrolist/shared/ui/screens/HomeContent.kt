@@ -1372,6 +1372,7 @@ private fun HomeSpotlightShelf(
                 .fillMaxWidth()
                 .padding(horizontal = if (isWide) 24.dp else 16.dp)
                 .pressBounce()
+                .clip(shape)
                 .then(if (Settings.shared.isSnowTheme) Modifier.border(0.75.dp, WinterHairline, shape) else Modifier)
                 .snowCap(Settings.shared.isSnowTheme, 24.dp),
         shape = shape,

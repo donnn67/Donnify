@@ -2076,13 +2076,21 @@ fun MetrolistApp(
                     if (shouldShowNavigationBar && hasBottomNavigation && !isPlayerExpandedOrExpanding && !immersiveContent.value) {
                         SnowPileOverlay(
                             isPlaying = isPlaying,
+                            visible = !shouldRenderMiniPlayer,
+                            cornerRadius = if (useFloatingNavBar) 32.dp else 0.dp,
                             modifier =
                                 Modifier
                                     .align(Alignment.BottomCenter)
                                     .padding(
-                                        bottom = (navigationBottomInset - (SnowPileZone - SnowPileBaseline)).coerceAtLeast(0.dp),
-                                    ).padding(horizontal = if (useFloatingNavBar) 28.dp else 0.dp)
-                                    .fillMaxWidth()
+                                        start = if (useFloatingNavBar) 16.dp else 0.dp,
+                                        end = if (useFloatingNavBar) 16.dp else 0.dp,
+                                        bottom =
+                                            (
+                                                navigationBottomInset -
+                                                    (SnowPileZone - SnowPileBaseline) -
+                                                    if (useFloatingNavBar) 8.dp else 0.dp
+                                            ).coerceAtLeast(0.dp),
+                                    ).fillMaxWidth()
                                     .height(SnowPileZone),
                         )
                     }

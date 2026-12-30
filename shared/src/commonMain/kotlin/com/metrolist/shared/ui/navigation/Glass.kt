@@ -164,8 +164,13 @@ fun Modifier.glass(
     if (!Settings.shared.liquidGlass) {
         return this
             .clip(shape)
-            .background(if (sakura) SakuraBlushMilk else MaterialTheme.colorScheme.surfaceContainer)
-            .then(if (snow) Modifier.border(0.75.dp, WinterHairline, shape) else Modifier)
+            .background(
+                when {
+                    snow -> WinterSurface.copy(alpha = 0.86f)
+                    sakura -> SakuraBlushMilk
+                    else -> MaterialTheme.colorScheme.surfaceContainer
+                },
+            ).then(if (snow) Modifier.border(0.75.dp, WinterHairline, shape) else Modifier)
     }
     return this
         .onGloballyPositioned { position = it.positionInRoot() }
@@ -236,6 +241,7 @@ fun Modifier.glassPanel(
     shape: Shape,
     blurRadius: Dp = 36.dp,
 ): Modifier {
+    val snow = Settings.shared.isSnowTheme
     val backdrop = LocalGlassBackdrop.current
     val blurLayer = rememberGraphicsLayer()
     var position by remember { mutableStateOf(Offset.Zero) }
@@ -256,30 +262,44 @@ fun Modifier.glassPanel(
                     }
                 }
                 drawLayer(blurLayer)
-                drawRect(Color.Black.copy(alpha = 0.38f))
+                drawRect(if (snow) WinterSurface.copy(alpha = 0.78f) else Color.Black.copy(alpha = 0.38f))
             } else {
-                drawRect(Color(0xE61C1C1E))
+                drawRect(if (snow) WinterSurface.copy(alpha = 0.94f) else Color(0xE61C1C1E))
             }
             drawRect(
-                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.14f), Color.White.copy(alpha = 0.03f))),
+                Brush.verticalGradient(
+                    if (snow) {
+                        listOf(WinterAccent.copy(alpha = 0.12f), WinterAccent.copy(alpha = 0.02f))
+                    } else {
+                        listOf(Color.White.copy(alpha = 0.14f), Color.White.copy(alpha = 0.03f))
+                    },
+                ),
             )
             drawContent()
             val panelRimScale = Settings.shared.glassRimStrength.coerceIn(0f, 2f)
-            drawOutline(
-                outline = shape.createOutline(size, layoutDirection, this),
-                brush =
-                    Brush.linearGradient(
-                        colors =
-                            listOf(
-                                Color.White.copy(alpha = (0.55f * panelRimScale).coerceIn(0f, 1f)),
-                                Color.White.copy(alpha = (0.06f * panelRimScale).coerceIn(0f, 1f)),
-                                Color.White.copy(alpha = (0.30f * panelRimScale).coerceIn(0f, 1f)),
-                            ),
-                        start = Offset.Zero,
-                        end = Offset(size.width, size.height),
-                    ),
-                style = Stroke(width = 1.2.dp.toPx()),
-            )
+            if (snow) {
+                drawOutline(
+                    outline = shape.createOutline(size, layoutDirection, this),
+                    color = WinterAccent.copy(alpha = (0.14f * panelRimScale).coerceIn(0f, 0.5f)),
+                    style = Stroke(width = 1.2.dp.toPx()),
+                )
+            } else {
+                drawOutline(
+                    outline = shape.createOutline(size, layoutDirection, this),
+                    brush =
+                        Brush.linearGradient(
+                            colors =
+                                listOf(
+                                    Color.White.copy(alpha = (0.55f * panelRimScale).coerceIn(0f, 1f)),
+                                    Color.White.copy(alpha = (0.06f * panelRimScale).coerceIn(0f, 1f)),
+                                    Color.White.copy(alpha = (0.30f * panelRimScale).coerceIn(0f, 1f)),
+                                ),
+                            start = Offset.Zero,
+                            end = Offset(size.width, size.height),
+                        ),
+                    style = Stroke(width = 1.2.dp.toPx()),
+                )
+            }
         }
 }
 
@@ -295,6 +315,7 @@ fun Modifier.glassLens(
     blurRadius: Dp = Settings.shared.glassBlurRadius.dp,
 ): Modifier {
     val sakura = Settings.shared.sakuraThemeEnabled
+    val snow = Settings.shared.isSnowTheme
     val light = MaterialTheme.colorScheme.surface.luminance() > 0.5f
     val backdrop = LocalGlassBackdrop.current
     val lensLayer = rememberGraphicsLayer()
@@ -309,7 +330,13 @@ fun Modifier.glassLens(
             !PowerSaver.reduceEffects &&
             blurEffect != null
     if (!Settings.shared.liquidGlass) {
-        return this.clip(shape).background(if (sakura) SakuraRoseFrost else MaterialTheme.colorScheme.secondaryContainer)
+        return this.clip(shape).background(
+            when {
+                snow -> WinterSurface.copy(alpha = 0.86f)
+                sakura -> SakuraRoseFrost
+                else -> MaterialTheme.colorScheme.secondaryContainer
+            },
+        )
     }
     return this
         .onGloballyPositioned { position = it.positionInRoot() }
@@ -326,43 +353,60 @@ fun Modifier.glassLens(
                     }
                 }
                 drawLayer(lensLayer)
-                if (sakura) {
-                    drawRect(SakuraRoseFrost.copy(alpha = 0.58f))
-                } else {
-                    // Slight dimming keeps white labels readable over bright artwork.
-                    drawRect(if (light) Color.White.copy(alpha = 0.22f) else Color.Black.copy(alpha = 0.10f))
+                when {
+                    snow -> drawRect(WinterSurface.copy(alpha = 0.72f))
+                    sakura -> drawRect(SakuraRoseFrost.copy(alpha = 0.58f))
+                    else -> drawRect(if (light) Color.White.copy(alpha = 0.22f) else Color.Black.copy(alpha = 0.10f))
                 }
             } else {
-                if (sakura) {
-                    drawRect(SakuraRoseFrost.copy(alpha = 0.72f))
-                } else {
-                    drawRect(if (light) Color.Black.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.20f))
+                when {
+                    snow -> drawRect(WinterSurface.copy(alpha = 0.86f))
+                    sakura -> drawRect(SakuraRoseFrost.copy(alpha = 0.72f))
+                    else -> drawRect(if (light) Color.Black.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.20f))
                 }
             }
             // Light pools at the top edge and thins out at the bottom, which gives the drop its volume.
             drawRect(
                 Brush.verticalGradient(
-                    if (sakura) {
-                        listOf(
-                            Color.White.copy(alpha = 0.38f),
-                            SakuraRoseFrost.copy(alpha = 0.14f),
-                            SakuraBlushMilk.copy(alpha = 0.32f),
-                        )
-                    } else {
-                        listOf(
-                            Color.White.copy(alpha = 0.24f),
-                            Color.Transparent,
-                            Color.White.copy(alpha = 0.08f),
-                        )
+                    when {
+                        snow -> {
+                            listOf(
+                                WinterAccent.copy(alpha = 0.24f),
+                                WinterAccent.copy(alpha = 0.04f),
+                                WinterAccent.copy(alpha = 0.14f),
+                            )
+                        }
+                        sakura -> {
+                            listOf(
+                                Color.White.copy(alpha = 0.38f),
+                                SakuraRoseFrost.copy(alpha = 0.14f),
+                                SakuraBlushMilk.copy(alpha = 0.32f),
+                            )
+                        }
+                        else -> {
+                            listOf(
+                                Color.White.copy(alpha = 0.24f),
+                                Color.Transparent,
+                                Color.White.copy(alpha = 0.08f),
+                            )
+                        }
                     },
                 ),
             )
             // Theme-aware rim so the lens keeps its edge on light and dark bars.
-            drawOutline(
-                outline = shape.createOutline(size, layoutDirection, this),
-                brush = rimBrush(light, if (light) 1.2f else 2f),
-                style = Stroke(width = 1.5.dp.toPx()),
-            )
+            if (snow) {
+                drawOutline(
+                    outline = shape.createOutline(size, layoutDirection, this),
+                    color = WinterHairline,
+                    style = Stroke(width = 1.5.dp.toPx()),
+                )
+            } else {
+                drawOutline(
+                    outline = shape.createOutline(size, layoutDirection, this),
+                    brush = rimBrush(light, if (light) 1.2f else 2f),
+                    style = Stroke(width = 1.5.dp.toPx()),
+                )
+            }
             drawContent()
         }
 }
@@ -411,27 +455,49 @@ fun Modifier.iosMaterial(
     fill: Color = Color.Unspecified,
 ): Modifier =
     composed {
+        val snow = Settings.shared.isSnowTheme
         val light = MaterialTheme.colorScheme.surface.luminance() > 0.5f
         val base =
             when {
+                snow -> WinterSurface.copy(alpha = 0.72f)
                 fill != Color.Unspecified -> fill
                 light -> Color.White.copy(alpha = 0.72f)
                 else -> Color(0xFF2C2C2E).copy(alpha = 0.72f)
             }
+        val sheen =
+            if (snow) {
+                Modifier.background(
+                    Brush.verticalGradient(
+                        listOf(WinterAccent.copy(alpha = 0.12f), Color.Transparent, WinterAccent.copy(alpha = 0.04f)),
+                    ),
+                    shape,
+                )
+            } else {
+                Modifier
+            }
         if (Settings.shared.liquidGlass) {
-            softShadow(shape, light).clip(shape).background(base, shape).glassRim(shape)
+            softShadow(shape, light && !snow).clip(shape).background(base, shape).then(sheen).glassRim(shape)
         } else {
-            clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHigh, shape)
+            clip(shape)
+                .background(
+                    if (snow) WinterSurface.copy(alpha = 0.86f) else MaterialTheme.colorScheme.surfaceContainerHigh,
+                    shape,
+                ).then(sheen)
+                .glassRim(shape)
         }
     }
 
 /** Thin bright rim that follows the light or dark theme. */
 fun Modifier.glassRim(shape: Shape): Modifier =
     composed {
+        val snow = Settings.shared.isSnowTheme
+        val rim = Settings.shared.glassRimStrength.coerceIn(0f, 2f)
+        if (snow) {
+            return@composed border(1.dp, WinterAccent.copy(alpha = (0.14f * rim).coerceIn(0f, 0.5f)), shape)
+        }
         val light = MaterialTheme.colorScheme.surface.luminance() > 0.5f
         if (!Settings.shared.liquidGlass) return@composed Modifier
-        val rim = Settings.shared.glassRimStrength
-        border(1.dp, rimBrush(light, rim.coerceIn(0f, 2f)), shape)
+        border(1.dp, rimBrush(light, rim), shape)
     }
 
 fun ColorScheme.iosGlassDark(): ColorScheme =

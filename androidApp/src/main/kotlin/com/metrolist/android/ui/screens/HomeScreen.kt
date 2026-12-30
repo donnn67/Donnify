@@ -500,8 +500,8 @@ fun HomeScreen(
             }
         }
         if (snow) {
-            // Fixed behind the list; it never reads the scroll state.
-            SnowBanner(topInset = topPadding, modifier = Modifier.align(Alignment.TopCenter))
+            // Fixed behind the list; fades out as the list scrolls, matching the Sakura banner.
+            SnowBanner(topInset = topPadding, listState = listState, modifier = Modifier.align(Alignment.TopCenter))
         }
         if (enablePullToRefresh) {
             val pullToRefreshState = rememberPullToRefreshState()
@@ -563,7 +563,11 @@ fun HomeScreen(
         }
 
         if (snow && rootActive) {
-            SnowOverlay(isPlaying = isPlaying.value, modifier = Modifier.matchParentSize())
+            SnowOverlay(
+                isPlaying = isPlaying.value,
+                visible = currentSong.value == null,
+                modifier = Modifier.matchParentSize(),
+            )
         }
 
         if (!isTv) {
@@ -641,8 +645,10 @@ private fun SakuraBanner(
 @Composable
 private fun SnowBanner(
     topInset: Dp,
+    listState: LazyListState,
     modifier: Modifier = Modifier,
 ) {
+    val fadeDistancePx = with(LocalDensity.current) { 140.dp.toPx() }
     Image(
         painter = sharedPainterResource(Res.drawable.snow_banner),
         contentDescription = null,
@@ -652,7 +658,16 @@ private fun SnowBanner(
             modifier
                 .fillMaxWidth()
                 .height(topInset + 200.dp)
-                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .graphicsLayer {
+                    val scrolledPast =
+                        if (listState.firstVisibleItemIndex > 0) {
+                            fadeDistancePx
+                        } else {
+                            listState.firstVisibleItemScrollOffset.toFloat().coerceAtLeast(0f)
+                        }
+                    alpha = (1f - scrolledPast / fadeDistancePx).coerceIn(0f, 1f)
+                    compositingStrategy = CompositingStrategy.Offscreen
+                }
                 .drawWithContent {
                     drawContent()
                     // Darken the bright snow at the bottom, then fade into the navy background.

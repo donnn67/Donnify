@@ -24,6 +24,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.theme.WinterAccent
+import com.metrolist.shared.ui.theme.WinterHairline
+import com.metrolist.shared.ui.theme.WinterSurface
+import com.metrolist.shared.ui.theme.WinterText
 
 /** Liquid Glass "+" button (safe inside glassSource). [content] anchors a popup menu to the button. */
 @Composable
@@ -36,19 +41,32 @@ fun GlassAddButton(
 ) {
     val bg = MaterialTheme.colorScheme.background
     val isDark = (bg.red + bg.green + bg.blue) / 3f < 0.5f
+    val snow = Settings.shared.isSnowTheme
 
-    val fill = if (isDark) Color.Black.copy(alpha = 0.54f) else Color.White.copy(alpha = 0.72f)
-    val sheen = if (isDark) {
-        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.16f), Color.White.copy(alpha = 0.03f)))
-    } else {
-        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.65f), Color.White.copy(alpha = 0.12f)))
-    }
-    val rim = if (isDark) {
-        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.50f), Color.White.copy(alpha = 0.08f), Color.White.copy(alpha = 0.28f)))
-    } else {
-        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.95f), Color.Black.copy(alpha = 0.08f), Color.White.copy(alpha = 0.60f)))
-    }
-    val contentColor = if (isDark) Color.White else Color(0xFF1C1C1E)
+    val fill =
+        when {
+            snow -> WinterSurface.copy(alpha = 0.72f)
+            isDark -> Color.Black.copy(alpha = 0.54f)
+            else -> Color.White.copy(alpha = 0.72f)
+        }
+    val sheen =
+        when {
+            snow -> Brush.verticalGradient(listOf(WinterAccent.copy(alpha = 0.16f), Color.Transparent, WinterAccent.copy(alpha = 0.05f)))
+            isDark -> Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.16f), Color.White.copy(alpha = 0.03f)))
+            else -> Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.65f), Color.White.copy(alpha = 0.12f)))
+        }
+    val rim =
+        when {
+            snow -> Brush.linearGradient(listOf(WinterHairline, WinterAccent.copy(alpha = 0.04f), WinterHairline))
+            isDark -> Brush.linearGradient(listOf(Color.White.copy(alpha = 0.50f), Color.White.copy(alpha = 0.08f), Color.White.copy(alpha = 0.28f)))
+            else -> Brush.linearGradient(listOf(Color.White.copy(alpha = 0.95f), Color.Black.copy(alpha = 0.08f), Color.White.copy(alpha = 0.60f)))
+        }
+    val contentColor =
+        when {
+            snow -> WinterText
+            isDark -> Color.White
+            else -> Color(0xFF1C1C1E)
+        }
 
     Box(modifier) {
         Row(
