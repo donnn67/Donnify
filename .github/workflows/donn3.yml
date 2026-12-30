@@ -80,10 +80,10 @@ jobs:
         shell: bash
         run: |
           sed -i '/^org.gradle.java.home=/d' gradle.properties
-          bash gradlew :androidApp:testStandardDebugUnitTest --no-daemon -PdonnifyBuild="$GITHUB_RUN_NUMBER" -Dorg.gradle.jvmargs=-Xmx8g
+          bash gradlew :androidApp:testStandardDebugUnitTest --no-daemon --continue -PdonnifyBuild="$GITHUB_RUN_NUMBER" -Dorg.gradle.jvmargs=-Xmx8g
       - shell: bash
         run: |
-          bash gradlew :androidApp:assembleStandardBenchmark --no-daemon -PappVersion="${{ steps.ver.outputs.version }}" -PdonnifyBuild="$GITHUB_RUN_NUMBER" -Dorg.gradle.jvmargs=-Xmx8g
+          bash gradlew :androidApp:assembleStandardBenchmark --no-daemon --continue -PappVersion="${{ steps.ver.outputs.version }}" -PdonnifyBuild="$GITHUB_RUN_NUMBER" -Dorg.gradle.jvmargs=-Xmx8g
       - name: Cocokkan sertifikat APK dengan rilis sebelumnya
         shell: bash
         env:
